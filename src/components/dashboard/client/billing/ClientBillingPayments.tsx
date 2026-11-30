@@ -6,6 +6,8 @@ import {
   formatInvoiceDate,
   type ClientBillingInvoice,
 } from "@/lib/client/billing-format";
+import { useCheckoutReturnPoll } from "@/hooks/useCheckoutReturnPoll";
+import { paymentStatusLabel } from "@/lib/payments/checkout-return";
 import type { PaymentListItemDto } from "@/types/payment";
 import { DownloadIcon } from "./ClientBillingIcons";
 
@@ -98,30 +100,54 @@ export function ClientBillingPayments() {
     }
   }
 
-  const loadPayments = useCallback(() => {
+  const loadPayments = useCallback(async () => {
     setLoading(true);
     setError(null);
-    fetch(PAYMENTS_API)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.error) {
-          setError(data.error);
-          setPayments([]);
-        } else {
-          setPayments(data.payments ?? []);
-        }
-      })
-      .catch(() => {
-        setError("Failed to load payment history.");
+    try {
+      const res = await fetch(PAYMENTS_API);
+      const data = await res.json();
+      if (data.error) {
+        setError(data.error);
         setPayments([]);
-      })
-      .finally(() => setLoading(false));
+        return [] as PaymentListItemDto[];
+      }
+      const next = (data.payments ?? []) as PaymentListItemDto[];
+      setPayments(next);
+      return next;
+    } catch {
+      setError("Failed to load payment history.");
+      setPayments([]);
+      return [] as PaymentListItemDto[];
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
+  const refreshBilling = useCallback(async () => {
+    const [methodsRes, nextPayments] = await Promise.all([
+      fetch(METHODS_API).then((r) => r.json()).catch(() => null),
+      loadPayments(),
+    ]);
+    if (methodsRes) {
+      setStripeReady(Boolean(methodsRes.configured));
+      setCards(methodsRes.methods ?? []);
+    }
+    return { cardsCount: (methodsRes?.methods ?? []).length, payments: nextPayments };
+  }, [loadPayments]);
+
   useEffect(() => {
-    loadPayments();
-    loadMethods();
-  }, [loadPayments, loadMethods]);
+    void refreshBilling();
+  }, [refreshBilling]);
+
+  const { banner, bannerTone, polling } = useCheckoutReturnPoll({
+    load: refreshBilling,
+    isReady: (value, state) => {
+      if (state.kind === "setup") return value.cardsCount > 0;
+      return value.payments.some((p) =>
+        ["held", "held_dispute", "succeeded"].includes(p.status),
+      );
+    },
+  });
 
   const invoices = useMemo(
     () => payments.map(mapPaymentToInvoice),
@@ -137,10 +163,27 @@ export function ClientBillingPayments() {
         </p>
       </header>
 
+      {banner ? (
+        <div
+          className={
+            bannerTone === "error"
+              ? "client-billing-banner client-billing-banner--error"
+              : "client-billing-banner"
+          }
+          role="status"
+        >
+          <p>{polling ? `${banner} (updating…)` : banner}</p>
+        </div>
+      ) : null}
+
       {error ? (
         <div className="client-billing-banner client-billing-banner--error" role="alert">
           <p>{error}</p>
-          <button type="button" className="client-billing-btn-outline" onClick={loadPayments}>
+          <button
+            type="button"
+            className="client-billing-btn-outline"
+            onClick={() => void loadPayments()}
+          >
             Retry
           </button>
         </div>
@@ -232,12 +275,13 @@ export function ClientBillingPayments() {
                     </button>
                   ) : payments[index]?.provider === "stripe" ? (
                     <span className="client-billing-invoice-meta">
-                      {payments[index].status === "held" ||
-                      payments[index].status === "held_dispute"
-                        ? "In escrow"
-                        : payments[index].status}
+                      {paymentStatusLabel(payments[index].status)}
                     </span>
-                  ) : null}
+                  ) : (
+                    <span className="client-billing-invoice-meta">
+                      {paymentStatusLabel(payments[index]?.status ?? "succeeded")}
+                    </span>
+                  )}
                   <a
                     className="client-billing-btn-outline client-billing-pdf-btn"
                     href={`/api/client/payments/${invoice.paymentId}/invoice`}

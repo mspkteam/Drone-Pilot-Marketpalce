@@ -120,6 +120,36 @@ export async function processStripeEvent(event: Stripe.Event): Promise<{ duplica
     case "charge.dispute.closed":
       await handleStripeChargeDisputeClosed(event.data.object as Stripe.Dispute);
       break;
+    case "checkout.session.async_payment_failed": {
+      const session = event.data.object as Stripe.Checkout.Session;
+      const paymentId = session.metadata?.paymentId;
+      if (paymentId) {
+        await prisma.payment.updateMany({
+          where: { id: paymentId, status: { in: ["pending", "processing"] } },
+          data: { status: "failed", releaseNote: "Checkout payment failed." },
+        });
+      }
+      break;
+    }
+    case "payment_intent.payment_failed": {
+      const pi = event.data.object as Stripe.PaymentIntent;
+      const paymentId = pi.metadata?.paymentId;
+      if (paymentId) {
+        await prisma.payment.updateMany({
+          where: { id: paymentId, status: { in: ["pending", "processing"] } },
+          data: { status: "failed", releaseNote: "PaymentIntent failed." },
+        });
+      } else if (pi.id) {
+        await prisma.payment.updateMany({
+          where: {
+            providerPaymentId: pi.id,
+            status: { in: ["pending", "processing"] },
+          },
+          data: { status: "failed", releaseNote: "PaymentIntent failed." },
+        });
+      }
+      break;
+    }
     default:
       break;
   }

@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { UniformOrderStatusBadge } from "@/components/shop/UniformOrderStatusBadge";
+import { useCheckoutReturnPoll } from "@/hooks/useCheckoutReturnPoll";
 import { formatDisplayDateTime } from "@/lib/format/date";
 import { getUniformPaymentStatusLabel } from "@/lib/shop/status";
 import type { UniformOrderDto } from "@/types/shop";
@@ -15,6 +16,27 @@ export function PilotUniformOrderDetail({
   const [order, setOrder] = useState(initialOrder);
   const [error, setError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
+
+  const load = useCallback(async () => {
+    const res = await fetch(`/api/pilot/shop/orders/${initialOrder.id}`);
+    const data = await res.json();
+    if (!res.ok || !data.order) {
+      throw new Error(data.error ?? "Could not refresh order.");
+    }
+    setOrder(data.order as UniformOrderDto);
+    return data.order as UniformOrderDto;
+  }, [initialOrder.id]);
+
+  const { banner, bannerTone, polling } = useCheckoutReturnPoll({
+    load,
+    isReady: (value) =>
+      value.paymentStatus === "paid" ||
+      value.status === "paid" ||
+      value.status === "processing" ||
+      value.status === "shipped" ||
+      value.status === "delivered",
+    onUpdate: setOrder,
+  });
 
   async function payNow() {
     setPaying(true);
@@ -51,6 +73,19 @@ export function PilotUniformOrderDetail({
         <Link href="/dashboard/pilot/shop/orders" className="pilot-shop-orders-back">
           ← My orders
         </Link>
+
+        {banner ? (
+          <p
+            className={
+              bannerTone === "error"
+                ? "pilot-shop-banner"
+                : "pilot-shop-order-ship-status-copy"
+            }
+            role="status"
+          >
+            {polling ? `${banner} (updating…)` : banner}
+          </p>
+        ) : null}
 
         <div className="pilot-shop-order-detail-top">
           <h2 className="pilot-shop-order-detail-title">{order.orderNumber}</h2>
@@ -100,8 +135,8 @@ export function PilotUniformOrderDetail({
         order.paymentStatus === "pending" ? (
           <div className="pilot-shop-order-pay-box">
             <p>
-              Complete payment (${order.total.toFixed(2)}) using the internal shop
-              checkout — Stripe integration is deferred.
+              Complete payment (${order.total.toFixed(2)}) via Stripe Checkout
+              when configured, or demo pay when Stripe is off.
             </p>
             <button
               type="button"
@@ -109,7 +144,7 @@ export function PilotUniformOrderDetail({
               disabled={paying}
               onClick={() => void payNow()}
             >
-              {paying ? "Processing…" : "Pay now (demo)"}
+              {paying ? "Opening…" : "Pay now"}
             </button>
           </div>
         ) : null}

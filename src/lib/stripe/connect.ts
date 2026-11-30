@@ -6,6 +6,20 @@ import { resolveConnectStatus } from "@/lib/stripe/money";
 import type { StripeConnectStatus } from "@/lib/stripe/config";
 import { sendNotification } from "@/lib/notifications/notify";
 
+function stripeErrorMessage(err: unknown, fallback: string): string {
+  if (err && typeof err === "object" && "message" in err) {
+    const msg = String((err as { message?: unknown }).message ?? "");
+    // Surface actionable Stripe guidance; keep generic otherwise.
+    if (/Accounts v1|Accounts v2|feat_accounts_v1|dashboard\.stripe\.com/i.test(msg)) {
+      return "Stripe Connect account creation needs Accounts v2 (or enable Accounts v1 in Stripe Dashboard → Developers → API policies).";
+    }
+    if (msg.length > 0 && msg.length < 220 && !/req_/i.test(msg)) {
+      return msg;
+    }
+  }
+  return fallback;
+}
+
 export async function getPilotConnectState(userId: string) {
   const profile = await prisma.pilotProfile.findUnique({
     where: { userId },
@@ -25,7 +39,7 @@ export async function getPilotConnectState(userId: string) {
 
 /**
  * Ensure a connected account exists for embedded onboarding (no Stripe-hosted redirect).
- * Uses controller-based accounts so Account Session + Connect embedded components work in-app.
+ * Uses Accounts v2 recipient accounts (marketplace transfers) + Account Sessions.
  */
 export async function ensurePilotConnectAccount(
   userId: string,
@@ -47,21 +61,39 @@ export async function ensurePilotConnectAccount(
 
   if (!accountId) {
     try {
-      const account = await stripe.accounts.create({
-        country: "US",
-        email: profile.user.email,
-        business_type: "individual",
-        controller: {
-          losses: { payments: "application" },
-          fees: { payer: "application" },
-          stripe_dashboard: { type: "none" },
-          requirement_collection: "application",
+      // Stripe Connect recipient country must be an ISO-3166 alpha-2 code.
+      const country = toConnectCountryCode(
+        profile.locationCountry || profile.licenseCountry,
+      );
+      const account = await stripe.v2.core.accounts.create({
+        contact_email: profile.user.email,
+        display_name: profile.displayName || "Pilot",
+        dashboard: "none",
+        identity: {
+          country,
+          entity_type: "individual",
         },
-        capabilities: {
-          card_payments: { requested: true },
-          transfers: { requested: true },
+        configuration: {
+          recipient: {
+            capabilities: {
+              stripe_balance: {
+                stripe_transfers: { requested: true },
+              },
+            },
+          },
         },
-        metadata: { userId, pilotProfileId: profile.id },
+        defaults: {
+          currency: "usd",
+          responsibilities: {
+            fees_collector: "application",
+            losses_collector: "application",
+          },
+        },
+        metadata: {
+          userId,
+          pilotProfileId: profile.id,
+        },
+        include: ["configuration.recipient", "identity", "requirements"],
       });
       accountId = account.id;
       await prisma.pilotProfile.update({
@@ -75,7 +107,10 @@ export async function ensurePilotConnectAccount(
       console.error("[stripe/connect] account create failed", err);
       return {
         ok: false,
-        error: "Could not create payout account. Try again shortly.",
+        error: stripeErrorMessage(
+          err,
+          "Could not create payout account. Try again shortly.",
+        ),
         status: 500,
       };
     }
@@ -113,43 +148,43 @@ export async function createConnectAccountSession(
     };
   } catch (err) {
     console.error("[stripe/connect] account session failed", err);
-    // Legacy Express accounts can't use embedded Account Sessions — recreate as controller account.
+    // Legacy Express / blocked v1 accounts — clear and recreate with Accounts v2.
     try {
-      const existing = await stripe.accounts.retrieve(ensured.accountId);
-      if (existing.type === "express") {
-        const profile = await prisma.pilotProfile.findFirst({
-          where: { stripeConnectAccountId: ensured.accountId },
-          include: { user: { select: { email: true, id: true } } },
+      const profile = await prisma.pilotProfile.findFirst({
+        where: { stripeConnectAccountId: ensured.accountId },
+        select: { id: true, userId: true },
+      });
+      if (profile) {
+        await prisma.pilotProfile.update({
+          where: { id: profile.id },
+          data: {
+            stripeConnectAccountId: null,
+            stripeConnectStatus: "not_started",
+          },
         });
-        if (profile) {
-          await prisma.pilotProfile.update({
-            where: { id: profile.id },
-            data: {
-              stripeConnectAccountId: null,
-              stripeConnectStatus: "not_started",
-            },
+        const recreated = await ensurePilotConnectAccount(profile.userId);
+        if (recreated.ok) {
+          const session = await stripe.accountSessions.create({
+            account: recreated.accountId,
+            components: { account_onboarding: { enabled: true } },
           });
-          const recreated = await ensurePilotConnectAccount(profile.userId);
-          if (recreated.ok) {
-            const session = await stripe.accountSessions.create({
-              account: recreated.accountId,
-              components: { account_onboarding: { enabled: true } },
-            });
-            return {
-              ok: true,
-              clientSecret: session.client_secret,
-              accountId: recreated.accountId,
-            };
-          }
+          return {
+            ok: true,
+            clientSecret: session.client_secret,
+            accountId: recreated.accountId,
+          };
         }
+        if (!recreated.ok) return recreated;
       }
     } catch (migrateErr) {
-      console.error("[stripe/connect] express→embedded migrate failed", migrateErr);
+      console.error("[stripe/connect] recreate for embedded failed", migrateErr);
     }
     return {
       ok: false,
-      error:
+      error: stripeErrorMessage(
+        err,
         "Could not start in-app Stripe setup. Try again or contact support.",
+      ),
       status: 500,
     };
   }
@@ -217,4 +252,13 @@ export async function refreshPilotConnectStatus(userId: string) {
 
 export function getStripePublishableKey(): string | null {
   return process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() || null;
+}
+
+/**
+ * Connect recipient country for this marketplace platform.
+ * Stripe sandbox currently allows stripe_transfers only in supported acquiring
+ * countries (US works; PK does not) — always use US for payout accounts.
+ */
+export function toConnectCountryCode(_value?: string | null): string {
+  return "us";
 }

@@ -38,7 +38,7 @@ Trigger manually: `stripe trigger checkout.session.completed` (no metadata — w
 | Instructor add-on | `POST /api/pilot/subscription/instructor` (`active:true`) | webhook → `setPilotInstructorAddon` |
 | Background check ($20) | `POST /api/pilot/background-check/pay` | webhook → paid status |
 | Uniform order | `POST /api/pilot/shop/orders/[id]/pay` | webhook → order paid |
-| Pilot payouts | `POST /api/pilot/payouts/connect` → Account Link | `account.updated` → `stripeConnectStatus` |
+| Pilot payouts | `POST /api/pilot/payouts/connect` → Account Session (embedded, Accounts v2 recipient) | `account.updated` → `stripeConnectStatus` |
 | Job escrow | accept proposal → `Payment(pending)`; client `POST /api/client/bookings/[id]/payment` | webhook → `held` |
 | Change order (held) | client Accept on change order → Checkout for delta + 6% | webhook `kind=change_order` → `charged` + pilot Transfer of delta net |
 | Escrow release | client approves delivery, or cron `GET /api/cron/release-payments` (14 days after submit) | Transfer of remaining pilot net; commission `collected` |
@@ -57,7 +57,17 @@ Trigger manually: `stripe trigger checkout.session.completed` (no metadata — w
 
 ## Connect test onboarding
 
-In test mode, on Stripe's hosted form use "Use test data" / phone `000 000 0000`, SSN `000-00-0000`, test bank `000123456789` routing `110000000`.
+Payout accounts are created with **Accounts v2** (`dashboard: none` + `recipient` / `stripe_transfers`) and onboarded **in-app** via Account Sessions (no Stripe-hosted redirect).
+
+In test mode, in the embedded form use "Use test data" / phone `000 000 0000`, SSN `000-00-0000`, test bank `000123456789` routing `110000000`.
+
+## Production webhook secret (critical)
+
+Stripe Dashboard → Developers → Webhooks → your `…/api/stripe/webhook` endpoint → **Signing secret** (`whsec_…`).
+
+Put that exact value in Vercel **Production** env as `STRIPE_WEBHOOK_SECRET`, then redeploy.
+
+If the secret is wrong, Stripe shows `400 Invalid signature` and Checkout payments will not update membership / orders / escrow in the app.
 
 ## Manual verification checklist
 

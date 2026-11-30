@@ -4,6 +4,16 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.7] — 2026-11-30
+
+### Fixed (Connect create + webhook fulfillment)
+
+- **Payout account create:** switch to Stripe **Accounts v2** recipient accounts (Accounts v1 create is blocked on this Stripe account).
+- **Checkout return safety net:** `POST /api/stripe/confirm-checkout` fulfills paid sessions when webhooks lag; shop order detail uses it with `session_id`.
+- **Docs:** production `STRIPE_WEBHOOK_SECRET` must match the Dashboard endpoint signing secret (`400 Invalid signature` otherwise).
+
+---
+
 ## [0.28.6] — 2026-11-30
 
 ### Changed (Stripe Connect — embedded, no redirect)

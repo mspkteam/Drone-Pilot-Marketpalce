@@ -21,7 +21,7 @@ export function MarketingFooter() {
           <div className="min-w-0 sm:col-span-2 lg:col-span-1">
             <Logo variant="light" size="footer" />
             <p className="mt-6 max-w-xs text-base leading-relaxed text-ras-warm">
-              Aviation-grade drone operations for the modern enterprise.
+              Professional drones services on demand
             </p>
             <div className="mt-6 flex gap-4">
               <a
@@ -82,7 +82,7 @@ export function MarketingFooter() {
 
         <div className="mt-12 border-t border-ras-border-muted pt-8">
           <p className="text-xs font-bold uppercase tracking-[0.1em] text-ras-warm">
-            © 2024 Remote Air Service. Aviation-Grade Operations.
+            © 2024 Remote Air Service. Drone Pilot Platform.
           </p>
         </div>
       </div>

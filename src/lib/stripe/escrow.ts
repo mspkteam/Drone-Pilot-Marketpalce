@@ -762,8 +762,8 @@ export async function settleEscrowForDispute(
   const stripe = getStripe();
   const pilot = payment.booking.pilotProfile;
   const pilotCents = toCents(split.pilotAmount);
+  // Client refund is job-side only — the 6% service fee is never refunded (Terms).
   const clientCents = toCents(split.clientAmount);
-  // Full refund includes the service fee.
   const fullRefund = pilotCents === 0 && split.platformAmount === 0;
   let note: string | null = null;
 
@@ -771,13 +771,11 @@ export async function settleEscrowForDispute(
   const chargeId =
     typeof pi.latest_charge === "string" ? pi.latest_charge : pi.latest_charge?.id;
 
-  if (clientCents > 0 || fullRefund) {
+  if (clientCents > 0) {
     await stripe.refunds.create(
       {
         payment_intent: payment.providerPaymentId,
-        ...(fullRefund
-          ? {}
-          : { amount: clientCents }),
+        amount: clientCents,
       },
       { idempotencyKey: `dispute_refund_${payment.id}` },
     );
@@ -829,4 +827,113 @@ export async function settleEscrowForDispute(
     },
   });
   return true;
+}
+
+/** Stripe card chargeback opened against an escrow charge → pause auto-release. */
+export async function handleStripeChargeDisputeOpened(
+  dispute: Stripe.Dispute,
+) {
+  const chargeId =
+    typeof dispute.charge === "string" ? dispute.charge : dispute.charge?.id;
+  if (!chargeId) return;
+
+  const stripe = getStripe();
+  const charge = await stripe.charges.retrieve(chargeId);
+  const piId =
+    typeof charge.payment_intent === "string"
+      ? charge.payment_intent
+      : charge.payment_intent?.id;
+  if (!piId) return;
+
+  const payment = await prisma.payment.findFirst({
+    where: {
+      provider: "stripe",
+      providerPaymentId: piId,
+      status: { in: ["held", "held_dispute", "succeeded"] },
+    },
+    include: {
+      booking: {
+        include: {
+          job: { select: { title: true } },
+          clientProfile: { select: { userId: true } },
+          pilotProfile: { select: { userId: true } },
+        },
+      },
+    },
+  });
+  if (!payment) return;
+
+  if (payment.status === "held" || payment.status === "succeeded") {
+    await prisma.payment.update({
+      where: { id: payment.id },
+      data: {
+        status: "held_dispute",
+        releaseNote: `Stripe chargeback ${dispute.id} (${dispute.status}).`,
+      },
+    });
+  }
+
+  const title = payment.booking.job.title;
+  await sendNotification({
+    userId: payment.booking.clientProfile.userId,
+    type: "dispute_update",
+    title: "Card chargeback opened",
+    body: `Your bank opened a chargeback on "${title}". RAS may hold related funds while Stripe reviews it.`,
+    payload: bookingLink(payment.bookingId),
+    forceEmail: true,
+  });
+  await sendNotification({
+    userId: payment.booking.pilotProfile.userId,
+    type: "dispute_update",
+    title: "Payout paused — chargeback",
+    body: `A card chargeback was opened on "${title}". Escrow release is paused until it is resolved.`,
+    payload: bookingLink(payment.bookingId),
+    forceEmail: true,
+  });
+}
+
+/** Stripe chargeback closed — resume hold or note outcome. */
+export async function handleStripeChargeDisputeClosed(
+  dispute: Stripe.Dispute,
+) {
+  const chargeId =
+    typeof dispute.charge === "string" ? dispute.charge : dispute.charge?.id;
+  if (!chargeId) return;
+
+  const stripe = getStripe();
+  const charge = await stripe.charges.retrieve(chargeId);
+  const piId =
+    typeof charge.payment_intent === "string"
+      ? charge.payment_intent
+      : charge.payment_intent?.id;
+  if (!piId) return;
+
+  const payment = await prisma.payment.findFirst({
+    where: { provider: "stripe", providerPaymentId: piId },
+  });
+  if (!payment || payment.provider !== "stripe") return;
+
+  if (dispute.status === "won") {
+    // Funds stay with RAS — resume normal hold if still open.
+    if (payment.status === "held_dispute") {
+      await prisma.payment.update({
+        where: { id: payment.id },
+        data: {
+          status: "held",
+          releaseNote: `Stripe chargeback ${dispute.id} won — hold resumed.`,
+        },
+      });
+    }
+    return;
+  }
+
+  if (dispute.status === "lost") {
+    await prisma.payment.update({
+      where: { id: payment.id },
+      data: {
+        status: "refunded",
+        releaseNote: `Stripe chargeback ${dispute.id} lost — funds returned to cardholder.`,
+      },
+    });
+  }
 }

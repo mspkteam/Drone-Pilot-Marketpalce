@@ -4,6 +4,33 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.3] — 2026-11-30
+
+### Fixed (Instructor scenario)
+
+- **Activate + Stripe:** Instructor dashboard now redirects to Checkout (`checkoutUrl`) instead of jumping to Students before payment.
+- **Return URLs:** Instructor Checkout success/cancel land on `/dashboard/pilot/instructor`; success polls webhook then opens Students (sidebar refresh).
+- **Subscription activate:** same Students handoff after demo/paid activation; webhook notifies with the student discount code.
+
+---
+
+## [0.28.2] — 2026-11-30
+
+### Fixed / hardened (payment + dispute + platform security)
+
+- **Full-platform security suite:** `platform-security.test.ts` — no eval/unsafe SQL, upload auth, cron/webhook gates, support file ACL, env hygiene, production hard-block for test instant delete.
+- **Test instant delete:** forced **off** when `VERCEL_ENV=production` even if allow flags are set.
+
+### Fixed / hardened (payment + dispute security)
+
+- **Full dispute refund:** Stripe refunds the **job amount only** — 6% service fee is never refunded (Terms).
+- **Card chargebacks:** webhook handles `charge.dispute.created` / `charge.dispute.closed` → pause/resume escrow.
+- **Cron auth:** production requires `CRON_SECRET`; shared `requireCronAuth` on release + purge crons.
+- **Tests:** `src/lib/security/payment-security.test.ts` added to `npm run security:check`.
+- **Guide:** `docs/PAYMENT_DISPUTE_TEST_GUIDE.md` — how to UAT escrow, disputes, change orders, chargebacks.
+
+---
+
 ## [0.28.1] — 2026-11-27
 
 ### Added (early payment gaps)

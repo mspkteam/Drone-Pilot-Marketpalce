@@ -37,25 +37,19 @@ const STATUS_META: Record<
   },
 };
 
-const PROVIDERS = [
-  {
-    id: "stripe" as const,
-    name: "Stripe",
-    blurb: "Required for RAS job payouts. Secure bank + identity collection in this page.",
-  },
-];
-
 export function PilotPayoutSetupView() {
   const [status, setStatus] = useState<PayoutStatus>("not_started");
   const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [publishableKey, setPublishableKey] = useState<string | null>(null);
   const [provider, setProvider] = useState<"stripe" | null>(null);
   const [showEmbed, setShowEmbed] = useState(false);
   const [embedKey, setEmbedKey] = useState(0);
-  const [refreshing, setRefreshing] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const meta = STATUS_META[status];
+  const connected = status !== "not_started";
 
   const load = useCallback(async () => {
     const res = await fetch("/api/pilot/payouts/connect");
@@ -101,8 +95,9 @@ export function PilotPayoutSetupView() {
   }, [load]);
 
   async function handleExitEmbed() {
-    setRefreshing(true);
+    setBusy(true);
     setNotice("Updating payout status…");
+    setError(null);
     try {
       const data = await load();
       if (data.status === "complete") {
@@ -114,21 +109,69 @@ export function PilotPayoutSetupView() {
         setNotice("Stripe setup closed. Select Stripe again to continue.");
       }
     } finally {
-      setRefreshing(false);
+      setBusy(false);
     }
   }
 
   function startStripeSetup() {
     if (!configured || !publishableKey) {
-      setNotice(
+      setError(
         "Stripe is not configured on this environment. Payouts require Stripe Connect.",
       );
       return;
     }
+    setError(null);
     setProvider("stripe");
     setShowEmbed(true);
     setEmbedKey((k) => k + 1);
     setNotice(null);
+  }
+
+  async function handleRefresh() {
+    setBusy(true);
+    setError(null);
+    try {
+      const data = await load();
+      if (data.status === "complete") {
+        setNotice("Payout status is up to date — payouts enabled.");
+        setShowEmbed(false);
+      } else {
+        setNotice(`Status: ${STATUS_META[data.status ?? "not_started"].label}.`);
+      }
+    } catch {
+      setError("Could not refresh payout status.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDisconnect() {
+    if (
+      !window.confirm(
+        "Disconnect Stripe from this RAS account? You can reconnect later. Held earnings stay held until a payout account is connected again.",
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/pilot/payouts/connect", { method: "DELETE" });
+      const data = (await res.json()) as { error?: string; status?: PayoutStatus };
+      if (!res.ok) {
+        setError(data.error ?? "Could not disconnect payout account.");
+        return;
+      }
+      setStatus(data.status ?? "not_started");
+      setProvider(null);
+      setShowEmbed(false);
+      setNotice("Stripe disconnected. Connect again when you are ready for payouts.");
+    } catch {
+      setError("Could not disconnect payout account.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -149,7 +192,12 @@ export function PilotPayoutSetupView() {
 
       {notice ? (
         <p className="pilot-payouts-banner" role="status">
-          {refreshing ? `${notice}` : notice}
+          {notice}
+        </p>
+      ) : null}
+      {error ? (
+        <p className="pilot-payouts-banner pilot-payouts-banner--error" role="alert">
+          {error}
         </p>
       ) : null}
 
@@ -158,7 +206,7 @@ export function PilotPayoutSetupView() {
           <div>
             <h2 className="pilot-payouts-panel-title">Payout provider</h2>
             <p className="pilot-payouts-text">
-              Choose Stripe to connect bank and identity details inside this dashboard.
+              Connect Stripe to verify bank and identity details inside this dashboard.
             </p>
           </div>
           <span className={`pilot-payouts-badge pilot-payouts-badge--${status}`}>
@@ -167,55 +215,87 @@ export function PilotPayoutSetupView() {
         </div>
 
         <div className="pilot-payouts-provider-grid" role="radiogroup" aria-label="Provider">
-          {PROVIDERS.map((p) => {
-            const selected = provider === p.id;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                className={`pilot-payouts-provider${selected ? " pilot-payouts-provider--selected" : ""}`}
-                onClick={() => {
-                  setProvider(p.id);
-                  if (status !== "complete") startStripeSetup();
-                }}
-                disabled={configured === false}
-              >
-                <span className="pilot-payouts-provider-name">{p.name}</span>
-                <span className="pilot-payouts-provider-blurb">{p.blurb}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <p className="pilot-payouts-text" style={{ marginTop: "1rem" }}>
-          {meta.description}
-        </p>
-
-        <div className="pilot-payouts-actions">
-          {status !== "complete" ? (
-            <button
-              type="button"
-              className="pilot-payouts-btn-gold"
-              onClick={startStripeSetup}
-              disabled={configured === false || refreshing}
-            >
-              {showEmbed ? "Reload Stripe setup" : "Set up with Stripe"}
-            </button>
-          ) : (
-            <button type="button" className="pilot-payouts-btn-gold" disabled>
-              Payouts ready
-            </button>
-          )}
           <button
             type="button"
-            className="pilot-payouts-btn-outline"
-            onClick={() => void load()}
-            disabled={refreshing || configured === false}
+            role="radio"
+            aria-checked={provider === "stripe"}
+            className={`pilot-payouts-provider${provider === "stripe" ? " pilot-payouts-provider--selected" : ""}`}
+            onClick={() => {
+              setProvider("stripe");
+              if (status !== "complete") startStripeSetup();
+            }}
+            disabled={configured === false || busy}
           >
-            Refresh status
+            <span className="pilot-payouts-provider-name">Stripe</span>
+            <span className="pilot-payouts-provider-blurb">
+              Required for RAS job payouts. Secure bank + identity collection in this page.
+            </span>
           </button>
+        </div>
+
+        <p className="pilot-payouts-text pilot-payouts-text--tight">{meta.description}</p>
+
+        <div className="pilot-payouts-actions">
+          {status === "complete" ? (
+            <>
+              <span className="pilot-payouts-ready-pill" role="status">
+                Payouts ready
+              </span>
+              <button
+                type="button"
+                className="pilot-payouts-btn-outline"
+                onClick={() => void handleRefresh()}
+                disabled={busy || configured === false}
+              >
+                Refresh status
+              </button>
+              <button
+                type="button"
+                className="pilot-payouts-btn-outline"
+                onClick={startStripeSetup}
+                disabled={busy || configured === false}
+              >
+                Update details
+              </button>
+              <button
+                type="button"
+                className="pilot-payouts-btn-danger"
+                onClick={() => void handleDisconnect()}
+                disabled={busy}
+              >
+                Disconnect Stripe
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="pilot-payouts-btn-gold"
+                onClick={startStripeSetup}
+                disabled={configured === false || busy}
+              >
+                {showEmbed ? "Reload Stripe setup" : "Set up with Stripe"}
+              </button>
+              <button
+                type="button"
+                className="pilot-payouts-btn-outline"
+                onClick={() => void handleRefresh()}
+                disabled={busy || configured === false}
+              >
+                Refresh status
+              </button>
+              {connected ? (
+                <button
+                  type="button"
+                  className="pilot-payouts-btn-danger"
+                  onClick={() => void handleDisconnect()}
+                  disabled={busy}
+                >
+                  Disconnect Stripe
+                </button>
+              ) : null}
+            </>
+          )}
         </div>
 
         {configured === false ? (
@@ -226,7 +306,7 @@ export function PilotPayoutSetupView() {
         ) : null}
       </section>
 
-      {showEmbed && publishableKey && status !== "complete" ? (
+      {showEmbed && publishableKey ? (
         <section
           className="pilot-payouts-panel pilot-payouts-embed-panel"
           aria-label="Stripe Connect setup"
@@ -244,7 +324,7 @@ export function PilotPayoutSetupView() {
         </section>
       ) : null}
 
-      {status === "complete" ? (
+      {status === "complete" && !showEmbed ? (
         <section className="pilot-payouts-panel" aria-label="Tax and identity">
           <h2 className="pilot-payouts-panel-title">Tax &amp; identity</h2>
           <p className="pilot-payouts-text">

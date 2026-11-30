@@ -235,10 +235,50 @@ export function BookingDeliverySection({
     }
   }
 
+  async function ensurePendingLinkAdded(): Promise<BookingDeliveryDto | null> {
+    const url = linkUrl.trim();
+    if (!url) return delivery;
+    const res = await fetch(`${apiBase}/${bookingId}/delivery`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url, label: linkLabel.trim() || undefined }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error ?? "Failed to add link before submit.");
+    }
+    setLinkUrl("");
+    setLinkLabel("");
+    setDelivery(data.delivery);
+    return data.delivery as BookingDeliveryDto;
+  }
+
   async function handleSubmitForReview() {
     setError(null);
     setBusy(true);
     try {
+      // Flush notes so submit includes the latest copy.
+      if (notes.trim()) {
+        const notesRes = await fetch(`${apiBase}/${bookingId}/delivery`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ notes }),
+        });
+        const notesData = await notesRes.json();
+        if (!notesRes.ok) {
+          setError(notesData.error ?? "Failed to save notes before submit.");
+          return;
+        }
+        setDelivery(notesData.delivery);
+      }
+
+      let current = await ensurePendingLinkAdded();
+      const itemCount = current?.items.length ?? delivery?.items.length ?? 0;
+      if (itemCount === 0) {
+        setError("Add at least one file or link, then submit for client review.");
+        return;
+      }
+
       const res = await fetch(`${apiBase}/${bookingId}/delivery/submit`, {
         method: "POST",
       });
@@ -249,8 +289,10 @@ export function BookingDeliverySection({
       }
       setDelivery(data.delivery);
       router.refresh();
-    } catch {
-      setError("Failed to submit deliverables.");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to submit deliverables.",
+      );
     } finally {
       setBusy(false);
     }
@@ -355,7 +397,7 @@ export function BookingDeliverySection({
       ) : null}
 
       {canPilotEdit ? (
-        <div className="mt-6 space-y-4">
+        <div className="booking-delivery-compose">
           <div>
             <label className="block text-sm font-medium">Upload file</label>
             <input
@@ -367,7 +409,7 @@ export function BookingDeliverySection({
             />
           </div>
 
-          <form onSubmit={handleAddLink} className="space-y-2">
+          <form onSubmit={handleAddLink} className="booking-delivery-link-form">
             <label className="block text-sm font-medium">Add link</label>
             <input
               type="url"
@@ -399,28 +441,34 @@ export function BookingDeliverySection({
               className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
               onChange={(e) => setNotes(e.target.value)}
             />
+          </div>
+
+          <div className="booking-delivery-actions">
             <Button
               type="button"
               size="sm"
               variant="outline"
-              className="mt-2"
               disabled={busy}
               onClick={() => void handleSaveNotes()}
             >
               Save notes
             </Button>
+            <Button
+              type="button"
+              size="lg"
+              variant="primary"
+              className="booking-delivery-submit font-semibold tracking-wide"
+              disabled={busy}
+              onClick={() => void handleSubmitForReview()}
+            >
+              {busy ? "Submitting…" : "Submit for Client Review"}
+            </Button>
           </div>
-
-          <Button
-            type="button"
-            size="lg"
-            variant="primary"
-            className="w-full sm:w-auto min-w-[14rem] font-semibold tracking-wide"
-            disabled={busy || !delivery?.items.length}
-            onClick={() => void handleSubmitForReview()}
-          >
-            {busy ? "Submitting…" : "Submit for Client Review"}
-          </Button>
+          {!delivery?.items.length && !linkUrl.trim() ? (
+            <p className="ras-help booking-delivery-hint">
+              Add a file or link before submitting for client review.
+            </p>
+          ) : null}
         </div>
       ) : null}
 

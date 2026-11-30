@@ -4,6 +4,18 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.13] — 2026-11-30
+
+### Fixed (payouts, delivery submit, bids UI)
+
+- **Payouts:** Disconnect Stripe + Update details; replace dead “Payouts ready” button with status pill; tighter layout.
+- **Delivery submit:** Submit for Client Review flushes pending link/notes; clear disabled-state hint; tighter action row.
+- **Client bids:** remove Counter bid action.
+- **Footer:** copyright year uses current year.
+- **Notifications:** delivery submit / revision request force-email the other party.
+
+---
+
 ## [0.28.12] — 2026-11-30
 
 ### Added (full email template catalog + payment notifications)

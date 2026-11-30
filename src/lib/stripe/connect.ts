@@ -252,6 +252,49 @@ export async function refreshPilotConnectStatus(userId: string) {
   return getPilotConnectState(userId);
 }
 
+/**
+ * Disconnect Stripe Connect from the pilot profile so they can reconnect later.
+ * Clears local linkage; Stripe account remains on Stripe (no destructive delete).
+ */
+export async function disconnectPilotConnectAccount(userId: string): Promise<
+  | { ok: true; status: StripeConnectStatus }
+  | { ok: false; error: string; status: 404 | 400 }
+> {
+  const profile = await prisma.pilotProfile.findUnique({
+    where: { userId },
+    select: {
+      id: true,
+      stripeConnectAccountId: true,
+      stripeConnectStatus: true,
+    },
+  });
+  if (!profile) {
+    return { ok: false, error: "Pilot profile not found.", status: 404 };
+  }
+  if (!profile.stripeConnectAccountId) {
+    return { ok: false, error: "No payout account is connected.", status: 400 };
+  }
+
+  await prisma.pilotProfile.update({
+    where: { id: profile.id },
+    data: {
+      stripeConnectAccountId: null,
+      stripeConnectStatus: "not_started",
+    },
+  });
+
+  await sendNotification({
+    userId,
+    type: "payment_update",
+    title: "Payout account disconnected",
+    body: "Your Stripe payout account was disconnected. Connect again when you are ready to receive job earnings.",
+    payload: { payouts: true },
+    forceEmail: true,
+  });
+
+  return { ok: true, status: "not_started" };
+}
+
 export function getStripePublishableKey(): string | null {
   return process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() || null;
 }

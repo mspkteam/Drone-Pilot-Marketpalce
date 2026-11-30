@@ -67,6 +67,7 @@ export function BookingChangeOrders({
       <StripeCheckoutPanel
         clientSecret={checkout.clientSecret}
         publishableKey={checkout.publishableKey}
+        sessionId={checkout.sessionId}
         title="Change order payment"
         onClose={checkout.close}
         onComplete={() => {

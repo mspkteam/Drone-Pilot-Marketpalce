@@ -1,5 +1,10 @@
 import { prisma } from "@/lib/db";
 import {
+  renderRasEmailHtml,
+  renderRasEmailText,
+  type RasEmailContent,
+} from "@/lib/notifications/email-templates";
+import {
   getSmtpConfig,
   isDeliverableEmailAddress,
   isEmailDeliveryConfigured,
@@ -72,17 +77,49 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<boo
   }
 }
 
+export type EmailUserOptions = {
+  /** Override HTML; defaults to branded RAS template. */
+  html?: string;
+  ctaHref?: string | null;
+  ctaLabel?: string;
+  eyebrow?: string;
+};
+
+/**
+ * Send a branded transactional email to a user.
+ * Always includes HTML + plain-text unless `html` is explicitly provided
+ * without needing the template (still wraps text).
+ */
 export async function emailUser(
   userId: string,
   subject: string,
   text: string,
+  options?: EmailUserOptions,
 ): Promise<boolean> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { email: true },
   });
   if (!user?.email) return false;
-  return sendTransactionalEmail({ to: user.email, subject, text });
+
+  const content: RasEmailContent = {
+    subject,
+    title: subject,
+    body: text,
+    ctaHref: options?.ctaHref,
+    ctaLabel: options?.ctaLabel,
+    eyebrow: options?.eyebrow,
+  };
+
+  const html = options?.html ?? renderRasEmailHtml(content);
+  const plain = renderRasEmailText(content);
+
+  return sendTransactionalEmail({
+    to: user.email,
+    subject,
+    text: plain,
+    html,
+  });
 }
 
 export { isEmailDeliveryConfigured };

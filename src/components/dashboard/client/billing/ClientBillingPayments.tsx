@@ -160,6 +160,7 @@ export function ClientBillingPayments() {
       <StripeCheckoutPanel
         clientSecret={checkout.clientSecret}
         publishableKey={checkout.publishableKey}
+        sessionId={checkout.sessionId}
         title="Secure payment"
         onClose={checkout.close}
         onComplete={() => {

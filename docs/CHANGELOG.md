@@ -4,6 +4,17 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.9] — 2026-11-30
+
+### Fixed / improved (Embedded Checkout quickstart + transactional email)
+
+- **Stripe Embedded Checkout branding:** sessions use `ui_mode: embedded_page` with RAS `branding_settings` (dark background, gold button, logo), `billing_address_collection: auto`, and `redirect_on_completion: if_required` so card payments complete in-page.
+- **Checkout UI:** tighter overlay shell matching Stripe’s embed width; `onComplete` confirms via `/api/stripe/confirm-checkout`; `GET /api/stripe/session-status` for return-page status.
+- **HTML email templates:** all notification emails render branded dark-aviation HTML + plain text with dashboard CTA links.
+- **Payment notifications:** force-email coverage for membership, instructor, escrow fund/release, change orders, payout setup, Connect enabled, background check, shop order place/pay/status, and payment failures.
+
+---
+
 ## [0.28.8] — 2026-11-30
 
 ### Changed (platform-wide embedded Checkout)

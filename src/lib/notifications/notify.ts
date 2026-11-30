@@ -9,7 +9,7 @@ import {
   type NotificationDto,
   type NotificationType,
 } from "@/types/notification";
-import type { UserRole } from "@/types/roles";
+import { isUserRole, type UserRole } from "@/types/roles";
 
 const CRITICAL_EMAIL_SET = new Set<string>(CRITICAL_EMAIL_NOTIFICATION_TYPES);
 
@@ -165,7 +165,18 @@ export async function sendNotification(input: NotifyInput) {
       CRITICAL_EMAIL_SET.has(input.type) ||
       (await shouldSendEmail(input.userId, input.type));
     if (allow) {
-      await emailUser(input.userId, input.title, input.body);
+      const user = await prisma.user.findUnique({
+        where: { id: input.userId },
+        select: { role: true },
+      });
+      const href =
+        user?.role && isUserRole(user.role)
+          ? getNotificationHref(input.type, input.payload ?? null, user.role)
+          : null;
+      await emailUser(input.userId, input.title, input.body, {
+        ctaHref: href,
+        ctaLabel: href ? "View in dashboard" : undefined,
+      });
     }
   }
 

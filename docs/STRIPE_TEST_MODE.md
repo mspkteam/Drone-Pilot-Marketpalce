@@ -1,6 +1,6 @@
 # Stripe test mode
 
-Test-mode Stripe is wired for membership, Fast Forward, instructor add-on, background check, uniform shop, job escrow, change orders, card setup, and **embedded Connect payouts**. All Checkout flows use **`ui_mode: embedded`** (in-page panel — no `checkout.stripe.com` redirect). Connect onboarding uses Account Sessions in-page. Without `STRIPE_SECRET_KEY` every flow falls back to the previous demo behaviour.
+Test-mode Stripe is wired for membership, Fast Forward, instructor add-on, background check, uniform shop, job escrow, change orders, card setup, and **embedded Connect payouts**. All Checkout flows use **`ui_mode: embedded_page`** with RAS `branding_settings` (in-page panel — no `checkout.stripe.com` redirect). Connect onboarding uses Account Sessions in-page. Without `STRIPE_SECRET_KEY` every flow falls back to the previous demo behaviour.
 
 ## Env (`.env.local`)
 
@@ -34,10 +34,11 @@ Trigger manually: `stripe trigger checkout.session.completed` (no metadata — w
 
 | Flow | Entry | Completed by |
 | --- | --- | --- |
-| Membership / Fast Forward | `POST /api/pilot/subscription` → `{ checkoutUrl }` | webhook → `setPilotMembershipTier` |
+| Membership / Fast Forward | `POST /api/pilot/subscription` → `{ clientSecret, publishableKey, sessionId }` | webhook → `setPilotMembershipTier` |
 | Instructor add-on | `POST /api/pilot/subscription/instructor` (`active:true`) | webhook → `setPilotInstructorAddon` |
 | Background check ($20) | `POST /api/pilot/background-check/pay` | webhook → paid status |
 | Uniform order | `POST /api/pilot/shop/orders/[id]/pay` | webhook → order paid |
+| Session status | `GET /api/stripe/session-status?session_id=cs_…` | return-page helper |
 | Pilot payouts | `POST /api/pilot/payouts/connect` → Account Session (embedded, Accounts v2 recipient) | `account.updated` → `stripeConnectStatus` |
 | Job escrow | accept proposal → `Payment(pending)`; client `POST /api/client/bookings/[id]/payment` | webhook → `held` |
 | Change order (held) | client Accept on change order → Checkout for delta + 6% | webhook `kind=change_order` → `charged` + pilot Transfer of delta net |

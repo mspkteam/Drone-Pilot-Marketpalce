@@ -13,6 +13,7 @@ import {
   previewMembershipDiscountUsd,
 } from "@/lib/subscriptions/subscription";
 import { getAppBaseUrl, getStripe } from "@/lib/stripe/client";
+import { embeddedCheckoutBaseParams } from "@/lib/stripe/checkout-branding";
 import { getStripePublishableKey } from "@/lib/stripe/connect";
 import { STRIPE_CURRENCY, STRIPE_PRICES_CENTS } from "@/lib/stripe/config";
 import { getOrCreateStripeCustomer } from "@/lib/stripe/customer";
@@ -75,9 +76,9 @@ async function createSession(params: {
   const customer = await getOrCreateStripeCustomer(params.userId);
   const base = getAppBaseUrl(params.request);
   const mode = params.mode ?? "payment";
+  const returnUrl = appendCheckoutSessionId(`${base}${params.returnPath}`);
   const session = await getStripe().checkout.sessions.create({
-    // Stripe API: `embedded` renamed to `embedded_page` (in-app Checkout).
-    ui_mode: "embedded_page" as "embedded",
+    ...embeddedCheckoutBaseParams(returnUrl, { mode, appOrigin: base }),
     mode,
     customer,
     ...(mode === "payment" ? { line_items: params.lineItems } : {}),
@@ -90,7 +91,6 @@ async function createSession(params: {
           },
         }
       : {}),
-    return_url: appendCheckoutSessionId(`${base}${params.returnPath}`),
   });
 
   if (!session.client_secret) {

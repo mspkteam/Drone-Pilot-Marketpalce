@@ -930,6 +930,7 @@ export async function placeUniformOrder(
       title: "Uniform order placed",
       body: `Order ${orderNumber} is awaiting payment ($${total.toFixed(2)}).`,
       payload: { orderId: order.id },
+      forceEmail: true,
     });
   });
 
@@ -985,6 +986,7 @@ export async function payUniformOrder(
       title: "Uniform order paid",
       body: `Payment received for ${order.orderNumber}. We will process your order soon.`,
       payload: { orderId },
+      forceEmail: true,
     });
   });
 
@@ -1142,6 +1144,7 @@ export async function updateOrderByAdmin(
         title: "Uniform order cancelled",
         body: `Order ${order.orderNumber} was cancelled.`,
         payload: { orderId },
+        forceEmail: true,
       });
     });
   } else if (input.status && input.status !== order.status) {
@@ -1152,6 +1155,7 @@ export async function updateOrderByAdmin(
         title: "Uniform order update",
         body: `Order ${order.orderNumber} is now ${input.status}.`,
         payload: { orderId, status: input.status },
+        forceEmail: true,
       });
     });
   }

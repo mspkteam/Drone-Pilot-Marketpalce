@@ -199,6 +199,7 @@ export function PilotInstructorDashboard() {
       <StripeCheckoutPanel
         clientSecret={checkout.clientSecret}
         publishableKey={checkout.publishableKey}
+        sessionId={checkout.sessionId}
         title="Instructor add-on payment"
         onClose={checkout.close}
         onComplete={() => {

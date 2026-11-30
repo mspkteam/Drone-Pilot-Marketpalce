@@ -119,6 +119,7 @@ export function BookingPaymentSection({
       <StripeCheckoutPanel
         clientSecret={checkout.clientSecret}
         publishableKey={checkout.publishableKey}
+        sessionId={checkout.sessionId}
         title="Escrow payment"
         onClose={checkout.close}
         onComplete={() => {

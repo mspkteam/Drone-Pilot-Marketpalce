@@ -7,7 +7,7 @@
 
 ## Purpose
 
-Transactional **in-app notifications** plus **email logging** on key marketplace events. Phase 1 emails are written to the server console (or skipped in production without `SMTP_URL`); no external provider required for local dev.
+Transactional **in-app notifications** plus branded **HTML email** on key marketplace and payment events. Dev logs to the server console when SMTP is unset; production uses Hostinger SMTP (`SMTP_HOST` / `SMTP_USER` / `SMTP_PASSWORD`).
 
 ---
 
@@ -40,6 +40,14 @@ Transactional **in-app notifications** plus **email logging** on key marketplace
 | Squadron vote open/close | Parties + A-4+ voters + staff | Yes (critical) |
 | Wing / verification | Pilot / staff | Yes (critical) |
 | Support chat | Staff / requester | Yes (critical) |
+| Membership / Fast Forward / Instructor paid | Pilot | Yes (force) |
+| Escrow fund / release / change order | Client + pilot | Yes (force) |
+| Payment failed | Payer | Yes (force) |
+| Connect payouts enabled | Pilot | Yes (force) |
+| Background check paid | Pilot | Yes (force) |
+| Uniform order place / pay / status | Pilot | Yes (force) |
+
+Emails use `src/lib/notifications/email-templates.ts` (dark aviation HTML + plain text + dashboard CTA).
 
 ---
 
@@ -54,9 +62,11 @@ Transactional **in-app notifications** plus **email logging** on key marketplace
 
 ---
 
-## Email (dev)
+## Email
 
-Emails log to terminal as `[email] from → to` with subject and body. Set `EMAIL_FROM` in `.env` optionally. Production requires `SMTP_URL` (integration deferred).
+- **Template:** branded HTML via `renderRasEmailHtml` + plain-text fallback.
+- **Dev:** logs `[email] …` when SMTP is unset.
+- **Production:** Hostinger SMTP env vars (see `smtp-config.ts`).
 
 ---
 

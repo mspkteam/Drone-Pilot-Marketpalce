@@ -13,7 +13,10 @@ import {
   previewMembershipDiscountUsd,
 } from "@/lib/subscriptions/subscription";
 import { getAppBaseUrl, getStripe } from "@/lib/stripe/client";
-import { embeddedCheckoutBaseParams } from "@/lib/stripe/checkout-branding";
+import {
+  embeddedCheckoutBaseParams,
+  stripeCheckoutCreateError,
+} from "@/lib/stripe/checkout-branding";
 import { getStripePublishableKey } from "@/lib/stripe/connect";
 import { STRIPE_CURRENCY, STRIPE_PRICES_CENTS } from "@/lib/stripe/config";
 import { getOrCreateStripeCustomer } from "@/lib/stripe/customer";
@@ -77,35 +80,39 @@ async function createSession(params: {
   const base = getAppBaseUrl(params.request);
   const mode = params.mode ?? "payment";
   const returnUrl = appendCheckoutSessionId(`${base}${params.returnPath}`);
-  const session = await getStripe().checkout.sessions.create({
-    ...embeddedCheckoutBaseParams(returnUrl, { mode, appOrigin: base }),
-    mode,
-    customer,
-    ...(mode === "payment" ? { line_items: params.lineItems } : {}),
-    ...(mode === "setup" ? { currency: STRIPE_CURRENCY } : {}),
-    metadata: { ...params.metadata, userId: params.userId },
-    ...(mode === "payment"
-      ? {
-          payment_intent_data: {
-            metadata: { ...params.metadata, userId: params.userId },
-          },
-        }
-      : {}),
-  });
+  try {
+    const session = await getStripe().checkout.sessions.create({
+      ...embeddedCheckoutBaseParams(returnUrl, { mode }),
+      mode,
+      customer,
+      ...(mode === "payment" ? { line_items: params.lineItems } : {}),
+      ...(mode === "setup" ? { currency: STRIPE_CURRENCY } : {}),
+      metadata: { ...params.metadata, userId: params.userId },
+      ...(mode === "payment"
+        ? {
+            payment_intent_data: {
+              metadata: { ...params.metadata, userId: params.userId },
+            },
+          }
+        : {}),
+    });
 
-  if (!session.client_secret) {
+    if (!session.client_secret) {
+      return {
+        ok: false,
+        error: "Stripe did not return an embedded checkout secret.",
+        status: 400,
+      };
+    }
     return {
-      ok: false,
-      error: "Stripe did not return an embedded checkout secret.",
-      status: 400,
+      ok: true,
+      clientSecret: session.client_secret,
+      sessionId: session.id,
+      publishableKey: pk.key,
     };
+  } catch (err) {
+    return stripeCheckoutCreateError(err);
   }
-  return {
-    ok: true,
-    clientSecret: session.client_secret,
-    sessionId: session.id,
-    publishableKey: pk.key,
-  };
 }
 
 /** Annual membership enrollment or Fast Forward upgrade. */

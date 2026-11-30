@@ -66,6 +66,7 @@ export async function POST(request: Request) {
         return NextResponse.json({
           clientSecret: checkout.clientSecret,
           publishableKey: checkout.publishableKey,
+          sessionId: checkout.sessionId,
         });
       }
       // Free enrollment (e.g. 100% discount) falls through to direct activation.

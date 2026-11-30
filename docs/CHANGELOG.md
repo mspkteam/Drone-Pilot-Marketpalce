@@ -4,6 +4,14 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.11] — 2026-11-30
+
+### Fixed (Stripe Embedded Checkout create)
+
+- **Payment failed on start:** Stripe rejects `branding_settings.logo` / `icon` for `ui_mode: embedded_page`. Removed them; keep color/name branding. Session create errors are caught and returned cleanly.
+
+---
+
 ## [0.28.10] — 2026-11-30
 
 ### Fixed (pilot verification document cards)

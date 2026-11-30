@@ -4,6 +4,18 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.4] — 2026-11-30
+
+### Fixed (dynamic payment status updates)
+
+- **Live booking payments:** `BookingPaymentSection` always loads the Payment row (not only after complete) and shows **Pay now** while `pending`/`failed`.
+- **Checkout return polling:** shared `useCheckoutReturnPoll` refreshes booking, billing, background check, shop, and bookings list until webhook status lands.
+- **Precise return URLs:** escrow / change-order success land on the **booking detail** page (`?payment=success` / `?change_order=success`).
+- **Failed payments:** webhook marks Payment `failed` on `checkout.session.async_payment_failed` / `payment_intent.payment_failed`.
+- **Status copy:** human labels (Awaiting payment / In escrow / Paid out / …) across payment UI.
+
+---
+
 ## [0.28.3] — 2026-11-30
 
 ### Fixed (Instructor scenario)

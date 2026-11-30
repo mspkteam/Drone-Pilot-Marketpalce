@@ -137,8 +137,8 @@ export async function createEscrowCheckout(
       metadata,
     },
     metadata,
-    success_url: `${base}/dashboard/client/bookings?payment=success`,
-    cancel_url: `${base}/dashboard/client/bookings?payment=cancelled`,
+    success_url: `${base}/dashboard/client/bookings/${bookingId}?payment=success`,
+    cancel_url: `${base}/dashboard/client/bookings/${bookingId}?payment=cancelled`,
   });
 
   await prisma.payment.update({
@@ -468,8 +468,8 @@ export async function createChangeOrderCheckout(
       metadata,
     },
     metadata,
-    success_url: `${base}/dashboard/client/bookings?change_order=success`,
-    cancel_url: `${base}/dashboard/client/bookings?change_order=cancelled`,
+    success_url: `${base}/dashboard/client/bookings/${order.bookingId}?change_order=success`,
+    cancel_url: `${base}/dashboard/client/bookings/${order.bookingId}?change_order=cancelled`,
   });
 
   await prisma.bookingChangeOrder.update({

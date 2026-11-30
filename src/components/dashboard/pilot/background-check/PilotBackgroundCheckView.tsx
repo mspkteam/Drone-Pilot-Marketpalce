@@ -5,6 +5,7 @@ import {
   BACKGROUND_CHECK_DEADLINE_DAYS,
   BACKGROUND_CHECK_FEE_USD,
 } from "@/lib/background-check/rules";
+import { useCheckoutReturnPoll } from "@/hooks/useCheckoutReturnPoll";
 import {
   BACKGROUND_CHECK_STATUS_LABELS,
   type PilotBackgroundCheckDto,
@@ -30,19 +31,36 @@ export function PilotBackgroundCheckView() {
     };
     if (res.ok && data.checkoutUrl) {
       window.location.href = data.checkoutUrl;
-      return;
+      return null;
     }
     if (!res.ok || !data.check) {
       setError(data.error ?? "Could not load background check.");
-    } else {
-      setCheck(data.check);
+      setLoading(false);
+      return null;
     }
+    setCheck(data.check);
     setLoading(false);
+    return data.check;
   }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  const { banner, bannerTone, polling } = useCheckoutReturnPoll({
+    load: async () => {
+      const next = await load();
+      return next;
+    },
+    isReady: (value) =>
+      Boolean(
+        value &&
+          ["paid", "in_review", "cleared", "not_cleared"].includes(value.status),
+      ),
+    onUpdate: (value) => {
+      if (value) setCheck(value);
+    },
+  });
 
   async function pay() {
     setPaying(true);
@@ -73,6 +91,14 @@ export function PilotBackgroundCheckView() {
 
   return (
     <div className="bgc-root">
+      {banner ? (
+        <p
+          className={bannerTone === "error" ? "bgc-error" : "bgc-text"}
+          role="status"
+        >
+          {polling ? `${banner} (updating…)` : banner}
+        </p>
+      ) : null}
       <section className="bgc-card">
         <p className="bgc-eyebrow">Pilot compliance</p>
         <h1 className="bgc-title">

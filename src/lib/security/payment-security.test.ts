@@ -55,12 +55,14 @@ describe("stripe webhook + cron security", () => {
     assert.match(src, /Missing stripe-signature/);
   });
 
-  it("webhook handles escrow, change orders, and card chargebacks", () => {
+  it("webhook handles escrow, change orders, failures, and card chargebacks", () => {
     const src = read("src/lib/stripe/webhook.ts");
     assert.match(src, /case "escrow"/);
     assert.match(src, /case "change_order"/);
     assert.match(src, /charge\.dispute\.created/);
     assert.match(src, /charge\.dispute\.closed/);
+    assert.match(src, /payment_intent\.payment_failed/);
+    assert.match(src, /async_payment_failed/);
   });
 
   it("dispute settlement never refunds the service fee", () => {

@@ -21,9 +21,9 @@ Manual probes:
 ## Happy path — escrow
 
 1. Client posts job → admin approves → pilot bids → client accepts.
-2. Client Billing / booking → **Pay now** → Stripe Checkout (job + 6%).
-3. After webhook: payment status **In escrow** (`held`).
-4. Pilot delivers → client **Approves** → Transfer to pilot Connect; status `succeeded`.
+2. Open the **booking detail** → Payment summary → **Pay now** (or Billing → Pay now) → Stripe Checkout (job + 6%).
+3. Return lands on the booking with `?payment=success`; UI polls until status shows **In escrow** (`held`).
+4. Pilot delivers → client **Approves** → Transfer to pilot Connect; status `succeeded` / Paid out.
 
 ## Dispute path (platform dispute, not card chargeback)
 

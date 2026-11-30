@@ -3,6 +3,7 @@ import {
   DEFAULT_COMMISSION_RATE,
   type PaymentBreakdownAmounts,
 } from "@/lib/commission/constants";
+import { paymentStatusLabel } from "@/lib/payments/checkout-return";
 import type { PaymentDto } from "@/types/payment";
 
 type Viewer = "client" | "pilot";
@@ -58,7 +59,7 @@ function BreakdownList({
       )}
       <div>
         <dt>Status</dt>
-        <dd className="capitalize">{status}</dd>
+        <dd>{paymentStatusLabel(status)}</dd>
       </div>
     </dl>
   );
@@ -89,8 +90,8 @@ export function PaymentBreakdown({ payment, viewerRole }: PaymentBreakdownProps)
         status={payment.status}
       />
       <p className="ras-help">
-        Estimated ledger amounts (held internally). Card payment via Stripe is
-        planned for a later release.
+        Amounts update when Checkout completes and the Stripe webhook confirms
+        the charge. Escrow releases on delivery approval or the 14-day auto-release.
       </p>
     </div>
   );
@@ -117,11 +118,10 @@ export function EstimatedPaymentBreakdown({
         amounts={calculatePaymentBreakdown(jobAmount, commissionRate)}
         currency={currency}
         viewerRole={viewerRole}
-        status="held (estimated)"
+        status="pending"
       />
       <p className="ras-help">
-        Estimate only. Funds are not charged yet; escrow and card payment arrive
-        with Stripe.
+        Estimate only until the client funds escrow (job amount + 6% service fee).
       </p>
     </div>
   );

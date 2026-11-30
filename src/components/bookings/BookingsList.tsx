@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { BookingStatusBadge } from "@/components/bookings/BookingStatusBadge";
+import { useCheckoutReturnPoll } from "@/hooks/useCheckoutReturnPoll";
 import type { BookingListItemDto, BookingStatus } from "@/types/booking";
 
 type BookingsListProps = {
@@ -20,19 +21,30 @@ export function BookingsList({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const load = useCallback(async () => {
+    const res = await fetch(apiPath);
+    const data = await res.json();
+    if (data.error) {
+      setError(data.error);
+      return [] as BookingListItemDto[];
+    }
+    const next = (data.bookings ?? []) as BookingListItemDto[];
+    setBookings(next);
+    setError(null);
+    return next;
+  }, [apiPath]);
+
   useEffect(() => {
-    fetch(apiPath)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.error) {
-          setError(data.error);
-        } else {
-          setBookings(data.bookings ?? []);
-        }
-      })
+    load()
       .catch(() => setError("Failed to load bookings."))
       .finally(() => setLoading(false));
-  }, [apiPath]);
+  }, [load]);
+
+  const { banner, bannerTone, polling } = useCheckoutReturnPoll({
+    load,
+    // List page is a soft landing — just refresh once fulfillment may have landed.
+    isReady: () => true,
+  });
 
   if (loading) {
     return <p className="text-sm text-muted-foreground">Loading bookings…</p>;
@@ -49,12 +61,30 @@ export function BookingsList({
   if (bookings.length === 0) {
     return (
       <div className="empty-state">
+        {banner ? (
+          <p className="mb-3 text-sm text-muted-foreground" role="status">
+            {polling ? `${banner} (updating…)` : banner}
+          </p>
+        ) : null}
         <p className="text-muted-foreground">{emptyMessage}</p>
       </div>
     );
   }
 
   return (
+    <div className="space-y-3">
+      {banner ? (
+        <p
+          className={
+            bannerTone === "error"
+              ? "text-sm text-destructive"
+              : "rounded-lg border border-gold/30 bg-gold/10 px-4 py-3 text-sm text-gold-dark"
+          }
+          role="status"
+        >
+          {polling ? `${banner} (updating…)` : banner}
+        </p>
+      ) : null}
     <ul className="list-panel">
       {bookings.map((booking) => (
         <li key={booking.id}>
@@ -74,5 +104,6 @@ export function BookingsList({
         </li>
       ))}
     </ul>
+    </div>
   );
 }

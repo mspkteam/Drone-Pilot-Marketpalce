@@ -74,6 +74,39 @@ export function getNotificationHref(
     case "welcome":
       return welcomeHref(payload, role);
 
+    case "payment_update":
+      if (payload?.payouts === true && area === "pilot") {
+        return "/dashboard/pilot/payouts";
+      }
+      if (payload?.membership === true && area === "pilot") {
+        return "/dashboard/pilot/subscription";
+      }
+      if (payload?.instructor === true && area === "pilot") {
+        return "/dashboard/pilot/instructor";
+      }
+      if (
+        (payload?.backgroundCheck === true ||
+          payloadId(payload, "backgroundCheckId")) &&
+        area === "pilot"
+      ) {
+        return "/dashboard/pilot/background-check";
+      }
+      {
+        const orderId = payloadId(payload, "orderId");
+        if (orderId && area === "pilot") {
+          return `/dashboard/pilot/shop/orders/${orderId}`;
+        }
+      }
+      if (area === "client" && bookingId) {
+        return `/dashboard/client/bookings/${bookingId}`;
+      }
+      if (area === "pilot" && bookingId) {
+        return `/dashboard/pilot/bookings/${bookingId}`;
+      }
+      if (area === "client") return "/dashboard/client/payments";
+      if (area === "pilot") return "/dashboard/pilot/payouts";
+      return null;
+
     case "job_submitted":
     case "job_approved":
     case "job_rejected":

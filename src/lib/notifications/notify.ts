@@ -85,6 +85,8 @@ function pilotPrefAllowsEmail(
     case "welcome":
     case "instructor_invite":
       return prefs.membership;
+    case "payment_update":
+      return prefs.membership || prefs.contracts;
     default:
       return true;
   }
@@ -110,6 +112,7 @@ function clientPrefAllowsEmail(
     case "dispute_update":
     case "squadron_vote":
     case "review_received":
+    case "payment_update":
       return prefs.emailUpdates && prefs.projectUpdates;
     default:
       return prefs.emailUpdates;
@@ -175,7 +178,8 @@ export async function sendNotification(input: NotifyInput) {
           : null;
       await emailUser(input.userId, input.title, input.body, {
         ctaHref: href,
-        ctaLabel: href ? "View in dashboard" : undefined,
+        notificationType: input.type,
+        payload: input.payload ?? null,
       });
     }
   }

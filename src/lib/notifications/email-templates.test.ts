@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  EMAIL_TEMPLATE_CATALOG,
+  buildEmailVerifyTemplate,
+  buildNotificationEmail,
+  buildPasswordResetTemplate,
+  renderRasEmailHtml,
+} from "@/lib/notifications/email-templates";
+import { NOTIFICATION_TYPES } from "@/types/notification";
+
+describe("email templates catalog", () => {
+  it("covers every notification type", () => {
+    for (const type of NOTIFICATION_TYPES) {
+      const row = EMAIL_TEMPLATE_CATALOG.find((t) => t.id === type);
+      assert.ok(row, `missing catalog entry for ${type}`);
+    }
+  });
+
+  it("builds branded notification email with badge", () => {
+    const content = buildNotificationEmail({
+      type: "payment_update",
+      title: "Membership active",
+      body: "Your payment was received.",
+      ctaHref: "/dashboard/pilot/subscription",
+      payload: { membership: true },
+    });
+    assert.equal(content.eyebrow, "Payments");
+    assert.equal(content.badge, "Membership");
+    assert.match(renderRasEmailHtml(content), /Membership active/);
+    assert.match(renderRasEmailHtml(content), /Open membership/);
+  });
+
+  it("builds auth verify and reset templates", () => {
+    const verify = buildEmailVerifyTemplate("https://example.com/verify");
+    const reset = buildPasswordResetTemplate("https://example.com/reset");
+    assert.match(renderRasEmailHtml(verify), /Confirm email/);
+    assert.match(renderRasEmailHtml(reset), /Choose a new password/);
+  });
+});

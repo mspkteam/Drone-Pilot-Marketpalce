@@ -7,20 +7,32 @@
 
 ## Purpose
 
-Transactional **in-app notifications** plus branded **HTML email** on key marketplace and payment events. Dev logs to the server console when SMTP is unset; production uses Hostinger SMTP (`SMTP_HOST` / `SMTP_USER` / `SMTP_PASSWORD`).
+Transactional **in-app notifications** plus branded **HTML email templates** for marketplace, payments, auth, waitlist, and contact.
 
 ---
 
-## Notification model
+## Email template catalog
 
-| Field | Notes |
-|-------|--------|
-| userId | Recipient |
-| type | e.g. `job_approved`, `bid_received` |
-| channel | `in_app` (default) |
-| title, body | Display copy |
-| payload | JSON metadata (jobId, bookingId, etc.) |
-| readAt | null = unread |
+Shared dark-aviation shell: `src/lib/notifications/email-templates.ts`  
+Catalog export: `EMAIL_TEMPLATE_CATALOG`
+
+| Template id | Channel | Notes |
+|-------------|---------|--------|
+| `welcome` | In-app + email | Account ready after verify |
+| `job_submitted` / `job_approved` / `job_rejected` | In-app + email | Job lifecycle |
+| `bid_received` / `bid_accepted` | In-app + email | Offers |
+| `booking_status` / `booking_completed` | In-app + email | Booking lifecycle |
+| `review_received` | In-app + email | Ratings |
+| `message_received` | In-app + email | Client↔pilot messages |
+| `dispute_update` / `squadron_vote` | In-app + email (force) | Disputes |
+| `verification_*` / `wing_*` | In-app + email | Docs & wings |
+| `support_chat` | In-app + email | Support |
+| `instructor_invite` | In-app + email | Student invites |
+| `payment_update` | In-app + email (force) | Membership, escrow, shop, BG, Connect, failures |
+| `email_verify` | Email only | Confirm address |
+| `password_reset` | Email only | Reset link |
+| `waitlist_confirm` | Email only | Waitlist signup |
+| `contact_inbox` | Email only | Contact form → support |
 
 ---
 
@@ -28,26 +40,25 @@ Transactional **in-app notifications** plus branded **HTML email** on key market
 
 | Event | Recipient | Email |
 |-------|-----------|-------|
-| Register | New user (welcome) | Yes |
-| Job submitted | Client + staff | Yes (critical) |
+| Register / verify | New user | Verify + welcome |
+| Job submitted | Client + staff | Yes (critical / force staff) |
 | Job approved / rejected | Client | Yes (critical) |
 | New bid | Client | Preference-gated |
 | Bid accepted | Pilot | Yes (critical) |
-| Booking confirmed / started / cancelled | Other party | Preference-gated |
-| Booking completed | Client + pilot | Yes (critical) |
-| Review submitted | Review target | Preference-gated |
-| Dispute updates | Parties | Yes (critical) |
-| Squadron vote open/close | Parties + A-4+ voters + staff | Yes (critical) |
-| Wing / verification | Pilot / staff | Yes (critical) |
-| Support chat | Staff / requester | Yes (critical) |
-| Membership / Fast Forward / Instructor paid | Pilot | Yes (force) |
-| Escrow fund / release / change order | Client + pilot | Yes (force) |
-| Payment failed | Payer | Yes (force) |
-| Connect payouts enabled | Pilot | Yes (force) |
-| Background check paid | Pilot | Yes (force) |
-| Uniform order place / pay / status | Pilot | Yes (force) |
-
-Emails use `src/lib/notifications/email-templates.ts` (dark aviation HTML + plain text + dashboard CTA).
+| Booking status / completed | Parties | Status gated / completed critical |
+| Review submitted | Target | Preference-gated |
+| Dispute / squadron | Parties + voters + staff | Force |
+| Wing / verification | Pilot / staff | Critical |
+| Support chat | Staff / requester | Critical |
+| Membership / FF / Instructor paid | Pilot | `payment_update` force |
+| Escrow fund / release / change order | Client + pilot | `payment_update` force |
+| Payment failed | Payer | `payment_update` force |
+| Connect payouts enabled | Pilot | `payment_update` force |
+| Background check paid | Pilot | `payment_update` force |
+| Uniform order place / pay / status | Pilot | `payment_update` force |
+| Password reset | User | Branded template |
+| Waitlist | Subscriber | Branded template |
+| Contact form | Support inbox | Branded template |
 
 ---
 
@@ -62,26 +73,15 @@ Emails use `src/lib/notifications/email-templates.ts` (dark aviation HTML + plai
 
 ---
 
-## Email
+## Email delivery
 
-- **Template:** branded HTML via `renderRasEmailHtml` + plain-text fallback.
-- **Dev:** logs `[email] …` when SMTP is unset.
-- **Production:** Hostinger SMTP env vars (see `smtp-config.ts`).
-
----
-
-## Test
-
-1. Register a new account → welcome notification + console email.
-2. Submit / approve a job → client notifications.
-3. Submit bid as pilot → client notified.
-4. Complete booking flow → status notifications.
-5. Check bell icon in dashboard header.
+- **Template shell:** `renderRasEmailHtml` / `renderRasEmailText`
+- **Dev:** logs `[email] …` when SMTP is unset
+- **Production:** `SMTP_HOST` / `SMTP_USER` / `SMTP_PASSWORD` (or `SMTP_URL`) + `EMAIL_FROM`
 
 ---
 
 ## Out of scope
 
-- Resend / SendGrid integration
+- Admin editable template CMS (M272)
 - Push notifications
-- User email preference toggles (settings placeholder only)

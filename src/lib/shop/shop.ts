@@ -926,7 +926,7 @@ export async function placeUniformOrder(
   notifyAsync(async () => {
     await sendNotification({
       userId,
-      type: "welcome",
+      type: "payment_update",
       title: "Uniform order placed",
       body: `Order ${orderNumber} is awaiting payment ($${total.toFixed(2)}).`,
       payload: { orderId: order.id },
@@ -982,7 +982,7 @@ export async function payUniformOrder(
   notifyAsync(async () => {
     await sendNotification({
       userId,
-      type: "welcome",
+      type: "payment_update",
       title: "Uniform order paid",
       body: `Payment received for ${order.orderNumber}. We will process your order soon.`,
       payload: { orderId },
@@ -1140,7 +1140,7 @@ export async function updateOrderByAdmin(
     notifyAsync(async () => {
       await sendNotification({
         userId: order.user.id,
-        type: "welcome",
+        type: "payment_update",
         title: "Uniform order cancelled",
         body: `Order ${order.orderNumber} was cancelled.`,
         payload: { orderId },
@@ -1151,7 +1151,7 @@ export async function updateOrderByAdmin(
     notifyAsync(async () => {
       await sendNotification({
         userId: order.user.id,
-        type: "welcome",
+        type: "payment_update",
         title: "Uniform order update",
         body: `Order ${order.orderNumber} is now ${input.status}.`,
         payload: { orderId, status: input.status },

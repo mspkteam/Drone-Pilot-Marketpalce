@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import {
+  buildNotificationEmail,
   renderRasEmailHtml,
   renderRasEmailText,
   type RasEmailContent,
@@ -9,6 +10,7 @@ import {
   isDeliverableEmailAddress,
   isEmailDeliveryConfigured,
 } from "@/lib/notifications/smtp-config";
+import type { NotificationType } from "@/types/notification";
 
 export type EmailPayload = {
   to: string;
@@ -83,12 +85,13 @@ export type EmailUserOptions = {
   ctaHref?: string | null;
   ctaLabel?: string;
   eyebrow?: string;
+  notificationType?: NotificationType;
+  payload?: Record<string, unknown> | null;
 };
 
 /**
  * Send a branded transactional email to a user.
- * Always includes HTML + plain-text unless `html` is explicitly provided
- * without needing the template (still wraps text).
+ * Uses the per-event template catalog when `notificationType` is set.
  */
 export async function emailUser(
   userId: string,
@@ -102,23 +105,48 @@ export async function emailUser(
   });
   if (!user?.email) return false;
 
-  const content: RasEmailContent = {
-    subject,
-    title: subject,
-    body: text,
-    ctaHref: options?.ctaHref,
-    ctaLabel: options?.ctaLabel,
-    eyebrow: options?.eyebrow,
-  };
+  const content: RasEmailContent = options?.notificationType
+    ? buildNotificationEmail({
+        type: options.notificationType,
+        title: subject,
+        body: text,
+        ctaHref: options.ctaHref,
+        payload: options.payload,
+      })
+    : {
+        subject,
+        title: subject,
+        body: text,
+        ctaHref: options?.ctaHref,
+        ctaLabel: options?.ctaLabel,
+        eyebrow: options?.eyebrow,
+      };
+
+  if (options?.ctaLabel && !options.notificationType) {
+    content.ctaLabel = options.ctaLabel;
+  }
 
   const html = options?.html ?? renderRasEmailHtml(content);
   const plain = renderRasEmailText(content);
 
   return sendTransactionalEmail({
     to: user.email,
-    subject,
+    subject: content.subject,
     text: plain,
     html,
+  });
+}
+
+/** Send a fully built branded email by address (auth / waitlist / contact). */
+export async function sendBrandedEmail(
+  to: string,
+  content: RasEmailContent,
+): Promise<boolean> {
+  return sendTransactionalEmail({
+    to,
+    subject: content.subject,
+    text: renderRasEmailText(content),
+    html: renderRasEmailHtml(content),
   });
 }
 

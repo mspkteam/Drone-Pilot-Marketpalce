@@ -231,7 +231,7 @@ export async function syncConnectAccount(
     if (status === "complete") {
       await sendNotification({
         userId: profile.userId,
-        type: "welcome",
+        type: "payment_update",
         title: "Payouts enabled",
         body: "Your payout account is verified. Held job payments will now be released.",
         payload: { payouts: true },

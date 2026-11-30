@@ -17,12 +17,14 @@ export const NOTIFICATION_TYPES = [
   "wing_earned",
   "support_chat",
   "instructor_invite",
+  "payment_update",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 /** Always email when SMTP is configured (ignore preference opt-outs). */
 export const CRITICAL_EMAIL_NOTIFICATION_TYPES = [
+  "welcome",
   "dispute_update",
   "squadron_vote",
   "verification_approved",
@@ -36,6 +38,7 @@ export const CRITICAL_EMAIL_NOTIFICATION_TYPES = [
   "job_submitted",
   "instructor_invite",
   "support_chat",
+  "payment_update",
 ] as const satisfies readonly NotificationType[];
 
 export type NotificationDto = {

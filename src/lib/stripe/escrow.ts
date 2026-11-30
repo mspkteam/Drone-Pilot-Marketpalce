@@ -59,7 +59,7 @@ export async function ensureEscrowPaymentForBooking(bookingId: string) {
 
     await sendNotification({
       userId: booking.clientProfile.userId,
-      type: "booking_status",
+      type: "payment_update",
       title: "Fund your booking",
       body: `Pay $${fromCents(amounts.totalCents).toFixed(2)} (job + 6% service fee) to hold funds in escrow.`,
       payload: bookingLink(bookingId),
@@ -215,7 +215,7 @@ export async function handleEscrowCheckoutCompleted(
   const title = payment.booking.job.title;
   await sendNotification({
     userId: payment.payeeUserId,
-    type: "booking_status",
+    type: "payment_update",
     title: "Client funded the booking",
     body: `Funds for "${title}" are held in escrow. You will be paid when the client approves delivery.`,
     payload: bookingLink(payment.bookingId),
@@ -223,7 +223,7 @@ export async function handleEscrowCheckoutCompleted(
   });
   await sendNotification({
     userId: payment.payerUserId,
-    type: "booking_status",
+    type: "payment_update",
     title: "Payment received",
     body: `Your payment for "${title}" is held in escrow until you approve delivery.`,
     payload: bookingLink(payment.bookingId),
@@ -301,7 +301,7 @@ export async function releaseEscrowForBooking(
       });
       await sendNotification({
         userId: pilot.userId,
-        type: "booking_status",
+        type: "payment_update",
         title: "Set up payouts to get paid",
         body: `Your payment for "${payment.booking.job.title}" is ready but held. Complete payout setup to receive it.`,
         payload: { ...bookingLink(bookingId), payouts: true },
@@ -377,7 +377,7 @@ export async function releaseEscrowForBooking(
 
   await sendNotification({
     userId: pilot.userId,
-    type: "booking_status",
+    type: "payment_update",
     title: "Payout sent",
     body: `$${payment.amountNet.toFixed(2)} for "${payment.booking.job.title}" was sent to your payout account.`,
     payload: bookingLink(bookingId),
@@ -385,7 +385,7 @@ export async function releaseEscrowForBooking(
   });
   await sendNotification({
     userId: payment.payerUserId,
-    type: "booking_status",
+    type: "payment_update",
     title: "Escrow released",
     body: `Funds for "${payment.booking.job.title}" were released to the pilot.`,
     payload: bookingLink(bookingId),
@@ -660,7 +660,7 @@ export async function handleChangeOrderCheckoutCompleted(
   const title = order.booking.job.title;
   await sendNotification({
     userId: order.booking.clientProfile.userId,
-    type: "booking_status",
+    type: "payment_update",
     title: "Change order paid",
     body: `Your change-order payment for "${title}" was received.`,
     payload: bookingLink(order.bookingId),
@@ -668,7 +668,7 @@ export async function handleChangeOrderCheckoutCompleted(
   });
   await sendNotification({
     userId: pilot.userId,
-    type: "booking_status",
+    type: "payment_update",
     title: "Change order funded",
     body: transferredDelta
       ? `Client paid the increase on "${title}". Your share was sent to your payout account.`
@@ -717,7 +717,7 @@ export async function processEscrowApprovalReminders(now = new Date()) {
     if (ageDays >= 7 && ageDays < AUTO_RELEASE_DAYS && !payment.escrowReminder7SentAt) {
       await sendNotification({
         userId,
-        type: "booking_status",
+        type: "payment_update",
         title: "Reminder: approve delivery",
         body: `Delivery for "${title}" is waiting for your review. Funds auto-release in ${Math.max(1, Math.ceil(AUTO_RELEASE_DAYS - ageDays))} day(s) if you take no action.`,
         payload,
@@ -733,7 +733,7 @@ export async function processEscrowApprovalReminders(now = new Date()) {
     if (ageDays >= 12 && ageDays < AUTO_RELEASE_DAYS && !payment.escrowReminder12SentAt) {
       await sendNotification({
         userId,
-        type: "booking_status",
+        type: "payment_update",
         title: "Final reminder: approve delivery",
         body: `Only a few days left to review "${title}" before escrow auto-releases to the pilot.`,
         payload,

@@ -1,4 +1,5 @@
-import { sendTransactionalEmail } from "@/lib/notifications/email";
+import { sendBrandedEmail } from "@/lib/notifications/email";
+import { buildContactInboxTemplate } from "@/lib/notifications/email-templates";
 
 export type ContactMessageInput = {
   fullName: string;
@@ -56,20 +57,15 @@ export async function submitContactMessage(
     process.env.EMAIL_FROM?.trim() ||
     "support@remoteairservice.com";
 
-  const text = [
-    `Name: ${input.fullName}`,
-    `Email: ${input.email}`,
-    `Role: ${input.role}`,
-    input.phone ? `Phone: ${input.phone}` : null,
-    "",
-    input.message,
-  ]
-    .filter((line) => line != null)
-    .join("\n");
-
-  await sendTransactionalEmail({
-    to: inbox,
-    subject: `[Contact] ${input.subject}`,
-    text,
-  });
+  await sendBrandedEmail(
+    inbox,
+    buildContactInboxTemplate({
+      fullName: input.fullName,
+      email: input.email,
+      role: input.role,
+      phone: input.phone,
+      subject: input.subject,
+      message: input.message,
+    }),
+  );
 }

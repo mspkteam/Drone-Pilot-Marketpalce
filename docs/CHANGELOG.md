@@ -4,6 +4,16 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.12] — 2026-11-30
+
+### Added (full email template catalog + payment notifications)
+
+- **Per-event templates:** every notification type + auth verify/reset, waitlist, and contact use the branded dark-aviation HTML shell with eyebrow, badge, and CTA.
+- **`payment_update` notification type:** membership, instructor, escrow, shop, background check, Connect, and payment failures no longer reuse `welcome`.
+- Catalog documented in `docs/M16_NOTIFICATIONS.md` (`EMAIL_TEMPLATE_CATALOG`).
+
+---
+
 ## [0.28.11] — 2026-11-30
 
 ### Fixed (Stripe Embedded Checkout create)

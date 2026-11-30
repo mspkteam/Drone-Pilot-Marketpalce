@@ -1,0 +1,26 @@
+import type { MetadataRoute } from "next";
+import { getAppBaseUrl } from "@/lib/stripe/client";
+
+export default function robots(): MetadataRoute.Robots {
+  const base = getAppBaseUrl();
+  return {
+    rules: [
+      {
+        userAgent: "*",
+        allow: "/",
+        disallow: [
+          "/dashboard/",
+          "/api/",
+          "/login",
+          "/register",
+          "/forgot-password",
+          "/reset-password",
+          "/verify-email",
+          "/launch/",
+        ],
+      },
+    ],
+    sitemap: `${base}/sitemap.xml`,
+    host: base,
+  };
+}

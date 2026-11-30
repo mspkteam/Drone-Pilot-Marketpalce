@@ -54,7 +54,7 @@ export const HOME_AUDIENCE_CARDS = [
     bullets: [
       "Submit proposals to a variety of client-posted missions",
       "Automatic promotions allowing you to propose sooner",
-      "Low commissions on contracts that get lower over time",
+      "Flat 15% platform commission on completed bookings",
     ],
     linkHref: "/for-pilots",
     linkLabel: "View Pilot Requirements →",

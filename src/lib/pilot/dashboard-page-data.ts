@@ -234,6 +234,7 @@ export async function getPilotDashboardPageData(
     verifiedTypes,
     jobsSnapshot,
     payments,
+    completedTiming,
   ] = await Promise.all([
     prisma.jobApplication.count({
       where: { pilotProfileId, status: "submitted" },
@@ -277,7 +278,30 @@ export async function getPilotDashboardPageData(
       },
       select: { amountNet: true, createdAt: true },
     }),
+    prisma.booking.findMany({
+      where: {
+        pilotProfileId,
+        status: "completed",
+        completedAt: { not: null },
+        scheduledEndAt: { not: null },
+      },
+      select: { completedAt: true, scheduledEndAt: true },
+    }),
   ]);
+
+  const onTimeRatePct =
+    completedTiming.length === 0
+      ? null
+      : Math.round(
+          (completedTiming.filter(
+            (row) =>
+              row.completedAt != null &&
+              row.scheduledEndAt != null &&
+              row.completedAt.getTime() <= row.scheduledEndAt.getTime(),
+          ).length /
+            completedTiming.length) *
+            100,
+        );
 
   const totalEarnings = payments.reduce((sum, p) => sum + p.amountNet, 0);
   const earningsThisMonth = payments
@@ -331,8 +355,8 @@ export async function getPilotDashboardPageData(
       contractsDueThisWeek,
       pendingProposals,
       shortlistedProposals,
-            completedJobs: overview.completedBookings,
-            onTimeRatePct: null,
+      completedJobs: overview.completedBookings,
+      onTimeRatePct,
     },
     profileStrength: computePilotProfileStrengthFromProfile({
       displayName: profile.displayName,

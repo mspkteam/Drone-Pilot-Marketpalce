@@ -2,7 +2,7 @@
 
 **Purpose:** Shareable roadmap for the team — what is done, what comes next, and how we deliver work in five milestones.
 
-**Last updated:** 2026-06-02  
+**Last updated:** 2026-11-30 (v0.28.14 — wiring largely complete; soft-launch blockers are env proof + shop assets)  
 **Product:** Drone Pilot Marketplace (Remote Air Service)  
 **Stack:** Next.js 16 · Tailwind v4 · Prisma · Auth.js · PostgreSQL
 
@@ -58,7 +58,7 @@ Work is organized in **five milestones**:
 4. **Milestone 4 — Bug fixes & hardening** — cross-role defects, edge cases, performance
 5. **Milestone 5 — Testing & launch prep** — E2E, accessibility, SEO, go-live checklist
 
-Payments (Stripe), full upload storage, and final Figma alignment sit **after** core marketplace wiring unless noted.
+Stripe escrow/Connect, SMTP email, and Blob uploads are **implemented in code**. Remaining launch work: Production secret proof, shop artwork, formal M20, final Figma (M320).
 
 ---
 

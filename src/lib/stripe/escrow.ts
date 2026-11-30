@@ -797,6 +797,85 @@ export async function processDueEscrowReleases(now = new Date()) {
   return { checked: rows.length, released, skipped };
 }
 
+export type AdminPendingPayoutResult = {
+  stripeConfigured: boolean;
+  checked: number;
+  released: number;
+  skipped: number;
+  autoRelease: { checked: number; released: number; skipped: number };
+  completedHeld: { checked: number; released: number; skipped: number };
+  notes: string[];
+};
+
+/**
+ * Admin “Run pending payouts”: release held escrow for completed bookings,
+ * then process due 14-day auto-releases. Deducts the recorded platform commission
+ * (default 15%) via existing releaseEscrowForBooking net transfer.
+ */
+export async function processAdminPendingPayouts(
+  now = new Date(),
+): Promise<AdminPendingPayoutResult> {
+  const notes: string[] = [];
+  if (!isStripeConfigured()) {
+    return {
+      stripeConfigured: false,
+      checked: 0,
+      released: 0,
+      skipped: 0,
+      autoRelease: { checked: 0, released: 0, skipped: 0 },
+      completedHeld: { checked: 0, released: 0, skipped: 0 },
+      notes: ["Stripe is not configured — no payouts processed."],
+    };
+  }
+
+  const completedHeld = await prisma.payment.findMany({
+    where: {
+      provider: "stripe",
+      status: "held",
+      booking: {
+        status: "completed",
+        dispute: null,
+      },
+    },
+    select: { bookingId: true },
+  });
+
+  let completedReleased = 0;
+  let completedSkipped = 0;
+  for (const row of completedHeld) {
+    try {
+      const result = await releaseEscrowForBooking(row.bookingId);
+      if (result.released) completedReleased += 1;
+      else {
+        completedSkipped += 1;
+        if (result.reason) notes.push(`${row.bookingId}: ${result.reason}`);
+      }
+    } catch (err) {
+      completedSkipped += 1;
+      console.error("[stripe/escrow] admin release failed", row.bookingId, err);
+      notes.push(
+        `${row.bookingId}: ${err instanceof Error ? err.message : "Release failed"}`,
+      );
+    }
+  }
+
+  const autoRelease = await processDueEscrowReleases(now);
+
+  return {
+    stripeConfigured: true,
+    checked: completedHeld.length + autoRelease.checked,
+    released: completedReleased + autoRelease.released,
+    skipped: completedSkipped + autoRelease.skipped,
+    autoRelease,
+    completedHeld: {
+      checked: completedHeld.length,
+      released: completedReleased,
+      skipped: completedSkipped,
+    },
+    notes: notes.slice(0, 8),
+  };
+}
+
 /**
  * Dispute resolution for Stripe-held funds: refund client share, transfer pilot share.
  * Returns true when handled (caller should skip the internal ledger update).

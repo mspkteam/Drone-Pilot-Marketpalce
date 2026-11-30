@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { AdminPilotsPanel } from "@/components/admin/AdminPilotsPanel";
@@ -33,12 +34,12 @@ export default async function AdminPilotsPage() {
             </p>
           </div>
           <div className="admin-personnel-hero-actions">
-            <a
+            <Link
               href="/dashboard/admin/users?role=pilot"
               className="admin-personnel-btn-outline"
             >
               Open pilot roster
-            </a>
+            </Link>
           </div>
         </div>
       </section>

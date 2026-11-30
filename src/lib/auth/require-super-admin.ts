@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { assertSuperAdminIpAllowed } from "@/lib/auth/admin-ip-allowlist";
 import type { Session } from "next-auth";
 import type { UserRole } from "@/types/roles";
 
@@ -15,6 +16,11 @@ export async function requireSuperAdminSession(): Promise<
   const role = session.user.role as UserRole;
   if (role !== "super_admin") {
     return { ok: false, status: 403, error: "Super Admin access only." };
+  }
+
+  const ipCheck = await assertSuperAdminIpAllowed();
+  if (!ipCheck.ok) {
+    return { ok: false, status: 403, error: ipCheck.error };
   }
 
   return { ok: true, session, userId: session.user.id, role };

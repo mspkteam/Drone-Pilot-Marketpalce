@@ -31,10 +31,10 @@ Master build control table for tracking modules, status, and sprint alignment. U
 | M23 | Dispute Resolution | Booking disputes, moderation, admin payout resolution | Ready for Review | P1 | — | M09, M12, M13 | Sprint 20 | Priority 3 — see DEVELOPMENT_ROADMAP.md |
 | M24 | Verification Uploads | PDF/image upload, secure storage, admin document review | Ready for Review | P1 | — | M14, M13 | Sprint 21 | Priority 4 — see DEVELOPMENT_ROADMAP.md |
 | M25 | Dashboard Completion | Client/pilot settings, admin dispute stats, achievements hubs | Ready for Review | P1 | — | M02, M13, M23 | Sprint 22 | Priority 5 — see DEVELOPMENT_ROADMAP.md |
-| M19 | SEO & Analytics | Meta, sitemap, analytics hooks | Not Started | P2 | — | M17 | — | **Deferred** |
-| M20 | QA / Testing / Launch Prep | E2E, accessibility, launch checklist | Not Started | P1 | — | All MVP modules | — | **Deferred** |
-| M38 | Client Dashboard Overview API | Live stats, recent projects, activity feed for client home | Not Started | P1 | — | M06, M08, M16 | — | UI mock on `/dashboard/client`; see dashboard-implementation-log |
-| M39 | Client Project Bids UI | Compare pilot bids, shortlist/decline/accept (mock state) | In Progress | P1 | — | M08 | — | UI on `/dashboard/client/quotes`; backend pending M52–M57 |
+| M19 | SEO & Analytics | Meta, sitemap, analytics hooks | Ready for Review | P2 | — | M17 | — | robots + sitemap + OG + cookie consent + optional GA (v0.28.14) |
+| M20 | QA / Testing / Launch Prep | E2E, accessibility, launch checklist | In Progress | P1 | — | All MVP modules | — | qa:final 37/0/6; full money-path + a11y still open |
+| M38 | Client Dashboard Overview API | Live stats, recent projects, activity feed for client home | Done | P1 | — | M06, M08, M16 | — | `getClientDashboardOverviewData` Prisma-backed |
+| M39 | Client Project Bids UI | Compare pilot bids, shortlist/decline/accept | Done | P1 | — | M08 | — | Live via `getClientProjectBidsPageData` + offer APIs |
 | M40 | Client Activity Feed | Aggregated workspace updates on dashboard | Not Started | P2 | — | M16, M21 | — | Static feed items today |
 | M41 | Recommended Pilots Engine | Ranked pilot suggestions for clients | Not Started | P2 | — | M05 | — | Static cards; links to `/pilots` |
 | M42 | Client Pilot Card Deep Links | Named mock pilots → real public profile IDs | Not Started | P3 | — | M05 | — | Cards use `/pilots` until seed profiles exist |
@@ -43,22 +43,22 @@ Master build control table for tracking modules, status, and sprint alignment. U
 | M45 | Post-Project Wizard Metadata | Quote type, priority, deliverables as first-class fields | Not Started | P2 | — | M06 | — | Mapped into description/requirements text today |
 | M46 | Pilot Matching on Post | Notify/match pilots by service + location | Not Started | P2 | — | M06, M16 | — | Submit uses existing job approval flow |
 | M47 | Client Project Detail Page | Dedicated client project overview after post | Not Started | P2 | — | M06 | — | Mock cards link to `/dashboard/client/jobs/[slug]`; DB detail uses job IDs |
-| M51 | Client Project Listing API | Paginated client projects with status tab filters | Not Started | P1 | — | M06 | — | My Projects UI uses mock data; `GET /api/client/jobs` exists but not integrated |
-| M52 | Client Project Bids API | List bids per client project with status filters | Not Started | P1 | — | M08, M39 | — | Project Bids page uses `project-bids-mock.ts` |
-| M53 | Pilot Bid Submission API | Pilots submit offers/bids on open client projects | Not Started | P1 | — | M08 | — | Bid schema + persistence not built |
-| M54 | Bid Status Update API | Shortlist, decline, accept bid server-side | Not Started | P1 | — | M52, M53 | — | Accept/decline are local React state today |
-| M55 | Booking After Bid Accept | Create booking when client accepts a pilot bid | Not Started | P1 | — | M09, M54 | — | Accept modal notes payment/booking pending |
-| M56 | Escrow/Payment After Accept | Payment hold and payout after accepted bid | Not Started | P1 | — | M12, M55 | — | No payment logic on accept |
-| M57 | Bid Action Notifications | Notify pilots when bid accepted/declined | Not Started | P2 | — | M16, M54 | — | — |
-| M58 | Client Pilot Directory API | Searchable verified pilot listing for client dashboard | Not Started | P1 | — | M05 | — | Find Pilots UI uses `find-pilots-mock.ts` |
+| M51 | Client Project Listing API | Paginated client projects with status tab filters | Done | P1 | — | M06 | — | `listClientMyProjects` wired to My Projects UI |
+| M52 | Client Project Bids API | List bids per client project with status filters | Done | P1 | — | M08, M39 | — | `listApplicationsForClientJob` + quotes page |
+| M53 | Pilot Bid Submission API | Pilots submit offers/bids on open client projects | Done | P1 | — | M08 | — | JobApplication persist + proposal UX |
+| M54 | Bid Status Update API | Shortlist, decline, accept bid server-side | Done | P1 | — | M52, M53 | — | Client offer shortlist/reject/accept routes |
+| M55 | Booking After Bid Accept | Create booking when client accepts a pilot bid | Done | P1 | — | M09, M54 | — | Accept creates booking |
+| M56 | Escrow/Payment After Accept | Payment hold and payout after accepted bid | Ready for Review | P1 | — | M12, M55 | — | Stripe escrow/Connect code live; Production proof open |
+| M57 | Bid Action Notifications | Notify pilots when bid accepted/declined | Done | P2 | — | M16, M54 | — | forceEmail on accept/reject paths |
+| M58 | Client Pilot Directory API | Searchable verified pilot listing for client dashboard | Done | P1 | — | M05 | — | `listClientFindPilots` Prisma-backed |
 | M59 | Pilot Specialty DB Filtering | Category/specialty filters backed by pilot profiles | Not Started | P2 | — | M05, M58 | — | Filter chips are local mock state today |
 | M60 | Pilot Availability Data | Availability windows on pilot directory cards | Not Started | P2 | — | M05 | — | Not shown on Find Pilots mock cards |
 | M61 | Invite Pilot to Bid | Client invites a pilot to bid on a specific project | Not Started | P2 | — | M06, M53 | — | View profile only; no invite action yet |
 | M62 | Chat File Attachments | Upload/send files in client–pilot message threads | Not Started | P2 | — | M21, M24 | — | Paperclip UI placeholder on client Messages page |
 | M63 | Pilot Presence Status | Online/offline indicator in message header | Not Started | P3 | — | M21 | — | Static "Pilot · Online" label today |
 | M64 | Message Push Notifications | Notify users of new messages in real time | Not Started | P2 | — | M16, M21 | — | — |
-| M65 | Stripe Payment Method Management | Add/manage client saved cards via Stripe | Not Started | P1 | — | M12 | — | Billing UI mock card + placeholder Add/Manage |
-| M66 | Invoice PDF Download | Generate/download client invoice PDFs | Not Started | P2 | — | M12, M65 | — | PDF buttons placeholder on billing page |
+| M65 | Stripe Payment Method Management | Add/manage client saved cards via Stripe | Ready for Review | P1 | — | M12 | — | Embedded Checkout setup + list/detach APIs |
+| M66 | Invoice PDF Download | Generate/download client invoice PDFs | Ready for Review | P2 | — | M12, M65 | — | `/api/client/payments/[id]/invoice` PDF |
 | M68 | Client Notification Preferences API | Persist email/bid/message/project notification toggles | Not Started | P2 | — | M16, M21 | — | localStorage on settings page today |
 | M69 | Client Email Notification Service | Send weekly/bid/message/project emails per prefs | Not Started | P2 | — | M16, M68 | — | In-app bell only for now |
 | M70 | Pilot Dashboard Overview API | Unified home payload (stats, jobs, activity) | In Progress | P1 | — | M08, M16 | — | UI on `/dashboard/pilot`; `getPilotDashboardPageData` aggregates Prisma |

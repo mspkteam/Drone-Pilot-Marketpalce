@@ -1,17 +1,22 @@
 # Development Roadmap — Post-MVP Features
 
-**Current focus:** Priority 1 → 7 in order. One module at a time until production-ready.
+**Current focus:** Milestone 4 hardening + launch blockers (SMTP/Stripe Production proof, shop artwork).  
+**Last refreshed:** 2026-11-30 (v0.28.14)
 
-## Deferred (do not implement now)
+## Shipped (do not re-implement)
 
-- Stripe Payments Integration
-- Stripe Connect Pilot Payouts
-- SMTP / Real Email Infrastructure
-- SEO & Analytics (M19)
-- QA, Accessibility & Launch Preparation (M20)
-- Production publishing / hosting
+- Stripe Payments + Connect payouts + escrow (code live; Production secrets must be proven)
+- SMTP / branded transactional email catalog (requires Hostinger SMTP env on Vercel)
+- Messaging, certificates, disputes, verification uploads, wings, uniform shop (code)
+- M19 basics: `robots.ts`, `sitemap.ts`, metadataBase/OG, cookie consent, optional GA
 
-Architecture may reference future payment/email hooks; no implementation.
+## Still deferred / out of scope now
+
+- Full M20 launch certification (a11y/load/full money-path sign-off)
+- Remote Rescue (M319)
+- Commission buyout / Squadron Vote escalation
+- Final Figma visual alignment (M320)
+- Client-supplied shop product photography
 
 ---
 
@@ -19,13 +24,13 @@ Architecture may reference future payment/email hooks; no implementation.
 
 | P | Module | Status | Doc |
 |---|--------|--------|-----|
-| 1 | **Messaging System** | Ready for Review | `M21_MESSAGING.md` |
-| 2 | Certificate System | Ready for Review | `M22_CERTIFICATE_SYSTEM.md` |
-| 3 | Dispute Resolution | Ready for Review | `M23_DISPUTE_RESOLUTION.md` |
-| 4 | Verification Uploads | Ready for Review | `M24_VERIFICATION_UPLOADS.md` |
-| 5 | Dashboard Completion | Ready for Review | `M25_DASHBOARD_COMPLETION.md` |
-| 6 | Digital Wings (M15) | Ready for Review | `M15_DIGITAL_WINGS.md` |
-| 7 | Uniform Shop | Ready for Review | `M26_UNIFORM_SHOP.md` |
+| 1 | **Messaging System** | Done | `M21_MESSAGING.md` |
+| 2 | Certificate System | Done | `M22_CERTIFICATE_SYSTEM.md` |
+| 3 | Dispute Resolution | Done | `M23_DISPUTE_RESOLUTION.md` |
+| 4 | Verification Uploads | Done | `M24_VERIFICATION_UPLOADS.md` |
+| 5 | Dashboard Completion | Done | `M25_DASHBOARD_COMPLETION.md` |
+| 6 | Digital Wings (M15) | Done | `M15_DIGITAL_WINGS.md` |
+| 7 | Uniform Shop | Ready for Review | `M26_UNIFORM_SHOP.md` — needs real product assets |
 
 ---
 

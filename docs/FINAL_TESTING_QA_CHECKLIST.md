@@ -30,14 +30,14 @@ Still open / deferred:
 
 | Item | Status | Notes |
 |------|--------|-------|
-| Client 4, 23 · Pilot 25, 28, 29 · Admin 15 | Blocked on client | Stripe / shop assets / timezone |
+| Pilot 28 · Production money-path / SMTP inbox proof | Open | Shop artwork client-owned; Stripe+SMTP env proof on Production |
 
 ### First 11 Client checklist rows (pages/items 1–11)
 
 | # | Item | Status |
 |---|------|--------|
 | 1–3, 5–6, 7–11 | Password eye, onboarding banner, dates, support button, profile edit, country default US (global select), file picker, step-bleed, completion date, terms | **Done** |
-| 4 | BILLING (payment method) | **Blocked on client (Stripe)** — schedule 30‑min payments call |
+| 4 | BILLING (payment method) | **Done (code)** — Stripe Embedded Checkout + saved cards; Production money-path proof still required |
 
 Proposal submit blocker from Morosoft sticky extras: fixed in v0.27.114 (drafts no longer lock the form).
 
@@ -50,7 +50,7 @@ Proposal submit blocker from Morosoft sticky extras: fixed in v0.27.114 (drafts 
 | 1 | Password eye icon should not disappear on hover | Done | |
 | 2 | New login: dashboard visible with complete-profile message | Done | Banner + empty overview (stats / recommended pilots) before ClientProfile (v0.27.122) |
 | 3 | Date format dd/mm/yyyy on date pickers | Done | |
-| 4 | BILLING (payment method) | Blocked on client (Stripe) | |
+| 4 | BILLING (payment method) | Done (code) — Production proof open | |
 | 5 | Talk to Support button radius / font color | Done | |
 | 6 | Profile fields not editable by default; Edit option | Done | |
 | 7 | Country / region / phone worldwide vs US | Done | Global CountrySelect; defaults to United States |
@@ -69,7 +69,7 @@ Proposal submit blocker from Morosoft sticky extras: fixed in v0.27.114 (drafts 
 | 20 | View profile 404 | Done | Dashboard client route + public `/pilots/[id]` directory links (v0.27.122) |
 | 21 | Button sizes consistent | Done | Primary paths use shared heights; some legacy `.ras-btn` remain 2.5rem |
 | 22 | Revision: no prompt after submit; pilot receives request | Done | |
-| 23 | Invoice PDF downloadable | Blocked on client (Stripe) | |
+| 23 | Invoice PDF downloadable | Done (code) — `/api/client/payments/[id]/invoice` | |
 | 24 | Invite code copyable link + purpose copy | Done | |
 
 ### Morosoft sticky extras (Client #20 area)
@@ -109,11 +109,11 @@ Proposal submit blocker from Morosoft sticky extras: fixed in v0.27.114 (drafts 
 | 22 | Verification file-type / remove / field errors / wing bleed / drafts | Done | |
 | 23 | CSV vs earnings format | Done | |
 | 24 | View profile / Need info buttons | Done | |
-| 25 | Payment method realtime | Blocked on client (Stripe) | |
+| 25 | Payment method realtime | Done (code) — Connect + membership checkout; Production proof open | |
 | 26 | View Profile 404 | Done | |
 | 27 | Admin wing notification | Done | |
 | 28 | Product pictures vs name | Blocked on client | Need product-specific shop assets |
-| 29 | Payment + SMTP realtime | Blocked on client | |
+| 29 | Payment + SMTP realtime | Done (code) — SMTP catalog live; Production inbox proof open | |
 | 30 | Support chat automated | Done | |
 | 31 | Rank progress ≠ profile progress | Done | |
 | 32 | License number on pilot dashboard profile | Done | |

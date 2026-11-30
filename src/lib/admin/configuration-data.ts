@@ -105,57 +105,36 @@ export async function getAdminConfigurationData(): Promise<AdminConfigurationDat
         integrated: true,
       },
     ],
-    security: persisted.security.length > 0 ? persisted.security : defaults.security,
+    security: persisted.security,
     integrations: [
       {
         id: "stripe",
         name: "STRIPE",
         status: envConfigured("STRIPE_SECRET_KEY") ? "connected" : "not_configured",
         detail: envConfigured("STRIPE_SECRET_KEY")
-          ? "Stripe keys present"
+          ? envConfigured("STRIPE_WEBHOOK_SECRET")
+            ? "Checkout, Connect payouts, and webhooks"
+            : "Keys present — set STRIPE_WEBHOOK_SECRET for fulfilment"
           : "Demo payments only — no Stripe keys",
       },
       {
-        id: "sendgrid",
-        name: "SENDGRID",
-        status:
-          envConfigured("SENDGRID_API_KEY") || isEmailDeliveryConfigured()
-            ? "connected"
-            : "not_configured",
-        detail:
-          envConfigured("SENDGRID_API_KEY") || isEmailDeliveryConfigured()
-            ? "Email delivery configured"
-            : "Console logging only — no email provider",
+        id: "smtp",
+        name: "SMTP EMAIL",
+        status: isEmailDeliveryConfigured() ? "connected" : "not_configured",
+        detail: isEmailDeliveryConfigured()
+          ? "Hostinger / SMTP transactional delivery"
+          : "Console logging only — configure SMTP_* on Vercel",
       },
-      {
-        id: "twilio",
-        name: "TWILIO",
-        status: envConfigured("TWILIO_ACCOUNT_SID") ? "connected" : "not_configured",
-        detail: "SMS not integrated",
-      },
-      {
-        id: "mapbox",
-        name: "MAPBOX",
-        status: envConfigured("MAPBOX_ACCESS_TOKEN") ? "connected" : "not_configured",
-        detail: "Maps not integrated",
-      },
-      {
-        id: "aws-s3",
-        name: "AWS S3",
-        status:
-          envConfigured("AWS_ACCESS_KEY_ID") || envConfigured("S3_BUCKET")
-            ? "connected"
-            : "not_configured",
-        detail: "Object storage for uploads",
-      },
-      {
-        id: "docusign",
-        name: "DOCUSIGN",
-        status: envConfigured("DOCUSIGN_INTEGRATION_KEY")
-          ? "connected"
-          : "not_configured",
-        detail: "E-sign not integrated",
-      },
+      ...(envConfigured("BLOB_READ_WRITE_TOKEN")
+        ? [
+            {
+              id: "vercel-blob",
+              name: "VERCEL BLOB",
+              status: "connected" as const,
+              detail: "Upload storage for verifications, portfolio, and shop",
+            },
+          ]
+        : []),
     ],
     contentStats: await buildContentStats(),
     persistenceMode: "persisted",

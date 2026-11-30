@@ -272,7 +272,7 @@ export function BookingDeliverySection({
         setDelivery(notesData.delivery);
       }
 
-      let current = await ensurePendingLinkAdded();
+      const current = await ensurePendingLinkAdded();
       const itemCount = current?.items.length ?? delivery?.items.length ?? 0;
       if (itemCount === 0) {
         setError("Add at least one file or link, then submit for client review.");

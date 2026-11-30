@@ -4,6 +4,29 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.15] — 2026-11-30
+
+### Fixed / added (admin payments + settings)
+
+- **Run pending payouts:** `/api/admin/payments/release` processes held escrow for completed bookings + due auto-releases (real Connect transfers after commission).
+- **Integrations:** settings shows only live providers (Stripe, SMTP Email, Vercel Blob when configured) — removed Twilio/Mapbox/S3/DocuSign placeholders.
+- **Security:** live toggles for auto-suspend (5 failed logins / 24h) and Super Admin IP allowlist; Save Changes persists them.
+
+---
+
+## [0.28.14] — 2026-11-30
+
+### Fixed / added (QA launch findings)
+
+- **ESLint:** clear all 11 errors (Link for admin roster CTAs, ref updates in effects, Stripe Connect init via `useEffect`, CertificateCanvas memo, prefer-const on delivery submit).
+- **M19 basics:** `robots.ts`, `sitemap.ts`, `metadataBase`/Open Graph, cookie consent banner, optional GA (`NEXT_PUBLIC_GA_MEASUREMENT_ID`).
+- **Ops:** `GET /api/health` (DB + Stripe/SMTP configured flags).
+- **Marketing:** homepage commission copy matches fixed 15%; public Captain's Club hides seed/demo accounts.
+- **Pilot stats:** real on-time rate from completed vs scheduled end; marketplace mock ratings no longer fake 4.9.
+- **Docs:** refresh BUILD_CONTROL / DEVELOPMENT_ROADMAP / PLATFORM_MILESTONE / Final QA checklist for live Stripe/bids wiring.
+
+---
+
 ## [0.28.13] — 2026-11-30
 
 ### Fixed (payouts, delivery submit, bids UI)

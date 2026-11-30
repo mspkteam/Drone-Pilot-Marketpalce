@@ -8,7 +8,7 @@ import {
   loadConnectAndInitialize,
   type StripeConnectInstance,
 } from "@stripe/connect-js";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 type StripeConnectOnboardingProps = {
   publishableKey: string;
@@ -27,24 +27,35 @@ export function StripeConnectOnboarding({
   className,
 }: StripeConnectOnboardingProps) {
   const [error, setError] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
+  const [connectInstance, setConnectInstance] =
+    useState<StripeConnectInstance | null>(null);
 
-  const connectInstance = useMemo(() => {
-    if (!publishableKey) return null;
+  useEffect(() => {
+    if (!publishableKey) {
+      setConnectInstance(null);
+      return;
+    }
+
+    let cancelled = false;
+    setError(null);
+
     try {
-      return loadConnectAndInitialize({
+      const instance = loadConnectAndInitialize({
         publishableKey,
         fetchClientSecret: async () => {
-          const res = await fetch("/api/pilot/payouts/connect", { method: "POST" });
+          const res = await fetch("/api/pilot/payouts/connect", {
+            method: "POST",
+          });
           const data = (await res.json()) as {
             clientSecret?: string;
             error?: string;
           };
           if (!res.ok || !data.clientSecret) {
-            setError(data.error ?? "Could not start Stripe setup.");
-            throw new Error(data.error ?? "Account session failed");
+            const message = data.error ?? "Could not start Stripe setup.";
+            if (!cancelled) setError(message);
+            throw new Error(message);
           }
-          setError(null);
+          if (!cancelled) setError(null);
           return data.clientSecret;
         },
         appearance: {
@@ -59,17 +70,19 @@ export function StripeConnectOnboarding({
           },
         },
       });
+      if (!cancelled) setConnectInstance(instance);
     } catch (err) {
       console.error("[StripeConnectOnboarding]", err);
-      setError("Could not initialize Stripe Connect.");
-      return null;
+      if (!cancelled) {
+        setError("Could not initialize Stripe Connect.");
+        setConnectInstance(null);
+      }
     }
-  }, [publishableKey]);
 
-  useEffect(() => {
-    if (!connectInstance) return;
-    setReady(true);
-  }, [connectInstance]);
+    return () => {
+      cancelled = true;
+    };
+  }, [publishableKey]);
 
   if (error && !connectInstance) {
     return (
@@ -79,7 +92,7 @@ export function StripeConnectOnboarding({
     );
   }
 
-  if (!connectInstance || !ready) {
+  if (!connectInstance) {
     return <p className="pilot-payouts-hint">Loading Stripe setup…</p>;
   }
 
@@ -90,7 +103,7 @@ export function StripeConnectOnboarding({
           {error}
         </p>
       ) : null}
-      <ConnectComponentsProvider connectInstance={connectInstance as StripeConnectInstance}>
+      <ConnectComponentsProvider connectInstance={connectInstance}>
         <ConnectAccountOnboarding
           onExit={() => {
             onExit();

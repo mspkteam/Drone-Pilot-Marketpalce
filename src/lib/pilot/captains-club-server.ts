@@ -7,6 +7,7 @@ import {
   CAPTAINS_CLUB_TIER_CODES,
 } from "@/lib/membership/tiers";
 import { TIER_CODE_TO_PRICING_PLAN_CODE } from "@/lib/membership/pricing-tier-codes";
+import { isDeliverableEmailAddress } from "@/lib/notifications/smtp-config";
 import {
   buildCaptainClubStats,
   regionGroupForCountry,
@@ -20,6 +21,19 @@ import { parseProfileExtrasJson } from "@/lib/pilot/profile-extras";
 import { PILOT_SERVICE_OPTIONS, type PilotServiceId } from "@/types/pilot";
 import type { CaptainClubPilot, CaptainClubStats } from "@/types/captains-club";
 import { BADGE_RARITY_RANK } from "@/types/admin-badges";
+
+/** Hide seed/demo accounts from public Captain's Club marketing surfaces. */
+function isPublicMarketingPilot(input: {
+  email: string;
+  displayName: string;
+  bio: string | null;
+}): boolean {
+  if (!isDeliverableEmailAddress(input.email)) return false;
+  if (/^(demo|seeded)\b/i.test(input.displayName.trim())) return false;
+  const bio = (input.bio ?? "").trim();
+  if (bio && /^(test[\s.]*)+$/i.test(bio)) return false;
+  return true;
+}
 
 const ACTIVE_SUBSCRIPTION_STATUSES = ["active", "trialing"] as const;
 
@@ -117,7 +131,7 @@ export async function listCaptainsClubPilots(): Promise<CaptainClubPilot[]> {
       },
     },
     include: {
-      user: { select: { memberNumber: true } },
+      user: { select: { memberNumber: true, email: true } },
       verifications: {
         where: { status: "approved" },
         select: { type: true },
@@ -138,9 +152,17 @@ export async function listCaptainsClubPilots(): Promise<CaptainClubPilot[]> {
     orderBy: { displayName: "asc" },
   });
 
-  if (pilots.length === 0) return [];
+  const publicPilots = pilots.filter((pilot) =>
+    isPublicMarketingPilot({
+      email: pilot.user.email,
+      displayName: pilot.displayName,
+      bio: pilot.bio,
+    }),
+  );
 
-  const pilotIds = pilots.map((pilot) => pilot.id);
+  if (publicPilots.length === 0) return [];
+
+  const pilotIds = publicPilots.map((pilot) => pilot.id);
   const reviews = await prisma.review.findMany({
     where: {
       targetPilotProfileId: { in: pilotIds },
@@ -157,7 +179,7 @@ export async function listCaptainsClubPilots(): Promise<CaptainClubPilot[]> {
     reviewMap.set(review.targetPilotProfileId, ratings);
   }
 
-  return pilots.map((pilot) => {
+  return publicPilots.map((pilot) => {
     const serviceIds = parseServicesOffered(pilot.servicesOffered) as PilotServiceId[];
     const specialtyLabels = serviceIds.map(
       (serviceId) => SERVICE_LABELS[serviceId] ?? serviceId,

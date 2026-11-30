@@ -39,7 +39,7 @@ async function notifyPaymentFailed(input: {
 
   await sendNotification({
     userId: input.userId,
-    type: "booking_status",
+    type: "payment_update",
     title: `Payment failed — ${kindLabel}`,
     body: input.reason,
     payload: {
@@ -103,7 +103,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       if (userId) {
         await sendNotification({
           userId,
-          type: "welcome",
+          type: "payment_update",
           title: kind === "membership" ? "Membership active" : "Grade upgraded",
           body:
             kind === "membership"
@@ -124,7 +124,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       if (userId && result.ok) {
         await sendNotification({
           userId,
-          type: "welcome",
+          type: "payment_update",
           title: "Instructor add-on active",
           body: result.profile.instructorDiscountCode
             ? `Your instructor membership is active. Share code ${result.profile.instructorDiscountCode} with students for 20% off basic membership.`

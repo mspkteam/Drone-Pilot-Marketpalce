@@ -1,6 +1,7 @@
 import type { WaitlistEntry } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { sendTransactionalEmail } from "@/lib/notifications/email";
+import { sendBrandedEmail } from "@/lib/notifications/email";
+import { buildWaitlistConfirmTemplate } from "@/lib/notifications/email-templates";
 import { appendWaitlistToSheet } from "@/lib/waitlist/sheets";
 import type {
   WaitlistEntryDto,
@@ -126,11 +127,10 @@ export async function joinWaitlist(input: {
       });
 
   if (!existing || existing.status !== "subscribed") {
-    await sendTransactionalEmail({
-      to: input.email,
-      subject: "You're on the Drone Pilot Marketplace waitlist",
-      text: `Thanks for joining! We'll notify you when we expand in your area. Interest: ${input.roleInterest}.`,
-    }).catch(() => undefined);
+    await sendBrandedEmail(
+      input.email,
+      buildWaitlistConfirmTemplate(input.roleInterest),
+    ).catch(() => undefined);
 
     const sheetResult = await appendWaitlistToSheet({
       email: entry.email,

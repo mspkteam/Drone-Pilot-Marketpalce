@@ -3,8 +3,9 @@ import { prisma } from "@/lib/db";
 import {
   isDeliverableEmailAddress,
   isEmailDeliveryConfigured,
-  sendTransactionalEmail,
+  sendBrandedEmail,
 } from "@/lib/notifications/email";
+import { buildEmailVerifyTemplate } from "@/lib/notifications/email-templates";
 
 const TOKEN_TTL_MS = 48 * 60 * 60 * 1000;
 
@@ -23,56 +24,6 @@ export function appBaseUrl(request?: Request): string {
     "http://localhost:3000";
   if (raw.startsWith("http")) return raw.replace(/\/$/, "");
   return `https://${raw.replace(/\/$/, "")}`;
-}
-
-function verificationEmailBodies(verifyUrl: string): { text: string; html: string } {
-  const text = [
-    "Welcome to Remote Air Service.",
-    "",
-    "Confirm your email to continue creating your profile:",
-    verifyUrl,
-    "",
-    "This link expires in 48 hours. If you did not create an account, ignore this message.",
-  ].join("\n");
-
-  const safeUrl = verifyUrl
-    .replace(/&/g, "&amp;")
-    .replace(/"/g, "&quot;")
-    .replace(/</g, "&lt;");
-
-  const html = `<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#0b0b0b;font-family:Arial,Helvetica,sans-serif;color:#f5f5f5;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0b0b0b;padding:32px 16px;">
-    <tr><td align="center">
-      <table role="presentation" width="100%" style="max-width:520px;background:#141414;border:1px solid #2a2a2a;border-radius:8px;padding:28px;">
-        <tr><td>
-          <p style="margin:0 0 8px;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#d8b339;">Remote Air Service</p>
-          <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#ffffff;">Confirm your email</h1>
-          <p style="margin:0 0 20px;font-size:15px;line-height:1.5;color:#d0d0d0;">
-            Welcome aboard. Confirm your email to continue creating your profile.
-          </p>
-          <p style="margin:0 0 24px;">
-            <a href="${safeUrl}" style="display:inline-block;background:#d8b339;color:#111111;text-decoration:none;font-weight:700;font-size:14px;padding:12px 20px;border-radius:4px;">
-              Confirm email
-            </a>
-          </p>
-          <p style="margin:0 0 8px;font-size:13px;line-height:1.5;color:#a0a0a0;">
-            Or paste this link into your browser:
-          </p>
-          <p style="margin:0 0 20px;font-size:12px;line-height:1.5;word-break:break-all;color:#d8b339;">${safeUrl}</p>
-          <p style="margin:0;font-size:12px;line-height:1.5;color:#777777;">
-            This link expires in 48 hours. If you did not create an account, you can ignore this message.
-          </p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>`;
-
-  return { text, html };
 }
 
 export async function createAndSendEmailVerification(
@@ -100,13 +51,7 @@ export async function createAndSendEmailVerification(
   // Hit the API GET directly so confirmation is server-side and idempotent
   // (avoids client double-POST showing "invalid" after a successful verify).
   const verifyUrl = `${appBaseUrl()}/api/auth/verify-email?token=${encodeURIComponent(token)}`;
-  const { text, html } = verificationEmailBodies(verifyUrl);
-  const sent = await sendTransactionalEmail({
-    to: email,
-    subject: "Confirm your Remote Air Service email",
-    text,
-    html,
-  });
+  const sent = await sendBrandedEmail(email, buildEmailVerifyTemplate(verifyUrl));
 
   return { sent, autoVerified: false, verifyUrl };
 }

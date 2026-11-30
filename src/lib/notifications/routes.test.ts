@@ -30,13 +30,22 @@ describe("getNotificationHref", () => {
     assert.equal(href, "/dashboard/pilot/messages/conv-1");
   });
 
-  it("routes uniform order welcome payload", () => {
+  it("routes uniform order payment_update payload", () => {
     const href = getNotificationHref(
-      "welcome",
+      "payment_update",
       { orderId: "ord-1" },
       "pilot",
     );
     assert.equal(href, "/dashboard/pilot/shop/orders/ord-1");
+  });
+
+  it("routes membership payment_update to subscription", () => {
+    const href = getNotificationHref(
+      "payment_update",
+      { membership: true },
+      "pilot",
+    );
+    assert.equal(href, "/dashboard/pilot/subscription");
   });
 
   it("routes admin dispute to dispute detail", () => {

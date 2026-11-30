@@ -165,10 +165,10 @@ export async function payBackgroundCheckDemo(
 
   await sendNotification({
     userId,
-    type: "welcome",
+    type: "payment_update",
     title: "Background check payment received",
     body: `Your $${BACKGROUND_CHECK_FEE_USD} background check fee was received. Our team will review it shortly.`,
-    payload: { backgroundCheckId: record.id },
+    payload: { backgroundCheckId: record.id, backgroundCheck: true },
     forceEmail: true,
   });
 

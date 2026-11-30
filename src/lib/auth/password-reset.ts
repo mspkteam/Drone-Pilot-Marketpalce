@@ -6,8 +6,9 @@ import { prisma } from "@/lib/db";
 import {
   isDeliverableEmailAddress,
   isEmailDeliveryConfigured,
-  sendTransactionalEmail,
+  sendBrandedEmail,
 } from "@/lib/notifications/email";
+import { buildPasswordResetTemplate } from "@/lib/notifications/email-templates";
 
 const TOKEN_TTL_MS = 60 * 60 * 1000; // 1 hour
 
@@ -16,56 +17,6 @@ const GENERIC_REQUEST_MESSAGE =
 
 function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
-}
-
-function resetEmailBodies(resetUrl: string): { text: string; html: string } {
-  const text = [
-    "Remote Air Service — password reset",
-    "",
-    "We received a request to reset your password. Use this link within 1 hour:",
-    resetUrl,
-    "",
-    "If you did not request a reset, you can ignore this message. Your password will stay the same.",
-  ].join("\n");
-
-  const safeUrl = resetUrl
-    .replace(/&/g, "&amp;")
-    .replace(/"/g, "&quot;")
-    .replace(/</g, "&lt;");
-
-  const html = `<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#0b0b0b;font-family:Arial,Helvetica,sans-serif;color:#f5f5f5;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0b0b0b;padding:32px 16px;">
-    <tr><td align="center">
-      <table role="presentation" width="100%" style="max-width:520px;background:#141414;border:1px solid #2a2a2a;border-radius:8px;padding:28px;">
-        <tr><td>
-          <p style="margin:0 0 8px;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#d8b339;">Remote Air Service</p>
-          <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#ffffff;">Reset your password</h1>
-          <p style="margin:0 0 20px;font-size:15px;line-height:1.5;color:#d0d0d0;">
-            We received a request to reset your password. This link expires in 1 hour.
-          </p>
-          <p style="margin:0 0 24px;">
-            <a href="${safeUrl}" style="display:inline-block;background:#d8b339;color:#111111;text-decoration:none;font-weight:700;font-size:14px;padding:12px 20px;border-radius:4px;">
-              Choose a new password
-            </a>
-          </p>
-          <p style="margin:0 0 8px;font-size:13px;line-height:1.5;color:#a0a0a0;">
-            Or paste this link into your browser:
-          </p>
-          <p style="margin:0 0 20px;font-size:12px;line-height:1.5;word-break:break-all;color:#d8b339;">${safeUrl}</p>
-          <p style="margin:0;font-size:12px;line-height:1.5;color:#777777;">
-            If you did not request a reset, ignore this message. Your password will stay the same.
-          </p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>`;
-
-  return { text, html };
 }
 
 export type RequestPasswordResetResult =
@@ -132,13 +83,10 @@ export async function requestPasswordReset(
     };
   }
 
-  const { text, html } = resetEmailBodies(resetUrl);
-  const sent = await sendTransactionalEmail({
-    to: user.email,
-    subject: "Reset your Remote Air Service password",
-    text,
-    html,
-  });
+  const sent = await sendBrandedEmail(
+    user.email,
+    buildPasswordResetTemplate(resetUrl),
+  );
 
   if (!sent) {
     return {

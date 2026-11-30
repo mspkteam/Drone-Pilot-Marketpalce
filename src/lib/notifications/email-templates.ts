@@ -1,9 +1,14 @@
+import type { NotificationType } from "@/types/notification";
+
 const GOLD = "#d8b339";
 const BG = "#0c0b09";
 const SURFACE = "#16140f";
 const BORDER = "#2a2620";
 const TEXT = "#f4f1ea";
 const MUTED = "#a8a29a";
+const SUCCESS = "#4ade80";
+const DANGER = "#f87171";
+const INFO = "#93c5fd";
 
 export type RasEmailContent = {
   subject: string;
@@ -13,9 +18,164 @@ export type RasEmailContent = {
   ctaHref?: string | null;
   ctaLabel?: string;
   eyebrow?: string;
+  /** Optional status chip under the title. */
+  badge?: string | null;
+  badgeTone?: "gold" | "success" | "danger" | "info";
 };
 
-function getEmailAppBaseUrl(): string {
+/** Standalone transactional emails (not from Notification rows). */
+export type StandaloneEmailTemplateId =
+  | "email_verify"
+  | "password_reset"
+  | "waitlist_confirm"
+  | "contact_inbox";
+
+export type EmailTemplateId = NotificationType | StandaloneEmailTemplateId;
+
+type TemplateMeta = {
+  eyebrow: string;
+  ctaLabel: string;
+  badgeTone?: RasEmailContent["badgeTone"];
+};
+
+const NOTIFICATION_TEMPLATES: Record<NotificationType, TemplateMeta> = {
+  welcome: {
+    eyebrow: "Account",
+    ctaLabel: "Complete your profile",
+    badgeTone: "gold",
+  },
+  job_submitted: {
+    eyebrow: "Jobs",
+    ctaLabel: "View job",
+    badgeTone: "info",
+  },
+  job_approved: {
+    eyebrow: "Jobs",
+    ctaLabel: "Open job",
+    badgeTone: "success",
+  },
+  job_rejected: {
+    eyebrow: "Jobs",
+    ctaLabel: "Review job",
+    badgeTone: "danger",
+  },
+  bid_received: {
+    eyebrow: "Offers",
+    ctaLabel: "Review offers",
+    badgeTone: "gold",
+  },
+  bid_accepted: {
+    eyebrow: "Bookings",
+    ctaLabel: "Open booking",
+    badgeTone: "success",
+  },
+  booking_status: {
+    eyebrow: "Bookings",
+    ctaLabel: "View booking",
+    badgeTone: "info",
+  },
+  booking_completed: {
+    eyebrow: "Bookings",
+    ctaLabel: "View booking",
+    badgeTone: "success",
+  },
+  review_received: {
+    eyebrow: "Reviews",
+    ctaLabel: "View review",
+    badgeTone: "gold",
+  },
+  message_received: {
+    eyebrow: "Messages",
+    ctaLabel: "Open conversation",
+    badgeTone: "info",
+  },
+  dispute_update: {
+    eyebrow: "Disputes",
+    ctaLabel: "View dispute",
+    badgeTone: "danger",
+  },
+  squadron_vote: {
+    eyebrow: "Squadron Voting",
+    ctaLabel: "Open ballot",
+    badgeTone: "gold",
+  },
+  verification_approved: {
+    eyebrow: "Verification",
+    ctaLabel: "View documents",
+    badgeTone: "success",
+  },
+  verification_rejected: {
+    eyebrow: "Verification",
+    ctaLabel: "Fix documents",
+    badgeTone: "danger",
+  },
+  wing_request: {
+    eyebrow: "Wings",
+    ctaLabel: "Review request",
+    badgeTone: "info",
+  },
+  wing_earned: {
+    eyebrow: "Wings",
+    ctaLabel: "View achievements",
+    badgeTone: "success",
+  },
+  support_chat: {
+    eyebrow: "Support",
+    ctaLabel: "Open support chat",
+    badgeTone: "info",
+  },
+  instructor_invite: {
+    eyebrow: "Instructor",
+    ctaLabel: "Review invitation",
+    badgeTone: "gold",
+  },
+  payment_update: {
+    eyebrow: "Payments",
+    ctaLabel: "Open payments",
+    badgeTone: "gold",
+  },
+};
+
+/** All notification email templates (for docs / future admin preview). */
+export const EMAIL_TEMPLATE_CATALOG: ReadonlyArray<{
+  id: EmailTemplateId;
+  eyebrow: string;
+  ctaLabel: string;
+  description: string;
+}> = [
+  ...Object.entries(NOTIFICATION_TEMPLATES).map(([id, meta]) => ({
+    id: id as NotificationType,
+    eyebrow: meta.eyebrow,
+    ctaLabel: meta.ctaLabel,
+    description: `In-app + email for ${id.replace(/_/g, " ")} events.`,
+  })),
+  {
+    id: "email_verify",
+    eyebrow: "Account",
+    ctaLabel: "Confirm email",
+    description: "Confirm email address after registration.",
+  },
+  {
+    id: "password_reset",
+    eyebrow: "Security",
+    ctaLabel: "Choose a new password",
+    description: "Password reset link (1 hour).",
+  },
+  {
+    id: "waitlist_confirm",
+    eyebrow: "Waitlist",
+    ctaLabel: "Visit Remote Air Service",
+    description: "Waitlist signup confirmation.",
+  },
+  {
+    id: "contact_inbox",
+    eyebrow: "Contact",
+    ctaLabel: "Open inbox",
+    description: "Public contact form → support inbox.",
+  },
+];
+
+export function getEmailAppBaseUrl(): string {
   const env =
     process.env.AUTH_URL?.trim() ||
     process.env.NEXT_PUBLIC_APP_URL?.trim() ||
@@ -51,6 +211,19 @@ function paragraphsHtml(body: string): string {
     .join("");
 }
 
+function badgeColor(tone: RasEmailContent["badgeTone"]): string {
+  switch (tone) {
+    case "success":
+      return SUCCESS;
+    case "danger":
+      return DANGER;
+    case "info":
+      return INFO;
+    default:
+      return GOLD;
+  }
+}
+
 /** Branded HTML transactional email (dark aviation). */
 export function renderRasEmailHtml(content: RasEmailContent): string {
   const base = getEmailAppBaseUrl();
@@ -60,6 +233,14 @@ export function renderRasEmailHtml(content: RasEmailContent): string {
   const eyebrow = escapeHtml(content.eyebrow ?? "Remote Air Service");
   const title = escapeHtml(content.title);
   const year = new Date().getFullYear();
+  const badge = content.badge?.trim();
+  const badgeHtml = badge
+    ? `<p style="margin:0 0 14px;">
+        <span style="display:inline-block;padding:4px 10px;border:1px solid ${badgeColor(content.badgeTone)};border-radius:999px;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${badgeColor(content.badgeTone)};">
+          ${escapeHtml(badge)}
+        </span>
+      </p>`
+    : "";
 
   const ctaBlock = cta
     ? `<tr>
@@ -93,6 +274,7 @@ export function renderRasEmailHtml(content: RasEmailContent): string {
           <tr>
             <td style="padding:24px 28px 8px;">
               <h1 style="margin:0 0 14px;font-size:22px;line-height:1.3;font-weight:700;color:${TEXT};">${title}</h1>
+              ${badgeHtml}
               ${paragraphsHtml(content.body)}
             </td>
           </tr>
@@ -120,14 +302,163 @@ export function renderRasEmailHtml(content: RasEmailContent): string {
 export function renderRasEmailText(content: RasEmailContent): string {
   const base = getEmailAppBaseUrl();
   const cta = absoluteHref(content.ctaHref, base);
-  const lines = [
-    content.title,
-    "",
-    content.body,
-  ];
+  const lines = [content.title, ""];
+  if (content.badge) lines.push(`[${content.badge}]`, "");
+  lines.push(content.body);
   if (cta) {
     lines.push("", `${content.ctaLabel ?? "Open"}: ${cta}`);
   }
   lines.push("", "— Remote Air Service");
   return lines.join("\n");
+}
+
+function paymentBadge(
+  title: string,
+  payload?: Record<string, unknown> | null,
+): { badge: string; tone: RasEmailContent["badgeTone"] } {
+  const lower = title.toLowerCase();
+  if (lower.includes("fail")) return { badge: "Payment failed", tone: "danger" };
+  if (payload?.membership === true || lower.includes("membership") || lower.includes("grade")) {
+    return { badge: "Membership", tone: "success" };
+  }
+  if (payload?.instructor === true || lower.includes("instructor")) {
+    return { badge: "Instructor", tone: "success" };
+  }
+  if (payload?.payouts === true || lower.includes("payout")) {
+    return { badge: "Payouts", tone: "success" };
+  }
+  if (payload?.orderId || lower.includes("uniform") || lower.includes("order")) {
+    return { badge: "Shop order", tone: "info" };
+  }
+  if (payload?.backgroundCheck || lower.includes("background")) {
+    return { badge: "Background check", tone: "info" };
+  }
+  if (lower.includes("escrow") || lower.includes("funded") || lower.includes("release")) {
+    return { badge: "Escrow", tone: "gold" };
+  }
+  return { badge: "Payment", tone: "gold" };
+}
+
+/** Build branded content for a notification-driven email. */
+export function buildNotificationEmail(input: {
+  type: NotificationType;
+  title: string;
+  body: string;
+  ctaHref?: string | null;
+  payload?: Record<string, unknown> | null;
+}): RasEmailContent {
+  const meta = NOTIFICATION_TEMPLATES[input.type] ?? {
+    eyebrow: "Remote Air Service",
+    ctaLabel: "View in dashboard",
+    badgeTone: "gold" as const,
+  };
+
+  let badge: string | null = meta.eyebrow;
+  let badgeTone = meta.badgeTone;
+  let ctaLabel = meta.ctaLabel;
+
+  if (input.type === "payment_update") {
+    const pay = paymentBadge(input.title, input.payload);
+    badge = pay.badge;
+    badgeTone = pay.tone;
+    if (input.payload?.membership === true) ctaLabel = "Open membership";
+    else if (input.payload?.instructor === true) ctaLabel = "Open instructor";
+    else if (input.payload?.payouts === true) ctaLabel = "Open payouts";
+    else if (input.payload?.orderId) ctaLabel = "View order";
+    else if (input.payload?.backgroundCheck || input.payload?.backgroundCheckId) {
+      ctaLabel = "Open background check";
+    } else if (input.payload?.bookingId) ctaLabel = "View booking";
+  } else if (input.type === "welcome") {
+    badge = "Welcome";
+  } else if (input.type === "booking_status") {
+    const lower = input.title.toLowerCase();
+    if (lower.includes("fund") || lower.includes("payment") || lower.includes("payout") || lower.includes("escrow")) {
+      badge = "Payment";
+      badgeTone = lower.includes("fail") ? "danger" : "gold";
+      ctaLabel = input.payload?.payouts === true ? "Open payouts" : "View booking";
+    }
+  }
+
+  return {
+    subject: input.title,
+    title: input.title,
+    body: input.body,
+    ctaHref: input.ctaHref,
+    ctaLabel: input.ctaHref ? ctaLabel : undefined,
+    eyebrow: meta.eyebrow,
+    badge,
+    badgeTone,
+  };
+}
+
+/** Auth: confirm email. */
+export function buildEmailVerifyTemplate(verifyUrl: string): RasEmailContent {
+  return {
+    subject: "Confirm your Remote Air Service email",
+    title: "Confirm your email",
+    body: "Welcome aboard. Confirm your email to continue creating your profile.\n\nThis link expires in 48 hours. If you did not create an account, you can ignore this message.",
+    ctaHref: verifyUrl,
+    ctaLabel: "Confirm email",
+    eyebrow: "Account",
+    badge: "Email verification",
+    badgeTone: "gold",
+  };
+}
+
+/** Auth: password reset. */
+export function buildPasswordResetTemplate(resetUrl: string): RasEmailContent {
+  return {
+    subject: "Reset your Remote Air Service password",
+    title: "Reset your password",
+    body: "We received a request to reset your password. This link expires in 1 hour.\n\nIf you did not request a reset, ignore this message — your password will stay the same.",
+    ctaHref: resetUrl,
+    ctaLabel: "Choose a new password",
+    eyebrow: "Security",
+    badge: "Password reset",
+    badgeTone: "danger",
+  };
+}
+
+/** Marketing waitlist confirmation. */
+export function buildWaitlistConfirmTemplate(roleInterest: string): RasEmailContent {
+  return {
+    subject: "You're on the Remote Air Service waitlist",
+    title: "You're on the list",
+    body: `Thanks for joining. We'll notify you when we expand in your area.\n\nInterest: ${roleInterest}`,
+    ctaHref: "/",
+    ctaLabel: "Visit Remote Air Service",
+    eyebrow: "Waitlist",
+    badge: "Confirmed",
+    badgeTone: "success",
+  };
+}
+
+/** Contact form → support inbox. */
+export function buildContactInboxTemplate(input: {
+  fullName: string;
+  email: string;
+  role: string;
+  phone?: string | null;
+  subject: string;
+  message: string;
+}): RasEmailContent {
+  const lines = [
+    `Name: ${input.fullName}`,
+    `Email: ${input.email}`,
+    `Role: ${input.role}`,
+    input.phone ? `Phone: ${input.phone}` : null,
+    "",
+    input.message,
+  ]
+    .filter((line) => line != null)
+    .join("\n");
+
+  return {
+    subject: `[Contact] ${input.subject}`,
+    title: input.subject,
+    body: lines,
+    eyebrow: "Contact form",
+    badge: "Inbound",
+    badgeTone: "info",
+  };
 }

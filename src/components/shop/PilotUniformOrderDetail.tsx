@@ -16,8 +16,23 @@ export function PilotUniformOrderDetail({
   const [order, setOrder] = useState(initialOrder);
   const [error, setError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
+  const [returnSessionId] = useState(() => {
+    if (typeof window === "undefined") return null;
+    return new URLSearchParams(window.location.search).get("session_id");
+  });
 
   const load = useCallback(async () => {
+    if (returnSessionId) {
+      try {
+        await fetch("/api/stripe/confirm-checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId: returnSessionId }),
+        });
+      } catch {
+        /* poll below still runs */
+      }
+    }
     const res = await fetch(`/api/pilot/shop/orders/${initialOrder.id}`);
     const data = await res.json();
     if (!res.ok || !data.order) {
@@ -25,7 +40,7 @@ export function PilotUniformOrderDetail({
     }
     setOrder(data.order as UniformOrderDto);
     return data.order as UniformOrderDto;
-  }, [initialOrder.id]);
+  }, [initialOrder.id, returnSessionId]);
 
   const { banner, bannerTone, polling } = useCheckoutReturnPoll({
     load,
@@ -36,6 +51,8 @@ export function PilotUniformOrderDetail({
       value.status === "shipped" ||
       value.status === "delivered",
     onUpdate: setOrder,
+    attempts: 10,
+    intervalMs: 1500,
   });
 
   async function payNow() {

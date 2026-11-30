@@ -5,11 +5,20 @@ import { prisma } from "@/lib/db";
 import { verifyPassword } from "@/lib/auth/password";
 import { validateLoginInput } from "@/lib/auth/validation";
 import { reactivateUserIfEligible } from "@/lib/account/deactivation";
+import {
+  clearFailedLogins,
+  getLoginLockoutMessage,
+  recordFailedLogin,
+} from "@/lib/auth/login-lockout";
 import { isDeliverableEmailAddress } from "@/lib/notifications/email";
 import type { UserRole } from "@/types/roles";
 
 class EmailNotVerifiedError extends CredentialsSignin {
   code = "email_not_verified";
+}
+
+class AccountLockedError extends CredentialsSignin {
+  code = "account_locked";
 }
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
@@ -30,14 +39,25 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
           if (!parsed.ok) return null;
 
+          const lockMessage = await getLoginLockoutMessage(parsed.email);
+          if (lockMessage) {
+            throw new AccountLockedError();
+          }
+
           const user = await prisma.user.findUnique({
             where: { email: parsed.email },
           });
 
-          if (!user) return null;
+          if (!user) {
+            await recordFailedLogin(parsed.email);
+            return null;
+          }
 
           const valid = await verifyPassword(parsed.password, user.passwordHash);
-          if (!valid) return null;
+          if (!valid) {
+            await recordFailedLogin(parsed.email);
+            return null;
+          }
 
           if (!user.emailVerifiedAt) {
             // Seed/QA .local inboxes cannot receive mail — treat as verified.
@@ -57,6 +77,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           } else if (user.status !== "active") {
             return null;
           }
+
+          await clearFailedLogins(parsed.email);
 
           return {
             id: user.id,

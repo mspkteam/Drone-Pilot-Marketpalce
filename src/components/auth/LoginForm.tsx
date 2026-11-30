@@ -64,6 +64,15 @@ export function LoginForm() {
         );
         return;
       }
+      if (
+        code === "account_locked" ||
+        String(result.error).toLowerCase().includes("account_locked")
+      ) {
+        setError(
+          "This account is temporarily locked after too many failed sign-in attempts. Try again later or contact support.",
+        );
+        return;
+      }
       setError("Invalid email or password.");
       return;
     }

@@ -96,7 +96,10 @@ export function AdminCustomPilotRates({ canManage }: AdminCustomPilotRatesProps)
   }
 
   const selectPilotRef = useRef(selectPilot);
-  selectPilotRef.current = selectPilot;
+
+  useEffect(() => {
+    selectPilotRef.current = selectPilot;
+  }, [selectPilot]);
 
   useEffect(() => {
     const pilotId = searchParams.get("pilot");

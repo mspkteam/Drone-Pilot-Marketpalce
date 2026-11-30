@@ -27,7 +27,10 @@ export function useCheckoutReturnPoll<T>(options: Options<T>) {
   const [bannerTone, setBannerTone] = useState<"ok" | "error">("ok");
   const [polling, setPolling] = useState(false);
   const optionsRef = useRef(options);
-  optionsRef.current = options;
+
+  useEffect(() => {
+    optionsRef.current = options;
+  }, [options]);
 
   useEffect(() => {
     const state = parseCheckoutReturn(window.location.search);

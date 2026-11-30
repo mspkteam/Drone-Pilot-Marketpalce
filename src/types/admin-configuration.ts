@@ -55,6 +55,8 @@ export type ConfigSecuritySetting = {
   label: string;
   enabled: boolean;
   integrated: boolean;
+  /** Optional config text (e.g. IP allowlist entries, one per line). */
+  detail?: string;
 };
 
 export type IntegrationStatus = "connected" | "configured" | "missing" | "not_configured";

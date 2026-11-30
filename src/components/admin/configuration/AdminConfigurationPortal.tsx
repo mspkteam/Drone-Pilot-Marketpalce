@@ -482,33 +482,59 @@ export function AdminConfigurationPortal({ canManage }: AdminConfigurationPortal
             </CardIcon>
           </header>
           <p className="admin-config-security-hint">
-            Security toggles are preview-only until each control is integrated.
-            Disabled checkboxes show the planned default — they cannot be changed
-            here yet.
+            These controls are live. Auto-suspend locks accounts after 5 failed
+            sign-ins for 24 hours. IP allowlist restricts Super Admin access when
+            enabled (one IP or hostname per line).
           </p>
           <ul className="admin-config-security-list">
             {data?.security.map((setting) => (
               <li key={setting.id} className="admin-config-security-row">
-                <span className="admin-config-security-label">
-                  {setting.label}
-                  {!setting.integrated ? (
-                    <span className="admin-config-security-preview-tag">
-                      {" "}
-                      · Preview only
-                    </span>
+                <div className="admin-config-security-copy">
+                  <span className="admin-config-security-label">
+                    {setting.label}
+                  </span>
+                  {setting.id === "ip-allowlist" && setting.enabled ? (
+                    <textarea
+                      className="admin-config-security-detail"
+                      rows={3}
+                      disabled={!canManage}
+                      value={setting.detail ?? ""}
+                      placeholder={"1.2.3.4\n5.6.7.8"}
+                      aria-label="Super Admin allowed IP addresses"
+                      onChange={(event) => {
+                        setData((prev) => {
+                          if (!prev) return prev;
+                          return {
+                            ...prev,
+                            security: prev.security.map((row) =>
+                              row.id === setting.id
+                                ? { ...row, detail: event.target.value }
+                                : row,
+                            ),
+                          };
+                        });
+                      }}
+                    />
                   ) : null}
-                </span>
+                </div>
                 <label className="admin-config-toggle">
                   <input
                     type="checkbox"
                     checked={setting.enabled}
-                    disabled
-                    aria-label={`${setting.label}${setting.integrated ? "" : " (preview only — not integrated)"}`}
-                    title={
-                      setting.integrated
-                        ? "Integrated control (read-only in this build)"
-                        : "Not integrated — preview only"
-                    }
+                    disabled={!canManage}
+                    aria-label={setting.label}
+                    onChange={(event) => {
+                      const enabled = event.target.checked;
+                      setData((prev) => {
+                        if (!prev) return prev;
+                        return {
+                          ...prev,
+                          security: prev.security.map((row) =>
+                            row.id === setting.id ? { ...row, enabled } : row,
+                          ),
+                        };
+                      });
+                    }}
                   />
                   <span className="admin-config-toggle-track" aria-hidden />
                 </label>

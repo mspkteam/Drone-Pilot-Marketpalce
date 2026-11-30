@@ -4,20 +4,24 @@ import { DEFAULT_COMMISSION_RATE } from "@/lib/commission/constants";
 
 type AdminRunPayoutsModalProps = {
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
   pendingMessage: string | null;
+  busy?: boolean;
 };
 
 export function AdminRunPayoutsModal({
   onClose,
   onConfirm,
   pendingMessage,
+  busy = false,
 }: AdminRunPayoutsModalProps) {
   return (
     <div
       className="admin-commissions-modal-backdrop"
       role="presentation"
-      onClick={onClose}
+      onClick={() => {
+        if (!busy) onClose();
+      }}
     >
       <div
         className="admin-commissions-modal"
@@ -35,7 +39,8 @@ export function AdminRunPayoutsModal({
           <p>
             This will process eligible pilot payouts after the fixed{" "}
             {Math.round(DEFAULT_COMMISSION_RATE * 100)}% platform commission has
-            been deducted.
+            been deducted. Completes held escrow for finished bookings and due
+            auto-releases.
           </p>
           {pendingMessage ? (
             <p
@@ -51,16 +56,20 @@ export function AdminRunPayoutsModal({
           <button
             type="button"
             className="admin-commissions-ledger-btn"
+            disabled={busy}
             onClick={onClose}
           >
-            Cancel
+            {pendingMessage ? "Close" : "Cancel"}
           </button>
           <button
             type="button"
             className="admin-commissions-btn-run"
-            onClick={onConfirm}
+            disabled={busy}
+            onClick={() => {
+              void onConfirm();
+            }}
           >
-            Confirm Run
+            {busy ? "Running…" : "Confirm Run"}
           </button>
         </div>
       </div>

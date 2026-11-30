@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CERTIFICATE_FONT_CSS,
   type CertificateFontKey,
@@ -96,7 +96,9 @@ export function CertificateCanvas({
   const [snapH, setSnapH] = useState(false);
   const [snapV, setSnapV] = useState(false);
 
-  overridesRef.current = overlayPositions ?? null;
+  useEffect(() => {
+    overridesRef.current = overlayPositions ?? null;
+  }, [overlayPositions]);
 
   const baseLayout =
     getCertificateLayout(layoutKey) ??
@@ -112,22 +114,23 @@ export function CertificateCanvas({
         ? new Date(issuedAt)
         : new Date();
 
-  const updateFieldPosition = useCallback(
-    (field: CertificateOverlayField, x: number, y: number) => {
-      if (!baseLayout || !onOverlayPositionsChange) return;
-      const snappedX = snapToCenter(clampPercent(x));
-      const snappedY = snapToCenter(clampPercent(y));
-      setSnapH(Math.abs(snappedX - 50) < 0.01);
-      setSnapV(Math.abs(snappedY - 50) < 0.01);
-      const next = updateFieldOverride(baseLayout, overridesRef.current, field, {
-        x: snappedX,
-        y: snappedY,
-      });
-      overridesRef.current = next;
-      onOverlayPositionsChange(next);
-    },
-    [baseLayout, onOverlayPositionsChange],
-  );
+  function updateFieldPosition(
+    field: CertificateOverlayField,
+    x: number,
+    y: number,
+  ) {
+    if (!baseLayout || !onOverlayPositionsChange) return;
+    const snappedX = snapToCenter(clampPercent(x));
+    const snappedY = snapToCenter(clampPercent(y));
+    setSnapH(Math.abs(snappedX - 50) < 0.01);
+    setSnapV(Math.abs(snappedY - 50) < 0.01);
+    const next = updateFieldOverride(baseLayout, overridesRef.current, field, {
+      x: snappedX,
+      y: snappedY,
+    });
+    overridesRef.current = next;
+    onOverlayPositionsChange(next);
+  }
 
   // Arrow-key nudge for the selected field (Shift = fine step).
   useEffect(() => {

@@ -142,28 +142,40 @@ function defaultPilotOverride(): ConfigPilotOverridePreview {
   };
 }
 
-function defaultSecurity(): ConfigSecuritySetting[] {
+export function defaultSecurity(): ConfigSecuritySetting[] {
   return [
-    { id: "admin-2fa", label: "Require 2FA for admins", enabled: true, integrated: false },
     {
       id: "auto-suspend",
       label: "Auto-suspend after 5 failed logins",
       enabled: true,
-      integrated: false,
+      integrated: true,
     },
     {
       id: "ip-allowlist",
       label: "IP allowlist for super admins",
       enabled: false,
-      integrated: false,
-    },
-    {
-      id: "sso-google",
-      label: "Single sign-on (Google Workspace)",
-      enabled: true,
-      integrated: false,
+      integrated: true,
+      detail: "",
     },
   ];
+}
+
+/** Keep only integrated controls; merge saved toggles/details onto defaults. */
+export function normalizeSecurity(
+  existing: ConfigSecuritySetting[] | undefined,
+): ConfigSecuritySetting[] {
+  const defaults = defaultSecurity();
+  if (!existing?.length) return defaults;
+  return defaults.map((def) => {
+    const saved = existing.find((row) => row.id === def.id);
+    if (!saved) return def;
+    return {
+      ...def,
+      enabled: Boolean(saved.enabled),
+      detail: saved.detail ?? def.detail ?? "",
+      integrated: true,
+    };
+  });
 }
 
 export function getDefaultPlatformConfig(): PersistedPlatformConfig {
@@ -194,7 +206,7 @@ export async function getPersistedPlatformConfig(): Promise<PersistedPlatformCon
         : defaults.manageRules,
       pilotOverridePreview:
         parsed.pilotOverridePreview ?? defaults.pilotOverridePreview,
-      security: parsed.security ?? defaults.security,
+      security: normalizeSecurity(parsed.security),
     };
   } catch {
     return getDefaultPlatformConfig();
@@ -212,7 +224,7 @@ export async function savePersistedPlatformConfig(
       ...current.pilotOverridePreview,
       ...patch.pilotOverridePreview,
     },
-    security: patch.security ?? current.security,
+    security: normalizeSecurity(patch.security ?? current.security),
     gradeRates: normalizeGradeRates(patch.gradeRates ?? current.gradeRates),
     manageRules: patch.manageRules ?? current.manageRules,
   };

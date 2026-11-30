@@ -84,6 +84,7 @@ export function AdminCommissionsPortal() {
   const [page, setPage] = useState(1);
   const [showPayoutModal, setShowPayoutModal] = useState(false);
   const [payoutNotice, setPayoutNotice] = useState<string | null>(null);
+  const [runningPayouts, setRunningPayouts] = useState(false);
   const [rateDraft, setRateDraft] = useState(
     String(Math.round(DEFAULT_COMMISSION_RATE * 1000) / 10),
   );
@@ -158,10 +159,35 @@ export function AdminCommissionsPortal() {
     downloadCommissionLedgerCsv(filteredRows);
   }
 
-  function handleRunPayoutsConfirm() {
-    setPayoutNotice(
-      "Payout execution backend is pending. No live payouts were processed.",
-    );
+  async function handleRunPayoutsConfirm() {
+    if (runningPayouts) return;
+    setRunningPayouts(true);
+    setPayoutNotice(null);
+    try {
+      const res = await fetch("/api/admin/payments/release", { method: "POST" });
+      const data = (await res.json()) as {
+        message?: string;
+        error?: string;
+        released?: number;
+        checked?: number;
+        skipped?: number;
+        notes?: string[];
+      };
+      if (!res.ok) {
+        setPayoutNotice(data.error ?? "Payout run failed.");
+        return;
+      }
+      const notes =
+        data.notes && data.notes.length > 0
+          ? ` ${data.notes.slice(0, 3).join(" · ")}`
+          : "";
+      setPayoutNotice((data.message ?? "Payout run finished.") + notes);
+      await load();
+    } catch {
+      setPayoutNotice("Payout run failed.");
+    } finally {
+      setRunningPayouts(false);
+    }
   }
 
   async function savePlatformRate() {
@@ -522,7 +548,9 @@ export function AdminCommissionsPortal() {
       {showPayoutModal ? (
         <AdminRunPayoutsModal
           pendingMessage={payoutNotice}
+          busy={runningPayouts}
           onClose={() => {
+            if (runningPayouts) return;
             setShowPayoutModal(false);
             setPayoutNotice(null);
           }}

@@ -53,7 +53,10 @@ export async function POST(request: Request) {
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: result.status });
     }
-    return NextResponse.json({ checkoutUrl: result.url });
+    return NextResponse.json({
+      clientSecret: result.clientSecret,
+      publishableKey: result.publishableKey,
+    });
   } catch (err) {
     console.error("[client/billing/payment-methods]", err);
     return NextResponse.json({ error: "Could not start card setup." }, { status: 502 });

@@ -13,13 +13,17 @@ import {
   previewMembershipDiscountUsd,
 } from "@/lib/subscriptions/subscription";
 import { getAppBaseUrl, getStripe } from "@/lib/stripe/client";
+import { getStripePublishableKey } from "@/lib/stripe/connect";
 import { STRIPE_CURRENCY, STRIPE_PRICES_CENTS } from "@/lib/stripe/config";
 import { getOrCreateStripeCustomer } from "@/lib/stripe/customer";
 import { toCents } from "@/lib/stripe/money";
 
-type CheckoutResult =
-  | { ok: true; url: string }
-  | { ok: false; error: string; status: 400 | 403 | 404 | 409 };
+export type EmbeddedCheckoutResult =
+  | { ok: true; clientSecret: string; sessionId: string; publishableKey: string }
+  | { ok: false; error: string; status: 400 | 403 | 404 | 409 | 503 };
+
+/** @deprecated alias — all checkouts are embedded now */
+export type CheckoutResult = EmbeddedCheckoutResult;
 
 type LineItem = Stripe.Checkout.SessionCreateParams.LineItem;
 
@@ -39,29 +43,69 @@ function appendCheckoutSessionId(url: string): string {
   return `${url}${joiner}session_id={CHECKOUT_SESSION_ID}`;
 }
 
+function requirePublishableKey():
+  | { ok: true; key: string }
+  | { ok: false; error: string; status: 503 } {
+  const key = getStripePublishableKey();
+  if (!key) {
+    return {
+      ok: false,
+      error: "Stripe publishable key is not configured.",
+      status: 503,
+    };
+  }
+  return { ok: true, key };
+}
+
+/**
+ * Create an Embedded Checkout Session (ui_mode: embedded).
+ * Returns client_secret for in-page Stripe Embedded Checkout — no hosted redirect.
+ */
 async function createSession(params: {
   userId: string;
   lineItems: LineItem[];
   metadata: Record<string, string>;
-  successPath: string;
-  cancelPath: string;
+  returnPath: string;
   request?: Request;
-}): Promise<CheckoutResult> {
+  mode?: "payment" | "setup";
+}): Promise<EmbeddedCheckoutResult> {
+  const pk = requirePublishableKey();
+  if (!pk.ok) return pk;
+
   const customer = await getOrCreateStripeCustomer(params.userId);
   const base = getAppBaseUrl(params.request);
+  const mode = params.mode ?? "payment";
   const session = await getStripe().checkout.sessions.create({
-    mode: "payment",
+    // Stripe API: `embedded` renamed to `embedded_page` (in-app Checkout).
+    ui_mode: "embedded_page" as "embedded",
+    mode,
     customer,
-    line_items: params.lineItems,
+    ...(mode === "payment" ? { line_items: params.lineItems } : {}),
+    ...(mode === "setup" ? { currency: STRIPE_CURRENCY } : {}),
     metadata: { ...params.metadata, userId: params.userId },
-    payment_intent_data: { metadata: { ...params.metadata, userId: params.userId } },
-    success_url: appendCheckoutSessionId(`${base}${params.successPath}`),
-    cancel_url: `${base}${params.cancelPath}`,
+    ...(mode === "payment"
+      ? {
+          payment_intent_data: {
+            metadata: { ...params.metadata, userId: params.userId },
+          },
+        }
+      : {}),
+    return_url: appendCheckoutSessionId(`${base}${params.returnPath}`),
   });
-  if (!session.url) {
-    return { ok: false, error: "Stripe did not return a checkout URL.", status: 400 };
+
+  if (!session.client_secret) {
+    return {
+      ok: false,
+      error: "Stripe did not return an embedded checkout secret.",
+      status: 400,
+    };
   }
-  return { ok: true, url: session.url };
+  return {
+    ok: true,
+    clientSecret: session.client_secret,
+    sessionId: session.id,
+    publishableKey: pk.key,
+  };
 }
 
 /** Annual membership enrollment or Fast Forward upgrade. */
@@ -71,7 +115,7 @@ export async function createMembershipCheckout(input: {
   planId: string;
   instructorCode?: string | null;
   request?: Request;
-}): Promise<CheckoutResult> {
+}): Promise<EmbeddedCheckoutResult> {
   const plan = await prisma.subscriptionPlan.findFirst({
     where: { id: input.planId, isActive: true },
   });
@@ -102,16 +146,26 @@ export async function createMembershipCheckout(input: {
       return { ok: false, error: "You are already on this membership grade.", status: 409 };
     }
     if (plan.sortOrder <= existing.plan.sortOrder) {
-      return { ok: false, error: "Fast Forward upgrades must move to a higher grade.", status: 409 };
+      return {
+        ok: false,
+        error: "Fast Forward upgrades must move to a higher grade.",
+        status: 409,
+      };
     }
     const diff =
       toCents(getFastForwardFeeUsd(plan.code ?? "")) -
       toCents(getFastForwardFeeUsd(existing.plan.code ?? ""));
-    if (diff > 0) items.push(line(`Fast Forward upgrade to ${plan.name ?? plan.code}`, diff));
+    if (diff > 0) {
+      items.push(line(`Fast Forward upgrade to ${plan.name ?? plan.code}`, diff));
+    }
   }
 
   if (items.length === 0) {
-    return { ok: false, error: "Nothing to charge — use direct enrollment.", status: 400 };
+    return {
+      ok: false,
+      error: "Nothing to charge — use direct enrollment.",
+      status: 400,
+    };
   }
 
   return createSession({
@@ -123,8 +177,7 @@ export async function createMembershipCheckout(input: {
       planId: plan.id,
       instructorCode: input.instructorCode?.trim() ?? "",
     },
-    successPath: "/dashboard/pilot/subscription?checkout=success",
-    cancelPath: "/dashboard/pilot/subscription?checkout=cancelled",
+    returnPath: "/dashboard/pilot/subscription?checkout=success",
     request: input.request,
   });
 }
@@ -133,7 +186,7 @@ export async function createInstructorCheckout(input: {
   userId: string;
   pilotProfileId: string;
   request?: Request;
-}): Promise<CheckoutResult> {
+}): Promise<EmbeddedCheckoutResult> {
   const profile = await prisma.pilotProfile.findUnique({
     where: { id: input.pilotProfileId },
     select: { instructorAddonActive: true },
@@ -141,7 +194,11 @@ export async function createInstructorCheckout(input: {
   if (!profile) return { ok: false, error: "Pilot profile not found.", status: 404 };
   const sub = await getCurrentPilotSubscription(input.pilotProfileId);
   if (!sub) {
-    return { ok: false, error: "Active annual membership is required for Instructor.", status: 403 };
+    return {
+      ok: false,
+      error: "Active annual membership is required for Instructor.",
+      status: 403,
+    };
   }
   if (!isInstructorEligibleTierCode(sub.plan.code)) {
     return { ok: false, error: "Instructor add-on requires grade A-4 or higher.", status: 403 };
@@ -153,8 +210,7 @@ export async function createInstructorCheckout(input: {
     userId: input.userId,
     lineItems: [line("Instructor add-on (annual)", STRIPE_PRICES_CENTS.instructorAddon)],
     metadata: { kind: "instructor", pilotProfileId: input.pilotProfileId },
-    successPath: "/dashboard/pilot/instructor?checkout=success",
-    cancelPath: "/dashboard/pilot/instructor?checkout=cancelled",
+    returnPath: "/dashboard/pilot/instructor?checkout=success",
     request: input.request,
   });
 }
@@ -163,7 +219,7 @@ export async function createBackgroundCheckCheckout(input: {
   userId: string;
   consent: boolean;
   request?: Request;
-}): Promise<CheckoutResult> {
+}): Promise<EmbeddedCheckoutResult> {
   const profile = await prisma.pilotProfile.findUnique({
     where: { userId: input.userId },
     include: { backgroundCheck: true },
@@ -181,8 +237,7 @@ export async function createBackgroundCheckCheckout(input: {
     userId: input.userId,
     lineItems: [line("Pilot background check", STRIPE_PRICES_CENTS.backgroundCheck)],
     metadata: { kind: "background_check", pilotProfileId: profile.id, consent: "1" },
-    successPath: "/dashboard/pilot/background-check?checkout=success",
-    cancelPath: "/dashboard/pilot/background-check?checkout=cancelled",
+    returnPath: "/dashboard/pilot/background-check?checkout=success",
     request: input.request,
   });
 }
@@ -191,7 +246,7 @@ export async function createUniformOrderCheckout(input: {
   userId: string;
   orderId: string;
   request?: Request;
-}): Promise<CheckoutResult> {
+}): Promise<EmbeddedCheckoutResult> {
   const order = await prisma.uniformOrder.findFirst({
     where: { id: input.orderId, userId: input.userId },
   });
@@ -199,36 +254,28 @@ export async function createUniformOrderCheckout(input: {
   if (order.status !== "pending_payment" || order.paymentStatus !== "pending") {
     return { ok: false, error: "Order is not awaiting payment.", status: 400 };
   }
-  const session = await createSession({
+  return createSession({
     userId: input.userId,
     lineItems: [line(`Uniform order ${order.orderNumber}`, toCents(order.total))],
     metadata: { kind: "uniform_order", orderId: order.id },
-    successPath: `/dashboard/pilot/shop/orders/${order.id}?checkout=success`,
-    cancelPath: `/dashboard/pilot/shop/orders/${order.id}?checkout=cancelled`,
+    returnPath: `/dashboard/pilot/shop/orders/${order.id}?checkout=success`,
     request: input.request,
   });
-  return session;
 }
 
-/** Setup-mode Checkout so a client can save a card. */
+/** Setup-mode Embedded Checkout so a client can save a card. */
 export async function createClientSetupCheckout(input: {
   userId: string;
   request?: Request;
-}): Promise<CheckoutResult> {
-  const customer = await getOrCreateStripeCustomer(input.userId);
-  const base = getAppBaseUrl(input.request);
-  const session = await getStripe().checkout.sessions.create({
+}): Promise<EmbeddedCheckoutResult> {
+  return createSession({
+    userId: input.userId,
+    lineItems: [],
+    metadata: { kind: "client_setup" },
+    returnPath: "/dashboard/client/payments?setup=success",
+    request: input.request,
     mode: "setup",
-    customer,
-    currency: STRIPE_CURRENCY,
-    metadata: { kind: "client_setup", userId: input.userId },
-    success_url: `${base}/dashboard/client/payments?setup=success`,
-    cancel_url: `${base}/dashboard/client/payments?setup=cancelled`,
   });
-  if (!session.url) {
-    return { ok: false, error: "Stripe did not return a checkout URL.", status: 400 };
-  }
-  return { ok: true, url: session.url };
 }
 
 export type SavedCardDto = {

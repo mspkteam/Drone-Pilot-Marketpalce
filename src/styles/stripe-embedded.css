@@ -1,0 +1,55 @@
+/* In-page Stripe Embedded Checkout panel */
+
+.stripe-checkout-panel {
+  margin-top: 1.25rem;
+  border: 1px solid var(--dashboard-card-border, #272420);
+  border-radius: 0.5rem;
+  background: var(--color-card-warm, #181613);
+  padding: 1.25rem 1.35rem 1.5rem;
+}
+
+.stripe-checkout-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.stripe-checkout-panel-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-text, #f4f1ea);
+}
+
+.stripe-checkout-panel-close {
+  min-height: 2rem;
+  padding: 0 0.85rem;
+  border: 1px solid rgba(244, 241, 234, 0.25);
+  border-radius: 0.375rem;
+  background: transparent;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-soft, #a8a29a);
+  cursor: pointer;
+}
+
+.stripe-checkout-panel-close:hover {
+  border-color: rgba(216, 179, 57, 0.45);
+  color: var(--color-gold, #d8b339);
+}
+
+.stripe-checkout-panel-lead {
+  margin: 0.5rem 0 1rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--color-text-soft, #a8a29a);
+}
+
+.stripe-embedded-checkout {
+  min-height: 28rem;
+  border-radius: 0.375rem;
+  overflow: hidden;
+  background: #0f0e0c;
+}

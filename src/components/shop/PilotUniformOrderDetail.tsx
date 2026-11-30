@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { UniformOrderStatusBadge } from "@/components/shop/UniformOrderStatusBadge";
+import { StripeCheckoutPanel } from "@/components/stripe/StripeEmbeddedCheckout";
 import { useCheckoutReturnPoll } from "@/hooks/useCheckoutReturnPoll";
+import { useEmbeddedCheckout } from "@/hooks/useEmbeddedCheckout";
 import { formatDisplayDateTime } from "@/lib/format/date";
 import { getUniformPaymentStatusLabel } from "@/lib/shop/status";
 import type { UniformOrderDto } from "@/types/shop";
@@ -16,6 +18,7 @@ export function PilotUniformOrderDetail({
   const [order, setOrder] = useState(initialOrder);
   const [error, setError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
+  const checkout = useEmbeddedCheckout();
   const [returnSessionId] = useState(() => {
     if (typeof window === "undefined") return null;
     return new URLSearchParams(window.location.search).get("session_id");
@@ -65,10 +68,9 @@ export function PilotUniformOrderDetail({
       const data = await res.json();
       if (!res.ok) {
         setError(data.error ?? "Payment failed.");
-      } else if (data.checkoutUrl) {
-        window.location.href = data.checkoutUrl;
+      } else if (checkout.openFromResponse(data)) {
         return;
-      } else {
+      } else if (data.order) {
         setOrder(data.order);
       }
     } catch {
@@ -80,6 +82,16 @@ export function PilotUniformOrderDetail({
 
   return (
     <div className="pilot-shop-orders-page">
+      <StripeCheckoutPanel
+        clientSecret={checkout.clientSecret}
+        publishableKey={checkout.publishableKey}
+        title="Order payment"
+        onClose={checkout.close}
+        onComplete={() => {
+          checkout.close();
+          void load();
+        }}
+      />
       <header className="pilot-shop-header pilot-shop-bracket-card">
         <p className="pilot-shop-eyebrow">PILOT / UNIFORM SHOP</p>
         <h1 className="pilot-shop-title">Order</h1>

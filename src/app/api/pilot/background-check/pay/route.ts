@@ -27,7 +27,10 @@ export async function POST(request: Request) {
     if (!checkout.ok) {
       return NextResponse.json({ error: checkout.error }, { status: checkout.status });
     }
-    return NextResponse.json({ checkoutUrl: checkout.url });
+    return NextResponse.json({
+      clientSecret: checkout.clientSecret,
+      publishableKey: checkout.publishableKey,
+    });
   }
 
   const result = await payBackgroundCheckDemo(authResult.userId, body.consent === true);

@@ -9,6 +9,8 @@ import {
 } from "@/components/dashboard/pilot/subscription/PilotFastForwardCards";
 import { PilotInstructorAddonSection } from "@/components/dashboard/pilot/subscription/PilotInstructorAddonSection";
 import { PilotInstructorStudentSection } from "@/components/dashboard/pilot/subscription/PilotInstructorStudentSection";
+import { StripeCheckoutPanel } from "@/components/stripe/StripeEmbeddedCheckout";
+import { useEmbeddedCheckout } from "@/hooks/useEmbeddedCheckout";
 import type { InstructorDashboardDto } from "@/lib/instructor/dashboard";
 import type { InstructorProfilePreview } from "@/components/dashboard/pilot/subscription/PilotInstructorAddonSection";
 import { SubscriptionStatusBadge } from "@/components/subscriptions/SubscriptionStatusBadge";
@@ -33,6 +35,7 @@ import type {
 
 export function PilotSubscriptionView() {
   const router = useRouter();
+  const checkout = useEmbeddedCheckout();
   const [plans, setPlans] = useState<MembershipTierDto[]>([]);
   const [subscription, setSubscription] = useState<PilotSubscriptionDto | null>(
     null,
@@ -210,8 +213,7 @@ export function PilotSubscriptionView() {
         setError(data.error ?? "Failed to update membership.");
         return;
       }
-      if (data.checkoutUrl) {
-        window.location.href = data.checkoutUrl;
+      if (checkout.openFromResponse(data)) {
         return;
       }
 
@@ -286,8 +288,7 @@ export function PilotSubscriptionView() {
         setError(data.error ?? "Failed to update instructor add-on.");
         return;
       }
-      if (data.checkoutUrl) {
-        window.location.href = data.checkoutUrl;
+      if (checkout.openFromResponse(data)) {
         return;
       }
       setInstructorStatus(data.status);
@@ -325,6 +326,17 @@ export function PilotSubscriptionView() {
 
   return (
     <div className="pilot-subscription-page">
+      <StripeCheckoutPanel
+        clientSecret={checkout.clientSecret}
+        publishableKey={checkout.publishableKey}
+        title="Membership payment"
+        onClose={checkout.close}
+        onComplete={() => {
+          checkout.close();
+          void load();
+          router.refresh();
+        }}
+      />
       <section
         className="pilot-subscription-hero pilot-subscription-bracket-card"
         aria-label="Membership overview"

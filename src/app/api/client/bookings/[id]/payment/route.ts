@@ -61,5 +61,8 @@ export async function POST(request: Request, context: RouteContext) {
   if (!checkout.ok) {
     return NextResponse.json({ error: checkout.error }, { status: checkout.status });
   }
-  return NextResponse.json({ checkoutUrl: checkout.url });
+  return NextResponse.json({
+    clientSecret: checkout.clientSecret,
+    publishableKey: checkout.publishableKey,
+  });
 }

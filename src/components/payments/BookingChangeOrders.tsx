@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { StripeCheckoutPanel } from "@/components/stripe/StripeEmbeddedCheckout";
+import { useEmbeddedCheckout } from "@/hooks/useEmbeddedCheckout";
 import { calculateServiceFee } from "@/lib/commission/constants";
 import type { ChangeOrderSummaryDto } from "@/types/change-order";
 
@@ -23,6 +25,7 @@ export function BookingChangeOrders({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const checkout = useEmbeddedCheckout();
 
   const active = bookingStatus === "confirmed" || bookingStatus === "in_progress";
   const open = summary.changeOrders.find((c) => c.status === "proposed");
@@ -43,8 +46,7 @@ export function BookingChangeOrders({
         setError(data.error ?? "Request failed.");
         return;
       }
-      if (typeof data.checkoutUrl === "string" && data.checkoutUrl) {
-        window.location.href = data.checkoutUrl;
+      if (checkout.openFromResponse(data)) {
         return;
       }
       setAmount("");
@@ -62,6 +64,16 @@ export function BookingChangeOrders({
 
   return (
     <div className="ras-panel space-y-3">
+      <StripeCheckoutPanel
+        clientSecret={checkout.clientSecret}
+        publishableKey={checkout.publishableKey}
+        title="Change order payment"
+        onClose={checkout.close}
+        onComplete={() => {
+          checkout.close();
+          onChanged();
+        }}
+      />
       <h3 className="ras-panel-title">Change orders</h3>
       <p className="ras-help">
         Mid-job price increases are capped at +20% of the original amount (max{" "}

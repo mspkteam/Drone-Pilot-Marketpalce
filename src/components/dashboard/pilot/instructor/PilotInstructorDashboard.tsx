@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { StripeCheckoutPanel } from "@/components/stripe/StripeEmbeddedCheckout";
+import { useEmbeddedCheckout } from "@/hooks/useEmbeddedCheckout";
 import type { InstructorDashboardDto } from "@/lib/instructor/dashboard";
 import type { InstructorWingRequestDto } from "@/lib/instructor/wing-requests";
 import {
@@ -45,6 +47,7 @@ export function PilotInstructorDashboard() {
   const [success, setSuccess] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const checkout = useEmbeddedCheckout();
 
   const load = useCallback(async () => {
     const res = await fetch("/api/pilot/instructor");
@@ -122,9 +125,7 @@ export function PilotInstructorDashboard() {
         setError(json.error ?? "Failed to update instructor add-on.");
         return;
       }
-      // Stripe Checkout — must leave before any local "activated" UI.
-      if (typeof json.checkoutUrl === "string" && json.checkoutUrl) {
-        window.location.href = json.checkoutUrl;
+      if (checkout.openFromResponse(json)) {
         return;
       }
       await load();
@@ -195,6 +196,18 @@ export function PilotInstructorDashboard() {
 
   return (
     <div className="pilot-instructor-page">
+      <StripeCheckoutPanel
+        clientSecret={checkout.clientSecret}
+        publishableKey={checkout.publishableKey}
+        title="Instructor add-on payment"
+        onClose={checkout.close}
+        onComplete={() => {
+          checkout.close();
+          void load().then(() => {
+            window.location.assign("/dashboard/pilot/students");
+          });
+        }}
+      />
       <header className="pilot-instructor-header pilot-instructor-bracket">
         <p className="pilot-instructor-eyebrow">PILOT / INSTRUCTOR</p>
         <h1 className="pilot-instructor-title">Instructor Membership Dashboard</h1>

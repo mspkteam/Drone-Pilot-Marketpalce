@@ -6,7 +6,9 @@ import {
   EstimatedPaymentBreakdown,
   PaymentBreakdown,
 } from "@/components/payments/PaymentBreakdown";
+import { StripeCheckoutPanel } from "@/components/stripe/StripeEmbeddedCheckout";
 import { useCheckoutReturnPoll } from "@/hooks/useCheckoutReturnPoll";
+import { useEmbeddedCheckout } from "@/hooks/useEmbeddedCheckout";
 import { paymentStatusLabel } from "@/lib/payments/checkout-return";
 import type { ChangeOrderSummaryDto } from "@/types/change-order";
 import type { PaymentDto } from "@/types/payment";
@@ -32,6 +34,7 @@ export function BookingPaymentSection({
   const [loading, setLoading] = useState(true);
   const [paying, setPaying] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const checkout = useEmbeddedCheckout();
 
   const apiBase =
     actor === "client" ? "/api/client/bookings" : "/api/pilot/bookings";
@@ -90,11 +93,10 @@ export function BookingPaymentSection({
         method: "POST",
       });
       const data = await res.json();
-      if (!res.ok || !data.checkoutUrl) {
+      if (!res.ok || !checkout.openFromResponse(data)) {
         setActionError(data.error ?? "Could not start payment.");
         return;
       }
-      window.location.href = data.checkoutUrl;
     } catch {
       setActionError("Could not start payment.");
     } finally {
@@ -114,6 +116,16 @@ export function BookingPaymentSection({
 
   return (
     <div className="space-y-4">
+      <StripeCheckoutPanel
+        clientSecret={checkout.clientSecret}
+        publishableKey={checkout.publishableKey}
+        title="Escrow payment"
+        onClose={checkout.close}
+        onComplete={() => {
+          checkout.close();
+          void load();
+        }}
+      />
       {banner ? (
         <p
           className={
@@ -146,7 +158,7 @@ export function BookingPaymentSection({
               disabled={paying}
               onClick={() => void payNow()}
             >
-              {paying ? "Opening Stripe…" : "Pay now (job + 6% fee)"}
+              {paying ? "Loading payment…" : "Pay now (job + 6% fee)"}
             </button>
           ) : null}
         </>

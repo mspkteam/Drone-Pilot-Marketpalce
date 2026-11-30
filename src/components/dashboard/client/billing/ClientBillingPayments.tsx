@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { StripeCheckoutPanel } from "@/components/stripe/StripeEmbeddedCheckout";
 import {
   formatInvoiceAmount,
   formatInvoiceDate,
   type ClientBillingInvoice,
 } from "@/lib/client/billing-format";
 import { useCheckoutReturnPoll } from "@/hooks/useCheckoutReturnPoll";
+import { useEmbeddedCheckout } from "@/hooks/useEmbeddedCheckout";
 import { paymentStatusLabel } from "@/lib/payments/checkout-return";
 import type { PaymentListItemDto } from "@/types/payment";
 import { DownloadIcon } from "./ClientBillingIcons";
@@ -43,6 +45,7 @@ export function ClientBillingPayments() {
   const [stripeReady, setStripeReady] = useState(false);
   const [cards, setCards] = useState<SavedCard[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  const checkout = useEmbeddedCheckout();
 
   const loadMethods = useCallback(() => {
     fetch(METHODS_API)
@@ -60,11 +63,10 @@ export function ClientBillingPayments() {
     try {
       const res = await fetch(METHODS_API, { method: "POST" });
       const data = await res.json();
-      if (!res.ok || !data.checkoutUrl) {
+      if (!res.ok || !checkout.openFromResponse(data)) {
         setError(data.error ?? "Could not start card setup.");
         return;
       }
-      window.location.href = data.checkoutUrl;
     } catch {
       setError("Could not start card setup.");
     } finally {
@@ -88,11 +90,10 @@ export function ClientBillingPayments() {
     try {
       const res = await fetch(`/api/client/bookings/${bookingId}/payment`, { method: "POST" });
       const data = await res.json();
-      if (!res.ok || !data.checkoutUrl) {
+      if (!res.ok || !checkout.openFromResponse(data)) {
         setError(data.error ?? "Could not start payment.");
         return;
       }
-      window.location.href = data.checkoutUrl;
     } catch {
       setError("Could not start payment.");
     } finally {
@@ -156,6 +157,17 @@ export function ClientBillingPayments() {
 
   return (
     <div className="client-billing-page">
+      <StripeCheckoutPanel
+        clientSecret={checkout.clientSecret}
+        publishableKey={checkout.publishableKey}
+        title="Secure payment"
+        onClose={checkout.close}
+        onComplete={() => {
+          checkout.close();
+          void loadPayments();
+          loadMethods();
+        }}
+      />
       <header className="client-billing-header">
         <h1 className="client-billing-title">Billing &amp; Payments</h1>
         <p className="client-billing-subtitle">

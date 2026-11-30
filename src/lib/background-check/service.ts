@@ -169,6 +169,7 @@ export async function payBackgroundCheckDemo(
     title: "Background check payment received",
     body: `Your $${BACKGROUND_CHECK_FEE_USD} background check fee was received. Our team will review it shortly.`,
     payload: { backgroundCheckId: record.id },
+    forceEmail: true,
   });
 
   const check = await getPilotBackgroundCheck(userId);

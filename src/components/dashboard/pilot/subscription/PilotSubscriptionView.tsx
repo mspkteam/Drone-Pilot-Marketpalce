@@ -329,6 +329,7 @@ export function PilotSubscriptionView() {
       <StripeCheckoutPanel
         clientSecret={checkout.clientSecret}
         publishableKey={checkout.publishableKey}
+        sessionId={checkout.sessionId}
         title="Membership payment"
         onClose={checkout.close}
         onComplete={() => {

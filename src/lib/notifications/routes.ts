@@ -26,9 +26,22 @@ function welcomeHref(
   if (payloadId(payload, "backgroundCheckId") && role === "pilot") {
     return "/dashboard/pilot/background-check";
   }
+  if (payload?.backgroundCheck === true && role === "pilot") {
+    return "/dashboard/pilot/background-check";
+  }
 
   const orderId = payloadId(payload, "orderId");
   if (orderId) return `/dashboard/pilot/shop/orders/${orderId}`;
+
+  if (payload?.membership === true && role === "pilot") {
+    return "/dashboard/pilot/subscription";
+  }
+  if (payload?.instructor === true && role === "pilot") {
+    return "/dashboard/pilot/instructor";
+  }
+  if (payload?.payouts === true && role === "pilot") {
+    return "/dashboard/pilot/payouts";
+  }
 
   const certificateId = payloadId(payload, "certificateId");
   if (certificateId) return `/dashboard/pilot/certificates`;
@@ -86,6 +99,24 @@ export function getNotificationHref(
 
     case "booking_status":
     case "booking_completed":
+      if (payload?.payouts === true && area === "pilot") {
+        return "/dashboard/pilot/payouts";
+      }
+      if (payload?.membership === true && area === "pilot") {
+        return "/dashboard/pilot/subscription";
+      }
+      if (payload?.instructor === true && area === "pilot") {
+        return "/dashboard/pilot/instructor";
+      }
+      if (payload?.backgroundCheck === true && area === "pilot") {
+        return "/dashboard/pilot/background-check";
+      }
+      {
+        const orderId = payloadId(payload, "orderId");
+        if (orderId && area === "pilot") {
+          return `/dashboard/pilot/shop/orders/${orderId}`;
+        }
+      }
       if (area === "client" && bookingId) {
         return `/dashboard/client/bookings/${bookingId}`;
       }

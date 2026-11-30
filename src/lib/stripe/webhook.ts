@@ -14,6 +14,47 @@ import {
   handleStripeChargeDisputeOpened,
 } from "@/lib/stripe/escrow";
 
+async function notifyPaymentFailed(input: {
+  userId?: string | null;
+  kind?: string | null;
+  bookingId?: string | null;
+  orderId?: string | null;
+  reason: string;
+}) {
+  if (!input.userId) return;
+  const kindLabel =
+    input.kind === "escrow"
+      ? "booking escrow"
+      : input.kind === "change_order"
+        ? "change order"
+        : input.kind === "uniform_order"
+          ? "uniform order"
+          : input.kind === "membership" || input.kind === "fast_forward"
+            ? "membership"
+            : input.kind === "instructor"
+              ? "instructor add-on"
+              : input.kind === "background_check"
+                ? "background check"
+                : "payment";
+
+  await sendNotification({
+    userId: input.userId,
+    type: "booking_status",
+    title: `Payment failed — ${kindLabel}`,
+    body: input.reason,
+    payload: {
+      ...(input.bookingId ? { bookingId: input.bookingId } : {}),
+      ...(input.orderId ? { orderId: input.orderId } : {}),
+      ...(input.kind === "membership" || input.kind === "fast_forward"
+        ? { membership: true }
+        : {}),
+      ...(input.kind === "background_check" ? { backgroundCheck: true } : {}),
+      ...(input.kind === "instructor" ? { instructor: true } : {}),
+    },
+    forceEmail: true,
+  });
+}
+
 /**
  * Client return-path safety net: retrieve a paid Checkout Session and run the
  * same fulfillment as the webhook (idempotent for already-paid records).
@@ -68,6 +109,8 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
             kind === "membership"
               ? "Your payment was received and your membership is active."
               : "Your Fast Forward upgrade payment was received.",
+          payload: { membership: true },
+          forceEmail: true,
         });
       }
       return;
@@ -86,6 +129,8 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
           body: result.profile.instructorDiscountCode
             ? `Your instructor membership is active. Share code ${result.profile.instructorDiscountCode} with students for 20% off basic membership.`
             : "Your instructor membership is active. Open Students in the sidebar to manage your roster.",
+          payload: { instructor: true },
+          forceEmail: true,
         });
       }
       return;
@@ -152,6 +197,13 @@ export async function processStripeEvent(event: Stripe.Event): Promise<{ duplica
           data: { status: "failed", releaseNote: "Checkout payment failed." },
         });
       }
+      await notifyPaymentFailed({
+        userId: session.metadata?.userId,
+        kind: session.metadata?.kind,
+        bookingId: session.metadata?.bookingId,
+        orderId: session.metadata?.orderId,
+        reason: "Your bank or card issuer declined the payment. You can try again from the dashboard.",
+      });
       break;
     }
     case "payment_intent.payment_failed": {
@@ -171,6 +223,15 @@ export async function processStripeEvent(event: Stripe.Event): Promise<{ duplica
           data: { status: "failed", releaseNote: "PaymentIntent failed." },
         });
       }
+      await notifyPaymentFailed({
+        userId: pi.metadata?.userId,
+        kind: pi.metadata?.kind,
+        bookingId: pi.metadata?.bookingId,
+        orderId: pi.metadata?.orderId,
+        reason:
+          pi.last_payment_error?.message ??
+          "Payment failed. Please try another card or contact your bank.",
+      });
       break;
     }
     default:

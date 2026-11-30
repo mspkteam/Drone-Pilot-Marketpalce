@@ -85,6 +85,7 @@ export function PilotUniformOrderDetail({
       <StripeCheckoutPanel
         clientSecret={checkout.clientSecret}
         publishableKey={checkout.publishableKey}
+        sessionId={checkout.sessionId}
         title="Order payment"
         onClose={checkout.close}
         onComplete={() => {

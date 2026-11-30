@@ -4,6 +4,7 @@ import { calculateCommission } from "@/lib/commission/constants";
 import { prisma } from "@/lib/db";
 import { sendNotification } from "@/lib/notifications/notify";
 import { getAppBaseUrl, getStripe, isStripeConfigured } from "@/lib/stripe/client";
+import { embeddedCheckoutBaseParams } from "@/lib/stripe/checkout-branding";
 import { getStripePublishableKey } from "@/lib/stripe/connect";
 import { AUTO_RELEASE_DAYS, STRIPE_CURRENCY } from "@/lib/stripe/config";
 import { getOrCreateStripeCustomer } from "@/lib/stripe/customer";
@@ -59,6 +60,7 @@ export async function ensureEscrowPaymentForBooking(bookingId: string) {
       title: "Fund your booking",
       body: `Pay $${fromCents(amounts.totalCents).toFixed(2)} (job + 6% service fee) to hold funds in escrow.`,
       payload: bookingLink(bookingId),
+      forceEmail: true,
     });
     return payment;
   } catch (err) {
@@ -118,7 +120,10 @@ export async function createEscrowCheckout(
   };
 
   const session = await stripe.checkout.sessions.create({
-    ui_mode: "embedded_page" as "embedded",
+    ...embeddedCheckoutBaseParams(
+      `${base}/dashboard/client/bookings/${bookingId}?payment=success&session_id={CHECKOUT_SESSION_ID}`,
+      { mode: "payment", appOrigin: base },
+    ),
     mode: "payment",
     customer,
     line_items: [
@@ -144,7 +149,6 @@ export async function createEscrowCheckout(
       metadata,
     },
     metadata,
-    return_url: `${base}/dashboard/client/bookings/${bookingId}?payment=success&session_id={CHECKOUT_SESSION_ID}`,
   });
 
   await prisma.payment.update({
@@ -207,6 +211,7 @@ export async function handleEscrowCheckoutCompleted(
     title: "Client funded the booking",
     body: `Funds for "${title}" are held in escrow. You will be paid when the client approves delivery.`,
     payload: bookingLink(payment.bookingId),
+    forceEmail: true,
   });
   await sendNotification({
     userId: payment.payerUserId,
@@ -214,6 +219,7 @@ export async function handleEscrowCheckoutCompleted(
     title: "Payment received",
     body: `Your payment for "${title}" is held in escrow until you approve delivery.`,
     payload: bookingLink(payment.bookingId),
+    forceEmail: true,
   });
 
   // Booking may already be completed (paid late) — release right away.
@@ -290,7 +296,8 @@ export async function releaseEscrowForBooking(
         type: "booking_status",
         title: "Set up payouts to get paid",
         body: `Your payment for "${payment.booking.job.title}" is ready but held. Complete payout setup to receive it.`,
-        payload: bookingLink(bookingId),
+        payload: { ...bookingLink(bookingId), payouts: true },
+        forceEmail: true,
       });
     }
     return { released: false, reason: note };
@@ -366,6 +373,15 @@ export async function releaseEscrowForBooking(
     title: "Payout sent",
     body: `$${payment.amountNet.toFixed(2)} for "${payment.booking.job.title}" was sent to your payout account.`,
     payload: bookingLink(bookingId),
+    forceEmail: true,
+  });
+  await sendNotification({
+    userId: payment.payerUserId,
+    type: "booking_status",
+    title: "Escrow released",
+    body: `Funds for "${payment.booking.job.title}" were released to the pilot.`,
+    payload: bookingLink(bookingId),
+    forceEmail: true,
   });
   return { released: true, transferId: transfer.id };
 }
@@ -461,7 +477,10 @@ export async function createChangeOrderCheckout(
   };
 
   const session = await stripe.checkout.sessions.create({
-    ui_mode: "embedded_page" as "embedded",
+    ...embeddedCheckoutBaseParams(
+      `${base}/dashboard/client/bookings/${order.bookingId}?change_order=success&session_id={CHECKOUT_SESSION_ID}`,
+      { mode: "payment", appOrigin: base },
+    ),
     mode: "payment",
     customer,
     line_items: [
@@ -489,7 +508,6 @@ export async function createChangeOrderCheckout(
       metadata,
     },
     metadata,
-    return_url: `${base}/dashboard/client/bookings/${order.bookingId}?change_order=success&session_id={CHECKOUT_SESSION_ID}`,
   });
 
   await prisma.bookingChangeOrder.update({
@@ -633,6 +651,7 @@ export async function handleChangeOrderCheckoutCompleted(
     title: "Change order paid",
     body: `Your change-order payment for "${title}" was received.`,
     payload: bookingLink(order.bookingId),
+    forceEmail: true,
   });
   await sendNotification({
     userId: pilot.userId,
@@ -642,6 +661,7 @@ export async function handleChangeOrderCheckoutCompleted(
       ? `Client paid the increase on "${title}". Your share was sent to your payout account.`
       : `Client paid the increase on "${title}". Your share will follow with escrow release.`,
     payload: bookingLink(order.bookingId),
+    forceEmail: true,
   });
 }
 

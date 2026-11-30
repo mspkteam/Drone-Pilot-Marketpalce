@@ -177,6 +177,7 @@ export function PilotBackgroundCheckView() {
       <StripeCheckoutPanel
         clientSecret={checkout.clientSecret}
         publishableKey={checkout.publishableKey}
+        sessionId={checkout.sessionId}
         title="Background check payment"
         onClose={checkout.close}
         onComplete={() => {

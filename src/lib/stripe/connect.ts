@@ -234,6 +234,8 @@ export async function syncConnectAccount(
         type: "welcome",
         title: "Payouts enabled",
         body: "Your payout account is verified. Held job payments will now be released.",
+        payload: { payouts: true },
+        forceEmail: true,
       });
       const { releaseHeldPaymentsForPilot } = await import("@/lib/stripe/escrow");
       await releaseHeldPaymentsForPilot(profile.id);

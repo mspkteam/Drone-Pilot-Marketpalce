@@ -34,6 +34,11 @@ function line(name: string, cents: number): LineItem {
   };
 }
 
+function appendCheckoutSessionId(url: string): string {
+  const joiner = url.includes("?") ? "&" : "?";
+  return `${url}${joiner}session_id={CHECKOUT_SESSION_ID}`;
+}
+
 async function createSession(params: {
   userId: string;
   lineItems: LineItem[];
@@ -50,7 +55,7 @@ async function createSession(params: {
     line_items: params.lineItems,
     metadata: { ...params.metadata, userId: params.userId },
     payment_intent_data: { metadata: { ...params.metadata, userId: params.userId } },
-    success_url: `${base}${params.successPath}`,
+    success_url: appendCheckoutSessionId(`${base}${params.successPath}`),
     cancel_url: `${base}${params.cancelPath}`,
   });
   if (!session.url) {

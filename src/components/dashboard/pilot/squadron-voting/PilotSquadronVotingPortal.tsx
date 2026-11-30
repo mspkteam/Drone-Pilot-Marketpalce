@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
   SquadronBallotDto,
   SquadronVotingMetrics,
 } from "@/lib/admin/squadron-voting";
-import type { PilotSquadronEvidence } from "@/lib/pilot/squadron-voting";
 import { SquadronRoster } from "@/components/dashboard/squadron/SquadronRoster";
 
 const EMPTY_METRICS: SquadronVotingMetrics = {
@@ -15,13 +15,7 @@ const EMPTY_METRICS: SquadronVotingMetrics = {
   decisions30d: 0,
 };
 
-type PilotSquadronVotingPortalProps = {
-  initialBallotId?: string | null;
-};
-
-export function PilotSquadronVotingPortal({
-  initialBallotId = null,
-}: PilotSquadronVotingPortalProps) {
+export function PilotSquadronVotingPortal() {
   const [ballots, setBallots] = useState<SquadronBallotDto[]>([]);
   const [metrics, setMetrics] = useState<SquadronVotingMetrics>(EMPTY_METRICS);
   const [eligible, setEligible] = useState(true);
@@ -30,9 +24,6 @@ export function PilotSquadronVotingPortal({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
-  const [evidence, setEvidence] = useState<PilotSquadronEvidence | null>(null);
-  const [evidenceLoading, setEvidenceLoading] = useState(false);
-  const openedInitialBallot = useRef(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -98,37 +89,6 @@ export function PilotSquadronVotingPortal({
     }
   }
 
-  const openEvidence = useCallback(async (ballotId: string) => {
-    setEvidenceLoading(true);
-    setError(null);
-    try {
-      const res = await fetch(
-        `/api/pilot/squadron-voting?evidence=${encodeURIComponent(ballotId)}`,
-      );
-      const json = (await res.json()) as {
-        evidence?: PilotSquadronEvidence;
-        error?: string;
-      };
-      if (!res.ok) {
-        setError(json.error ?? "Failed to load evidence.");
-        return;
-      }
-      setEvidence(json.evidence ?? null);
-    } catch {
-      setError("Failed to load evidence.");
-    } finally {
-      setEvidenceLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!initialBallotId || !eligible || loading || openedInitialBallot.current) {
-      return;
-    }
-    openedInitialBallot.current = true;
-    void openEvidence(initialBallotId);
-  }, [initialBallotId, eligible, loading, openEvidence]);
-
   if (!eligible && !loading) {
     return (
       <div className="admin-squadron-page">
@@ -150,18 +110,14 @@ export function PilotSquadronVotingPortal({
 
   return (
     <div className="admin-squadron-page">
-      <section
-        className="admin-squadron-hero admin-ops-bracket-card"
-        aria-label="Squadron voting"
-      >
+      <section className="admin-squadron-hero admin-ops-bracket-card">
         <div className="admin-ops-hero-glow" aria-hidden />
         <div className="admin-squadron-hero-copy">
-          <p className="admin-ops-eyebrow">Dispute Review Voting</p>
+          <p className="admin-ops-eyebrow">Peer Moderation</p>
           <h1 className="admin-squadron-hero-title">Squadron Voting</h1>
           <p className="admin-squadron-hero-desc">
-            Review escalated disputes and cast your peer vote. Side with the
-            client or the pilot. Parties to a case cannot vote on their own
-            ballot.
+            Review open dispute ballots, open case evidence on its own page, then
+            cast your vote. Parties to a dispute cannot vote on their own case.
           </p>
         </div>
       </section>
@@ -169,17 +125,17 @@ export function PilotSquadronVotingPortal({
       <div className="admin-squadron-stats">
         <article className="admin-squadron-stat">
           <div className="admin-squadron-stat-head">
-            <p className="admin-squadron-stat-label">Squadron members</p>
+            <p className="admin-squadron-stat-label">Squadron size</p>
           </div>
           <p className="admin-squadron-stat-value">{metrics.squadronMembers}</p>
-          <p className="admin-squadron-stat-sub">A-4 and above</p>
+          <p className="admin-squadron-stat-sub">Eligible A-4+ peers</p>
         </article>
         <article className="admin-squadron-stat">
           <div className="admin-squadron-stat-head">
             <p className="admin-squadron-stat-label">Active polls</p>
           </div>
           <p className="admin-squadron-stat-value">{metrics.activePolls}</p>
-          <p className="admin-squadron-stat-sub">Requiring decision</p>
+          <p className="admin-squadron-stat-sub">Open for voting</p>
         </article>
         <article className="admin-squadron-stat">
           <div className="admin-squadron-stat-head">
@@ -203,49 +159,6 @@ export function PilotSquadronVotingPortal({
         </p>
       ) : null}
 
-      {evidence || evidenceLoading ? (
-        <section className="pilot-squadron-evidence" aria-label="Case evidence">
-          <div className="pilot-squadron-evidence-head">
-            <h2 className="pilot-squadron-evidence-title">Case evidence</h2>
-            <button
-              type="button"
-              className="ras-btn-outline"
-              onClick={() => setEvidence(null)}
-            >
-              Close
-            </button>
-          </div>
-          {evidenceLoading || !evidence ? (
-            <p className="admin-squadron-empty">Loading evidence…</p>
-          ) : (
-            <>
-              <p className="pilot-squadron-evidence-meta">
-                <strong>{evidence.missionTitle}</strong> · {evidence.clientName} vs{" "}
-                {evidence.pilotName}
-              </p>
-              <p className="pilot-squadron-evidence-reason">{evidence.reason}</p>
-              {evidence.entries.length === 0 ? (
-                <p className="admin-squadron-empty">
-                  No evidence comments posted yet. Use the case summary above.
-                </p>
-              ) : (
-                <ul className="pilot-squadron-evidence-list">
-                  {evidence.entries.map((entry) => (
-                    <li key={entry.id} className="pilot-squadron-evidence-item">
-                      <p className="pilot-squadron-evidence-author">
-                        {entry.authorLabel} ·{" "}
-                        {new Date(entry.createdAt).toLocaleString()}
-                      </p>
-                      <p className="pilot-squadron-evidence-body">{entry.body}</p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
-          )}
-        </section>
-      ) : null}
-
       {loading ? (
         <p className="admin-squadron-empty">Loading squadron votes…</p>
       ) : openBallots.length === 0 ? (
@@ -267,7 +180,6 @@ export function PilotSquadronVotingPortal({
                   !partyDisputeIds.includes(ballot.disputeId)
                 }
                 onVote={castVote}
-                onEvidence={() => void openEvidence(ballot.id)}
               />
             </li>
           ))}
@@ -286,7 +198,6 @@ export function PilotSquadronVotingPortal({
                   busy={false}
                   canVote={false}
                   onVote={castVote}
-                  onEvidence={() => void openEvidence(ballot.id)}
                 />
               </li>
             ))}
@@ -303,7 +214,6 @@ type PilotVoteCardProps = {
   busy: boolean;
   canVote: boolean;
   onVote: (ballotId: string, vote: "approve" | "reject") => void;
-  onEvidence: () => void;
 };
 
 function PilotVoteCard({
@@ -312,11 +222,13 @@ function PilotVoteCard({
   busy,
   canVote,
   onVote,
-  onEvidence,
 }: PilotVoteCardProps) {
   const open = ballot.status === "open";
   const officerLabel =
     ballot.squadronMembers === 1 ? "voting officer has" : "voting officers have";
+  const evidenceHref =
+    ballot.evidenceHref ??
+    `/dashboard/pilot/squadron-voting/${ballot.id}/evidence`;
 
   return (
     <article
@@ -409,13 +321,12 @@ function PilotVoteCard({
         </div>
 
         <div className="admin-squadron-vote-actions">
-          <button
-            type="button"
+          <Link
+            href={evidenceHref}
             className="admin-squadron-action admin-squadron-action--gold"
-            onClick={onEvidence}
           >
             View evidence
-          </button>
+          </Link>
         </div>
       </div>
     </article>

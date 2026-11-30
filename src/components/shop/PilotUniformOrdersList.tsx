@@ -33,20 +33,36 @@ export function PilotUniformOrdersList() {
         <p className="pilot-shop-eyebrow">PILOT / UNIFORM SHOP</p>
         <h1 className="pilot-shop-title">Uniform orders</h1>
         <p className="pilot-shop-header-lead">
-          Track shop orders and payment status.
+          Track payment, packing, and shipment for insignia and uniform purchases.
         </p>
       </header>
 
       <section className="pilot-shop-orders-panel" aria-label="Orders">
-        <h2 className="pilot-shop-orders-panel-title">MY ORDERS</h2>
-        <Link href="/dashboard/pilot/shop" className="pilot-shop-orders-back">
-          ← Back to shop
-        </Link>
+        <div className="pilot-shop-orders-panel-head">
+          <h2 className="pilot-shop-orders-panel-title">My orders</h2>
+          <div className="pilot-shop-orders-panel-actions">
+            <Link href="/dashboard/pilot/shop" className="pilot-shop-orders-back">
+              ← Back to shop
+            </Link>
+            <button
+              type="button"
+              className="pilot-shop-orders-refresh"
+              onClick={() => void load()}
+            >
+              Refresh
+            </button>
+          </div>
+        </div>
 
         {loading ? (
           <p className="pilot-shop-orders-loading">Loading orders…</p>
         ) : orders.length === 0 ? (
-          <p className="pilot-shop-orders-empty">No orders yet.</p>
+          <div className="pilot-shop-orders-empty-card">
+            <p className="pilot-shop-orders-empty">No orders yet.</p>
+            <Link href="/dashboard/pilot/shop" className="pilot-shop-orders-cta">
+              Browse the shop
+            </Link>
+          </div>
         ) : (
           <ul className="pilot-shop-orders-list">
             {orders.map((o) => (
@@ -55,14 +71,19 @@ export function PilotUniformOrdersList() {
                   href={`/dashboard/pilot/shop/orders/${o.id}`}
                   className="pilot-shop-order-row"
                 >
-                  <div>
+                  <div className="pilot-shop-order-main">
                     <p className="pilot-shop-order-number">{o.orderNumber}</p>
                     <p className="pilot-shop-order-meta">
-                      ${o.total.toFixed(2)} ·{" "}
-                      {formatDisplayDateShort(o.placedAt)}
+                      Placed {formatDisplayDateShort(o.placedAt)}
+                      {o.items?.length
+                        ? ` · ${o.items.length} item${o.items.length === 1 ? "" : "s"}`
+                        : ""}
                     </p>
                   </div>
-                  <UniformOrderStatusBadge status={o.status} />
+                  <div className="pilot-shop-order-side">
+                    <p className="pilot-shop-order-total">${o.total.toFixed(2)}</p>
+                    <UniformOrderStatusBadge status={o.status} />
+                  </div>
                 </Link>
               </li>
             ))}

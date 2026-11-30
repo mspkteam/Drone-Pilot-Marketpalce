@@ -168,6 +168,21 @@ export function PilotVerificationDocumentCardView({
         <h3 className="pilot-verification-doc-title">{card.title}</h3>
         <p className="pilot-verification-doc-desc">{card.description}</p>
 
+        {(card.uiStatus === "rejected" ||
+          card.uiStatus === "amendments_required") &&
+        card.adminNote ? (
+          <p className="pilot-verification-doc-admin-note" role="alert">
+            <strong>ADMIN:</strong> {card.adminNote}
+          </p>
+        ) : null}
+        {cardError ? (
+          <p className="pilot-verification-doc-admin-note" role="alert">
+            {cardError}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="pilot-verification-doc-footer">
         {hasAttachment && fileLabel ? (
           <div className="pilot-verification-attached" role="status">
             <FileGlyph mimeType={verification?.documentMimeType ?? null} />
@@ -188,22 +203,6 @@ export function PilotVerificationDocumentCardView({
             </div>
           </div>
         ) : null}
-
-        {(card.uiStatus === "rejected" ||
-          card.uiStatus === "amendments_required") &&
-        card.adminNote ? (
-          <p className="pilot-verification-doc-admin-note" role="alert">
-            <strong>ADMIN:</strong> {card.adminNote}
-          </p>
-        ) : null}
-        {cardError ? (
-          <p className="pilot-verification-doc-admin-note" role="alert">
-            {cardError}
-          </p>
-        ) : null}
-      </div>
-
-      <div>
         <div className="pilot-verification-doc-actions">
           <button
             type="button"

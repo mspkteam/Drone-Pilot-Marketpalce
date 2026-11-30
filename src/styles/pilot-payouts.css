@@ -235,6 +235,120 @@
   color: var(--color-text);
 }
 
+.pilot-payouts-inline-steps {
+  list-style: none;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (max-width: 800px) {
+  .pilot-payouts-inline-steps {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pilot-payouts-inline-step {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--dashboard-card-border);
+  border-radius: 0.5rem;
+  background: var(--color-panel);
+}
+
+.pilot-payouts-inline-mark {
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-top: 0.35rem;
+  border-radius: 999px;
+  background: rgba(244, 241, 234, 0.2);
+  flex-shrink: 0;
+}
+
+.pilot-payouts-inline-step--done {
+  border-color: rgba(74, 222, 128, 0.35);
+}
+
+.pilot-payouts-inline-step--done .pilot-payouts-inline-mark {
+  background: #4ade80;
+}
+
+.pilot-payouts-inline-step--current {
+  border-color: rgba(216, 179, 57, 0.45);
+}
+
+.pilot-payouts-inline-step--current .pilot-payouts-inline-mark {
+  background: var(--color-gold);
+  box-shadow: 0 0 0 3px rgba(216, 179, 57, 0.18);
+}
+
+.pilot-payouts-provider-grid {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.pilot-payouts-provider {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  width: 100%;
+  text-align: left;
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--dashboard-card-border);
+  border-radius: 0.5rem;
+  background: var(--color-panel);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.pilot-payouts-provider:hover:not(:disabled) {
+  border-color: rgba(216, 179, 57, 0.45);
+}
+
+.pilot-payouts-provider--selected {
+  border-color: var(--color-gold);
+  background: rgba(216, 179, 57, 0.1);
+  box-shadow: 0 0 0 1px rgba(216, 179, 57, 0.25);
+}
+
+.pilot-payouts-provider:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pilot-payouts-provider-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.pilot-payouts-provider-blurb {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--color-text-muted, var(--color-text-soft));
+}
+
+.pilot-payouts-embed-panel {
+  min-height: 28rem;
+}
+
+.stripe-connect-embed {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--dashboard-card-border);
+  border-radius: 0.5rem;
+  background: #12110f;
+  min-height: 24rem;
+}
+
 @media (max-width: 640px) {
   .pilot-payouts-panel {
     padding: 1rem;

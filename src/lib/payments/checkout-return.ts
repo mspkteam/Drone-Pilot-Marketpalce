@@ -97,7 +97,7 @@ export function clearCheckoutReturnParams() {
   if (typeof window === "undefined") return;
   const url = new URL(window.location.href);
   let changed = false;
-  for (const key of ["checkout", "payment", "change_order", "setup"]) {
+  for (const key of ["checkout", "payment", "change_order", "setup", "session_id"]) {
     if (url.searchParams.has(key)) {
       url.searchParams.delete(key);
       changed = true;

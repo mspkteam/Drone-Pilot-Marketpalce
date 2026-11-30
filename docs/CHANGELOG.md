@@ -4,6 +4,14 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.10] — 2026-11-30
+
+### Fixed (pilot verification document cards)
+
+- **Attached file row:** stop side-by-side squeeze of file chip + Replace/Remove; stack full-width file status then equal-height action buttons.
+
+---
+
 ## [0.28.9] — 2026-11-30
 
 ### Fixed / improved (Embedded Checkout quickstart + transactional email)

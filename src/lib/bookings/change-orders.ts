@@ -37,7 +37,7 @@ export function toChangeOrderDto(row: BookingChangeOrder): ChangeOrderDto {
 
 type Result<T> =
   | ({ ok: true } & T)
-  | { ok: false; error: string; status: 400 | 404 | 409 };
+  | { ok: false; error: string; status: 400 | 404 | 409 | 503 };
 
 /** Locks the commission rate on the booking the first time it is needed. */
 export async function ensureBookingCommissionRate(bookingId: string): Promise<number> {
@@ -137,7 +137,13 @@ export async function respondToChangeOrder(input: {
   clientUserId: string;
   action: "accept" | "reject";
   request?: Request;
-}): Promise<Result<{ changeOrder: ChangeOrderDto; checkoutUrl?: string }>> {
+}): Promise<
+  Result<{
+    changeOrder: ChangeOrderDto;
+    clientSecret?: string;
+    publishableKey?: string;
+  }>
+> {
   const booking = await prisma.booking.findFirst({
     where: { id: input.bookingId, clientProfileId: input.clientProfileId },
     include: { changeOrders: true, payment: { include: { commission: true } } },
@@ -237,7 +243,8 @@ export async function respondToChangeOrder(input: {
     return {
       ok: true,
       changeOrder: toChangeOrderDto(row),
-      checkoutUrl: checkout.url,
+      clientSecret: checkout.clientSecret,
+      publishableKey: checkout.publishableKey,
     };
   }
 

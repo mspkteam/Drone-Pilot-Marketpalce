@@ -4,6 +4,7 @@ import { calculateCommission } from "@/lib/commission/constants";
 import { prisma } from "@/lib/db";
 import { sendNotification } from "@/lib/notifications/notify";
 import { getAppBaseUrl, getStripe, isStripeConfigured } from "@/lib/stripe/client";
+import { getStripePublishableKey } from "@/lib/stripe/connect";
 import { AUTO_RELEASE_DAYS, STRIPE_CURRENCY } from "@/lib/stripe/config";
 import { getOrCreateStripeCustomer } from "@/lib/stripe/customer";
 import { computeEscrowAmountsCents, fromCents, toCents } from "@/lib/stripe/money";
@@ -72,8 +73,8 @@ export async function createEscrowCheckout(
   clientUserId: string,
   request?: Request,
 ): Promise<
-  | { ok: true; url: string }
-  | { ok: false; error: string; status: 400 | 404 | 409 }
+  | { ok: true; clientSecret: string; sessionId: string; publishableKey: string }
+  | { ok: false; error: string; status: 400 | 404 | 409 | 503 }
 > {
   const booking = await prisma.booking.findUnique({
     where: { id: bookingId },
@@ -99,6 +100,11 @@ export async function createEscrowCheckout(
     return { ok: false, error: "This booking has already been paid.", status: 409 };
   }
 
+  const publishableKey = getStripePublishableKey();
+  if (!publishableKey) {
+    return { ok: false, error: "Stripe publishable key is not configured.", status: 503 };
+  }
+
   const stripe = getStripe();
   const customer = await getOrCreateStripeCustomer(clientUserId);
   const jobCents = toCents(payment.amountGross);
@@ -112,6 +118,7 @@ export async function createEscrowCheckout(
   };
 
   const session = await stripe.checkout.sessions.create({
+    ui_mode: "embedded_page" as "embedded",
     mode: "payment",
     customer,
     line_items: [
@@ -137,18 +144,26 @@ export async function createEscrowCheckout(
       metadata,
     },
     metadata,
-    success_url: `${base}/dashboard/client/bookings/${bookingId}?payment=success`,
-    cancel_url: `${base}/dashboard/client/bookings/${bookingId}?payment=cancelled`,
+    return_url: `${base}/dashboard/client/bookings/${bookingId}?payment=success&session_id={CHECKOUT_SESSION_ID}`,
   });
 
   await prisma.payment.update({
     where: { id: payment.id },
     data: { stripeCheckoutSessionId: session.id },
   });
-  if (!session.url) {
-    return { ok: false, error: "Stripe did not return a checkout URL.", status: 400 };
+  if (!session.client_secret) {
+    return {
+      ok: false,
+      error: "Stripe did not return an embedded checkout secret.",
+      status: 400,
+    };
   }
-  return { ok: true, url: session.url };
+  return {
+    ok: true,
+    clientSecret: session.client_secret,
+    sessionId: session.id,
+    publishableKey,
+  };
 }
 
 /** Webhook: escrow Checkout paid → funds held. */
@@ -382,8 +397,8 @@ export async function createChangeOrderCheckout(
   clientUserId: string,
   request?: Request,
 ): Promise<
-  | { ok: true; url: string }
-  | { ok: false; error: string; status: 400 | 404 | 409 }
+  | { ok: true; clientSecret: string; sessionId: string; publishableKey: string }
+  | { ok: false; error: string; status: 400 | 404 | 409 | 503 }
 > {
   if (!isStripeConfigured()) {
     return { ok: false, error: "Stripe is not configured.", status: 400 };
@@ -427,6 +442,11 @@ export async function createChangeOrderCheckout(
     };
   }
 
+  const publishableKey = getStripePublishableKey();
+  if (!publishableKey) {
+    return { ok: false, error: "Stripe publishable key is not configured.", status: 503 };
+  }
+
   const stripe = getStripe();
   const customer = await getOrCreateStripeCustomer(clientUserId);
   const deltaCents = toCents(order.deltaAmount);
@@ -441,6 +461,7 @@ export async function createChangeOrderCheckout(
   };
 
   const session = await stripe.checkout.sessions.create({
+    ui_mode: "embedded_page" as "embedded",
     mode: "payment",
     customer,
     line_items: [
@@ -468,8 +489,7 @@ export async function createChangeOrderCheckout(
       metadata,
     },
     metadata,
-    success_url: `${base}/dashboard/client/bookings/${order.bookingId}?change_order=success`,
-    cancel_url: `${base}/dashboard/client/bookings/${order.bookingId}?change_order=cancelled`,
+    return_url: `${base}/dashboard/client/bookings/${order.bookingId}?change_order=success&session_id={CHECKOUT_SESSION_ID}`,
   });
 
   await prisma.bookingChangeOrder.update({
@@ -479,10 +499,19 @@ export async function createChangeOrderCheckout(
       stripeCheckoutSessionId: session.id,
     },
   });
-  if (!session.url) {
-    return { ok: false, error: "Stripe did not return a checkout URL.", status: 400 };
+  if (!session.client_secret) {
+    return {
+      ok: false,
+      error: "Stripe did not return an embedded checkout secret.",
+      status: 400,
+    };
   }
-  return { ok: true, url: session.url };
+  return {
+    ok: true,
+    clientSecret: session.client_secret,
+    sessionId: session.id,
+    publishableKey,
+  };
 }
 
 /** Webhook: change-order Checkout paid → mark charged, bump ledger, Transfer pilot delta. */

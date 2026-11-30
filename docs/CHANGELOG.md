@@ -4,6 +4,15 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.8] — 2026-11-30
+
+### Changed (platform-wide embedded Checkout)
+
+- **No hosted Checkout redirects:** membership, instructor, background check, shop orders, escrow, change orders, and client card setup use Stripe **Embedded Checkout** (`ui_mode: embedded_page`) inside RAS panels.
+- Shared `StripeCheckoutPanel` + `useEmbeddedCheckout`; APIs return `clientSecret` + `publishableKey` instead of `checkoutUrl`.
+
+---
+
 ## [0.28.7] — 2026-11-30
 
 ### Fixed (Connect create + webhook fulfillment)

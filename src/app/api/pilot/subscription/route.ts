@@ -63,7 +63,10 @@ export async function POST(request: Request) {
         request,
       });
       if (checkout.ok) {
-        return NextResponse.json({ checkoutUrl: checkout.url });
+        return NextResponse.json({
+          clientSecret: checkout.clientSecret,
+          publishableKey: checkout.publishableKey,
+        });
       }
       // Free enrollment (e.g. 100% discount) falls through to direct activation.
       if (!checkout.error.startsWith("Nothing to charge")) {

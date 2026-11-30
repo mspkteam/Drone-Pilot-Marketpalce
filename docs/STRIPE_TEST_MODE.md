@@ -1,6 +1,6 @@
 # Stripe test mode
 
-Test-mode Stripe is wired for membership, Fast Forward, instructor add-on, background check, uniform shop, job escrow, and **embedded Connect payouts** (in-dashboard Account Onboarding — no Stripe-hosted redirect). Without `STRIPE_SECRET_KEY` every flow falls back to the previous demo behaviour.
+Test-mode Stripe is wired for membership, Fast Forward, instructor add-on, background check, uniform shop, job escrow, change orders, card setup, and **embedded Connect payouts**. All Checkout flows use **`ui_mode: embedded`** (in-page panel — no `checkout.stripe.com` redirect). Connect onboarding uses Account Sessions in-page. Without `STRIPE_SECRET_KEY` every flow falls back to the previous demo behaviour.
 
 ## Env (`.env.local`)
 

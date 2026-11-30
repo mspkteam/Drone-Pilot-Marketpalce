@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { StripeCheckoutPanel } from "@/components/stripe/StripeEmbeddedCheckout";
 import {
   BACKGROUND_CHECK_DEADLINE_DAYS,
   BACKGROUND_CHECK_FEE_USD,
 } from "@/lib/background-check/rules";
 import { useCheckoutReturnPoll } from "@/hooks/useCheckoutReturnPoll";
+import { useEmbeddedCheckout } from "@/hooks/useEmbeddedCheckout";
 import {
   BACKGROUND_CHECK_STATUS_LABELS,
   type BackgroundCheckStatus,
@@ -45,6 +47,7 @@ export function PilotBackgroundCheckView() {
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stripeReady, setStripeReady] = useState(true);
+  const checkout = useEmbeddedCheckout();
   const [returnSessionId] = useState(() => {
     if (typeof window === "undefined") return null;
     return new URLSearchParams(window.location.search).get("session_id");
@@ -120,11 +123,12 @@ export function PilotBackgroundCheckView() {
     });
     const data = (await res.json()) as {
       check?: PilotBackgroundCheckDto;
-      checkoutUrl?: string;
+      clientSecret?: string;
+      publishableKey?: string;
       error?: string;
     };
-    if (res.ok && data.checkoutUrl) {
-      window.location.href = data.checkoutUrl;
+    if (res.ok && checkout.openFromResponse(data)) {
+      setPaying(false);
       return;
     }
     if (!res.ok || !data.check) {
@@ -170,6 +174,16 @@ export function PilotBackgroundCheckView() {
 
   return (
     <div className="bgc-root">
+      <StripeCheckoutPanel
+        clientSecret={checkout.clientSecret}
+        publishableKey={checkout.publishableKey}
+        title="Background check payment"
+        onClose={checkout.close}
+        onComplete={() => {
+          checkout.close();
+          void load();
+        }}
+      />
       {banner ? (
         <p
           className={
@@ -286,12 +300,12 @@ export function PilotBackgroundCheckView() {
                   onClick={() => void pay()}
                 >
                   {paying
-                    ? "Redirecting to Stripe…"
+                    ? "Loading payment…"
                     : `Pay $${check.feeUsd} with Stripe`}
                 </button>
                 <p className="bgc-muted">
                   {stripeReady
-                    ? "You will complete payment on Stripe Checkout, then return here. Status updates automatically."
+                    ? "Payment opens in this page — no redirect to Stripe. Status updates when you finish."
                     : "If Stripe is unavailable, a local demo mark may be used in development only."}
                 </p>
               </div>

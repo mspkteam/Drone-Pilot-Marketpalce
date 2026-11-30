@@ -34,6 +34,11 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
   return NextResponse.json({
     changeOrder: result.changeOrder,
-    ...(result.checkoutUrl ? { checkoutUrl: result.checkoutUrl } : {}),
+    ...(result.clientSecret
+      ? {
+          clientSecret: result.clientSecret,
+          publishableKey: result.publishableKey,
+        }
+      : {}),
   });
 }

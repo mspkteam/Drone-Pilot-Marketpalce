@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { signIn } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { RegisterStripeChoice } from "@/components/auth/RegisterStripeChoice";
 import { Button } from "@/components/ui/Button";
 import { PasswordField } from "@/components/ui/PasswordField";
 import { REGISTERABLE_ROLES, type RegisterableRole } from "@/types/roles";
@@ -45,6 +47,7 @@ export function RegisterForm() {
     email: string;
     message: string;
   } | null>(null);
+  const [stripeChoiceEmail, setStripeChoiceEmail] = useState<string | null>(null);
   const [resendBusy, setResendBusy] = useState(false);
   const [resendMsg, setResendMsg] = useState<string | null>(null);
 
@@ -71,14 +74,15 @@ export function RegisterForm() {
     });
 
     const registerData = await registerRes.json();
-    setLoading(false);
 
     if (!registerRes.ok) {
+      setLoading(false);
       setError(registerData.error ?? "Registration failed.");
       return;
     }
 
     if (registerData.requiresEmailVerification) {
+      setLoading(false);
       setPendingVerify({
         email,
         message:
@@ -90,7 +94,23 @@ export function RegisterForm() {
       return;
     }
 
-    // Non-deliverable / auto-verified (local QA) — send to login.
+    // Auto-verified pilots: sign in and offer Stripe Connect now or later.
+    if (role === "pilot") {
+      const signInResult = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+      });
+      setLoading(false);
+      if (signInResult?.error) {
+        window.location.href = `/login?email=${encodeURIComponent(email)}`;
+        return;
+      }
+      setStripeChoiceEmail(email);
+      return;
+    }
+
+    setLoading(false);
     window.location.href = `/login?email=${encodeURIComponent(email)}`;
   }
 
@@ -117,6 +137,10 @@ export function RegisterForm() {
     }
   }
 
+  if (stripeChoiceEmail) {
+    return <RegisterStripeChoice email={stripeChoiceEmail} />;
+  }
+
   if (pendingVerify) {
     return (
       <div className="ras-auth-card text-center">
@@ -125,6 +149,10 @@ export function RegisterForm() {
         <p className="ras-help mt-3">{pendingVerify.message}</p>
         <p className="mt-2 text-sm text-[var(--color-text)]">
           Sent to <strong>{pendingVerify.email}</strong>
+        </p>
+        <p className="ras-help mt-3">
+          After you confirm and log in, open <strong>Payouts</strong> to connect
+          Stripe for job earnings (or skip and do it later).
         </p>
         {resendMsg ? (
           <p className="ras-help mt-3" role="status">

@@ -76,7 +76,7 @@ function toPilotBallot(
     roster: hideRoster ? null : ballot.roster,
     notVotedCount: hideRoster ? null : ballot.notVotedCount,
     votes: options.isParty ? [] : ballot.votes,
-    evidenceHref: `/dashboard/pilot/squadron-voting?ballot=${ballot.id}`,
+    evidenceHref: `/dashboard/pilot/squadron-voting/${ballot.id}/evidence`,
   };
 }
 

@@ -1,6 +1,6 @@
 # Stripe test mode
 
-Test-mode Stripe is wired for membership, Fast Forward, instructor add-on, background check, uniform shop, job escrow, and Connect Express payouts. Without `STRIPE_SECRET_KEY` every flow falls back to the previous demo behaviour.
+Test-mode Stripe is wired for membership, Fast Forward, instructor add-on, background check, uniform shop, job escrow, and **embedded Connect payouts** (in-dashboard Account Onboarding — no Stripe-hosted redirect). Without `STRIPE_SECRET_KEY` every flow falls back to the previous demo behaviour.
 
 ## Env (`.env.local`)
 

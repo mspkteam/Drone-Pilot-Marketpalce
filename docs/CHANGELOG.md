@@ -4,6 +4,27 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.6] — 2026-11-30
+
+### Changed (Stripe Connect — embedded, no redirect)
+
+- **Payouts:** Stripe is the required provider; onboarding runs in an in-page Connect container (`Account Session` + `@stripe/react-connect-js`), not a Stripe-hosted redirect.
+- **Register (pilots):** after account creation, choose **Connect Stripe now** or **I’ll do this later** (register fields remain email / password / role only).
+- New Connect accounts use controller-based Stripe accounts suitable for embedded components.
+
+---
+
+## [0.28.5] — 2026-11-30
+
+### Fixed / improved (pilot dashboard UX)
+
+- **Squadron evidence:** View evidence opens `/dashboard/pilot/squadron-voting/[ballotId]/evidence` with full case data.
+- **Background check:** Stripe return confirms via `session_id`, inline progress steps, removed stale “demo” pay copy; awaiting-review state after payment.
+- **Payouts:** Stripe Connect return/refresh refreshes status; inline setup steps; no fake demo complete when Stripe missing.
+- **Reviews / certificates / shop orders / verifications:** layout and typography polish; verification file + actions inline; certificates link to verification uploads.
+
+---
+
 ## [0.28.4] — 2026-11-30
 
 ### Fixed (dynamic payment status updates)

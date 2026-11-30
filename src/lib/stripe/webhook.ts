@@ -5,6 +5,7 @@ import { setPilotInstructorAddon } from "@/lib/membership/instructor-addon";
 import { sendNotification } from "@/lib/notifications/notify";
 import { payUniformOrder } from "@/lib/shop/shop";
 import { setPilotMembershipTier } from "@/lib/subscriptions/subscription";
+import { getStripe } from "@/lib/stripe/client";
 import { syncConnectAccount } from "@/lib/stripe/connect";
 import {
   handleChangeOrderCheckoutCompleted,
@@ -12,6 +13,28 @@ import {
   handleStripeChargeDisputeClosed,
   handleStripeChargeDisputeOpened,
 } from "@/lib/stripe/escrow";
+
+/**
+ * Client return-path safety net: retrieve a paid Checkout Session and run the
+ * same fulfillment as the webhook (idempotent for already-paid records).
+ */
+export async function confirmCheckoutSessionForUser(
+  sessionId: string,
+  userId: string,
+): Promise<{ ok: true } | { ok: false; error: string; status: number }> {
+  if (!sessionId.startsWith("cs_")) {
+    return { ok: false, error: "Invalid checkout session.", status: 400 };
+  }
+  const session = await getStripe().checkout.sessions.retrieve(sessionId);
+  if (session.metadata?.userId !== userId) {
+    return { ok: false, error: "Checkout session does not belong to this account.", status: 403 };
+  }
+  if (session.payment_status !== "paid" && session.status !== "complete") {
+    return { ok: false, error: "Checkout is not paid yet.", status: 409 };
+  }
+  await handleCheckoutCompleted(session);
+  return { ok: true };
+}
 
 async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
   if (session.mode === "payment" && session.payment_status !== "paid") return;

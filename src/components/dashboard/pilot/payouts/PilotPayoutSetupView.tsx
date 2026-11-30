@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { StripeConnectOnboarding } from "@/components/stripe/StripeConnectOnboarding";
 
 type PayoutStatus =
   | "not_started"
@@ -16,11 +17,11 @@ const STATUS_META: Record<
 > = {
   not_started: {
     label: "Not started",
-    description: "Connect a payout account to receive earnings from completed jobs.",
+    description: "Select Stripe and complete setup in the panel below to receive job payouts.",
   },
   pending: {
-    label: "Pending",
-    description: "Stripe is reviewing your details. This usually takes a few minutes.",
+    label: "Pending review",
+    description: "Stripe is reviewing your details. Finish any remaining steps in the panel.",
   },
   complete: {
     label: "Complete",
@@ -28,85 +29,106 @@ const STATUS_META: Record<
   },
   needs_info: {
     label: "Needs info",
-    description:
-      "Stripe needs more information before payouts can be enabled. Finish setup to continue.",
+    description: "Stripe needs more information. Continue in the panel below — no redirect.",
   },
   restricted: {
     label: "Restricted",
-    description:
-      "Payouts are paused until the issue on your payout account is resolved. Contact support if you need help.",
+    description: "Payouts are paused until the issue on your payout account is resolved.",
   },
 };
 
-const STEPS = [
+const PROVIDERS = [
   {
-    title: "Pay membership and complete your profile",
-    body: "Pay your annual membership and finish your profile before connecting payouts.",
+    id: "stripe" as const,
+    name: "Stripe",
+    blurb: "Required for RAS job payouts. Secure bank + identity collection in this page.",
   },
-  {
-    title: "Open Payouts and select Set up payouts",
-    body: "Open the Payouts page in your dashboard and select Set up payouts.",
-  },
-  {
-    title: "Complete Stripe’s secure page",
-    body: "Enter your details on Stripe’s secure page (government ID, bank details, tax ID, address, date of birth, phone). RAS does not store your bank details.",
-  },
-  {
-    title: "Return and confirm status is Complete",
-    body: "Return to RAS when Stripe finishes. Check that your status shows Complete so you can receive job payouts.",
-  },
-] as const;
-
-const STATUS_ORDER: PayoutStatus[] = ["needs_info", "complete", "restricted"];
+];
 
 export function PilotPayoutSetupView() {
   const [status, setStatus] = useState<PayoutStatus>("not_started");
   const [notice, setNotice] = useState<string | null>(null);
   const [configured, setConfigured] = useState<boolean | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [publishableKey, setPublishableKey] = useState<string | null>(null);
+  const [provider, setProvider] = useState<"stripe" | null>(null);
+  const [showEmbed, setShowEmbed] = useState(false);
+  const [embedKey, setEmbedKey] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
 
   const meta = STATUS_META[status];
 
+  const load = useCallback(async () => {
+    const res = await fetch("/api/pilot/payouts/connect");
+    const data = (await res.json()) as {
+      configured?: boolean;
+      status?: PayoutStatus;
+      publishableKey?: string | null;
+      error?: string;
+    };
+    setConfigured(Boolean(data.configured));
+    setPublishableKey(data.publishableKey ?? null);
+    if (data.configured && data.status) {
+      setStatus(data.status);
+      if (data.status !== "not_started") setProvider("stripe");
+      if (data.status === "needs_info" || data.status === "pending") {
+        setShowEmbed(true);
+      }
+    }
+    return data;
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/pilot/payouts/connect")
-      .then((res) => res.json())
-      .then((data) => {
+    void (async () => {
+      try {
+        const data = await load();
         if (cancelled) return;
-        setConfigured(Boolean(data.configured));
-        if (data.configured && data.status) setStatus(data.status as PayoutStatus);
-      })
-      .catch(() => {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("setup") === "1" && data.configured && data.publishableKey) {
+          setProvider("stripe");
+          setShowEmbed(true);
+          const url = new URL(window.location.href);
+          url.searchParams.delete("setup");
+          window.history.replaceState({}, "", `${url.pathname}${url.search}`);
+        }
+      } catch {
         if (!cancelled) setConfigured(false);
-      });
+      }
+    })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [load]);
 
-  async function handleSetup() {
-    if (!configured) {
+  async function handleExitEmbed() {
+    setRefreshing(true);
+    setNotice("Updating payout status…");
+    try {
+      const data = await load();
+      if (data.status === "complete") {
+        setNotice("Payouts enabled. You’re ready to receive job earnings.");
+        setShowEmbed(false);
+      } else if (data.status === "needs_info" || data.status === "pending") {
+        setNotice("Setup saved. Complete any remaining Stripe steps when ready.");
+      } else {
+        setNotice("Stripe setup closed. Select Stripe again to continue.");
+      }
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  function startStripeSetup() {
+    if (!configured || !publishableKey) {
       setNotice(
-        "Stripe is not configured on this environment. For testing, status has been set to Complete (demo only).",
+        "Stripe is not configured on this environment. Payouts require Stripe Connect.",
       );
-      setStatus("complete");
       return;
     }
-    setBusy(true);
+    setProvider("stripe");
+    setShowEmbed(true);
+    setEmbedKey((k) => k + 1);
     setNotice(null);
-    try {
-      const res = await fetch("/api/pilot/payouts/connect", { method: "POST" });
-      const data = await res.json();
-      if (!res.ok || !data.url) {
-        setNotice(data.error ?? "Could not start payout setup.");
-        return;
-      }
-      window.location.href = data.url;
-    } catch {
-      setNotice("Could not start payout setup.");
-    } finally {
-      setBusy(false);
-    }
   }
 
   return (
@@ -116,7 +138,8 @@ export function PilotPayoutSetupView() {
           <p className="pilot-payouts-eyebrow">BUSINESS / PAYOUTS</p>
           <h1 className="pilot-payouts-title">Payout setup</h1>
           <p className="pilot-payouts-subtitle">
-            Connect a payout account to receive earnings from completed jobs.
+            Job earnings pay out through <strong>Stripe</strong> only (platform keeps
+            15% commission). Setup stays on this page — no redirect to Stripe.
           </p>
         </div>
         <Link href="/dashboard/pilot/payments" className="pilot-payouts-btn-outline">
@@ -126,96 +149,111 @@ export function PilotPayoutSetupView() {
 
       {notice ? (
         <p className="pilot-payouts-banner" role="status">
-          {notice}
+          {refreshing ? `${notice}` : notice}
         </p>
       ) : null}
 
-      <section className="pilot-payouts-panel" aria-label="Payout account status">
+      <section className="pilot-payouts-panel" aria-label="Payout provider">
         <div className="pilot-payouts-status-row">
           <div>
-            <h2 className="pilot-payouts-panel-title">Payout account status</h2>
-            <p className="pilot-payouts-text">{meta.description}</p>
+            <h2 className="pilot-payouts-panel-title">Payout provider</h2>
+            <p className="pilot-payouts-text">
+              Choose Stripe to connect bank and identity details inside this dashboard.
+            </p>
           </div>
           <span className={`pilot-payouts-badge pilot-payouts-badge--${status}`}>
             {meta.label}
           </span>
         </div>
 
+        <div className="pilot-payouts-provider-grid" role="radiogroup" aria-label="Provider">
+          {PROVIDERS.map((p) => {
+            const selected = provider === p.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                className={`pilot-payouts-provider${selected ? " pilot-payouts-provider--selected" : ""}`}
+                onClick={() => {
+                  setProvider(p.id);
+                  if (status !== "complete") startStripeSetup();
+                }}
+                disabled={configured === false}
+              >
+                <span className="pilot-payouts-provider-name">{p.name}</span>
+                <span className="pilot-payouts-provider-blurb">{p.blurb}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <p className="pilot-payouts-text" style={{ marginTop: "1rem" }}>
+          {meta.description}
+        </p>
+
         <div className="pilot-payouts-actions">
-          <button
-            type="button"
-            className="pilot-payouts-btn-gold"
-            onClick={() => void handleSetup()}
-            disabled={busy || status === "complete"}
-          >
-            {status === "complete"
-              ? "Payouts set up"
-              : busy
-                ? "Opening Stripe…"
-                : status === "not_started"
-                  ? "Set up payouts"
-                  : "Continue payout setup"}
-          </button>
-          {status === "complete" && !configured ? (
+          {status !== "complete" ? (
             <button
               type="button"
-              className="pilot-payouts-btn-outline"
-              onClick={() => {
-                setStatus("needs_info");
-                setNotice(null);
-              }}
+              className="pilot-payouts-btn-gold"
+              onClick={startStripeSetup}
+              disabled={configured === false || refreshing}
             >
-              Reset demo status
+              {showEmbed ? "Reload Stripe setup" : "Set up with Stripe"}
             </button>
-          ) : null}
+          ) : (
+            <button type="button" className="pilot-payouts-btn-gold" disabled>
+              Payouts ready
+            </button>
+          )}
+          <button
+            type="button"
+            className="pilot-payouts-btn-outline"
+            onClick={() => void load()}
+            disabled={refreshing || configured === false}
+          >
+            Refresh status
+          </button>
         </div>
 
         {configured === false ? (
-          <>
-            <p className="pilot-payouts-hint">
-              Demo preview only — Stripe is not configured here. Preview other states:
-            </p>
-            <div className="pilot-payouts-demo">
-              {STATUS_ORDER.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  className={`pilot-payouts-chip${s === status ? " pilot-payouts-chip--active" : ""}`}
-                  onClick={() => setStatus(s)}
-                >
-                  {STATUS_META[s].label}
-                </button>
-              ))}
-            </div>
-          </>
+          <p className="pilot-payouts-hint">
+            Stripe keys are missing in this environment, so payout onboarding cannot
+            start.
+          </p>
         ) : null}
       </section>
 
-      <section className="pilot-payouts-panel" aria-label="How payout setup works">
-        <h2 className="pilot-payouts-panel-title">How it works</h2>
-        <ol className="pilot-payouts-steps">
-          {STEPS.map((step, i) => (
-            <li key={step.title} className="pilot-payouts-step">
-              <span className="pilot-payouts-step-num">{i + 1}</span>
-              <div>
-                <p className="pilot-payouts-step-title">{step.title}</p>
-                <p className="pilot-payouts-text">{step.body}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
+      {showEmbed && publishableKey && status !== "complete" ? (
+        <section
+          className="pilot-payouts-panel pilot-payouts-embed-panel"
+          aria-label="Stripe Connect setup"
+        >
+          <h2 className="pilot-payouts-panel-title">Stripe Connect</h2>
+          <p className="pilot-payouts-text">
+            Complete the steps below. Your bank details stay with Stripe — RAS never
+            stores them.
+          </p>
+          <StripeConnectOnboarding
+            key={embedKey}
+            publishableKey={publishableKey}
+            onExit={() => void handleExitEmbed()}
+          />
+        </section>
+      ) : null}
 
-      <section className="pilot-payouts-panel" aria-label="Tax and identity">
-        <h2 className="pilot-payouts-panel-title">Tax &amp; identity information</h2>
-        <p className="pilot-payouts-text">
-          Tax and identity details are collected securely by Stripe during payout
-          setup. They are not entered or stored on Remote Air Service.
-        </p>
-        <p className="pilot-payouts-hint">
-          Status: {status === "complete" ? "Collected via Stripe" : "Not yet collected"}
-        </p>
-      </section>
+      {status === "complete" ? (
+        <section className="pilot-payouts-panel" aria-label="Tax and identity">
+          <h2 className="pilot-payouts-panel-title">Tax &amp; identity</h2>
+          <p className="pilot-payouts-text">
+            Collected securely by Stripe during Connect setup. Not stored on Remote Air
+            Service.
+          </p>
+          <p className="pilot-payouts-hint">Collection: Completed via Stripe</p>
+        </section>
+      ) : null}
     </div>
   );
 }

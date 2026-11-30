@@ -1,6 +1,6 @@
 {
   "name": "drone-pilot-marketplace",
-  "version": "0.28.4",
+  "version": "0.28.6",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -29,6 +29,8 @@
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "^7.8.0",
     "@prisma/adapter-neon": "^7.8.0",
+    "@stripe/connect-js": "^3.5.1",
+    "@stripe/react-connect-js": "^3.5.2",
     "@stripe/stripe-js": "^10.4.0",
     "@vercel/blob": "^2.6.1",
     "bcryptjs": "^3.0.3",

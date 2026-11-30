@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { requirePilotSession } from "@/lib/auth/require-pilot";
 import { isStripeConfigured } from "@/lib/stripe/client";
 import {
-  createConnectOnboardingLink,
+  createConnectAccountSession,
+  getStripePublishableKey,
   refreshPilotConnectStatus,
 } from "@/lib/stripe/connect";
 
@@ -12,8 +13,13 @@ export async function GET() {
   if (!authResult.ok) {
     return NextResponse.json({ error: authResult.error }, { status: authResult.status });
   }
-  if (!isStripeConfigured()) {
-    return NextResponse.json({ configured: false, status: "not_started", accountId: null });
+  if (!isStripeConfigured() || !getStripePublishableKey()) {
+    return NextResponse.json({
+      configured: false,
+      status: "not_started",
+      accountId: null,
+      publishableKey: null,
+    });
   }
   const state = await refreshPilotConnectStatus(authResult.userId);
   if (!state) {
@@ -23,24 +29,35 @@ export async function GET() {
     configured: true,
     status: state.status,
     accountId: state.accountId,
+    publishableKey: getStripePublishableKey(),
   });
 }
 
-/** Create the Express account (if needed) and return a Stripe-hosted onboarding URL. */
-export async function POST(request: Request) {
+/**
+ * Create / reuse Connect account and return an Account Session client_secret
+ * for embedded in-app onboarding (no Stripe-hosted redirect).
+ */
+export async function POST() {
   const authResult = await requirePilotSession();
   if (!authResult.ok) {
     return NextResponse.json({ error: authResult.error }, { status: authResult.status });
   }
-  if (!isStripeConfigured()) {
-    return NextResponse.json({ error: "Stripe is not configured." }, { status: 503 });
+  if (!isStripeConfigured() || !getStripePublishableKey()) {
+    return NextResponse.json(
+      { error: "Stripe is not configured. Payouts require Stripe Connect." },
+      { status: 503 },
+    );
   }
   try {
-    const result = await createConnectOnboardingLink(authResult.userId, request);
+    const result = await createConnectAccountSession(authResult.userId);
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: result.status });
     }
-    return NextResponse.json({ url: result.url });
+    return NextResponse.json({
+      clientSecret: result.clientSecret,
+      accountId: result.accountId,
+      publishableKey: getStripePublishableKey(),
+    });
   } catch (err) {
     console.error("[pilot/payouts/connect]", err);
     return NextResponse.json(

@@ -84,68 +84,72 @@ export function PilotReviewsView() {
     <div className="pilot-reviews-page">
       <header className="pilot-reviews-header pilot-reviews-bracket-card">
         <p className="pilot-reviews-eyebrow">PILOT / REVIEWS</p>
-        <h1 className="pilot-reviews-title-main">Reviews</h1>
+        <h1 className="pilot-reviews-title-main">Client reviews</h1>
+        <p className="pilot-reviews-lead">
+          Ratings from completed bookings. Request reconsideration on scores
+          below 5 stars, or a one-time reset for non-5★ reviews.
+        </p>
       </header>
 
-      <section className="pilot-reviews-panel" aria-label="Reviews">
-        <h2 className="pilot-reviews-panel-title">Reviews</h2>
+      {error ? (
+        <div className="pilot-reviews-banner pilot-reviews-banner--error" role="alert">
+          <p>{error}</p>
+          <button type="button" className="pilot-reviews-btn-outline" onClick={loadReviews}>
+            Retry
+          </button>
+        </div>
+      ) : null}
 
-        {error ? (
-          <div className="pilot-reviews-banner pilot-reviews-banner--error" role="alert">
-            <p>{error}</p>
-            <button type="button" className="pilot-reviews-btn-outline" onClick={loadReviews}>
-              Retry
-            </button>
+      <section className="pilot-reviews-summary-card" aria-label="Average rating">
+        <div>
+          <p className="pilot-reviews-rating-value">
+            {summary.averageRating.toFixed(1)}
+            <span className="pilot-reviews-rating-of">/5</span>
+          </p>
+          <PilotReviewsStars value={Math.round(summary.averageRating)} />
+          <p className="pilot-reviews-rating-meta">
+            Based on {summary.count} review{summary.count === 1 ? "" : "s"}
+          </p>
+        </div>
+        <div className="pilot-reviews-rating-bar" aria-hidden>
+          <div
+            className="pilot-reviews-rating-bar-fill"
+            style={{ width: `${summary.fillPct}%` }}
+          />
+        </div>
+      </section>
+
+      <section className="pilot-reviews-panel" aria-label="Reviews">
+        <div className="pilot-reviews-panel-head">
+          <h2 className="pilot-reviews-panel-title">Published reviews</h2>
+          <div className="pilot-reviews-actions">
+            <Link href="/dashboard/pilot/contracts" className="pilot-reviews-btn-gold">
+              Active contracts
+            </Link>
+            <ReviewResetButton />
           </div>
-        ) : null}
+        </div>
 
         {loading ? (
           <p className="pilot-reviews-loading">Loading reviews…</p>
+        ) : rows.length === 0 ? (
+          <p className="pilot-reviews-empty">
+            No published reviews yet. Complete bookings and client ratings will
+            appear here.
+          </p>
         ) : (
-          <>
-            <div className="pilot-reviews-summary">
-              <p className="pilot-reviews-rating-value">
-                {summary.averageRating}/5
-              </p>
-              <PilotReviewsStars value={Math.round(summary.averageRating)} />
-              <div className="pilot-reviews-rating-bar" aria-hidden>
-                <div
-                  className="pilot-reviews-rating-bar-fill"
-                  style={{ width: `${summary.fillPct}%` }}
-                />
-              </div>
-              <p className="pilot-reviews-rating-meta">
-                BASED ON {summary.count} REVIEWS
-              </p>
-            </div>
-
-            {rows.length === 0 ? (
-              <p className="pilot-reviews-empty">
-                No published reviews yet. Complete bookings and client ratings will appear
-                here.
-              </p>
-            ) : (
-              <div className="pilot-reviews-list">
-                {rows.map((row) => (
-                  <PilotReviewRowCard
-                    key={row.id}
-                    row={row}
-                    status={reconsiderations[row.id] ?? null}
-                    onRequested={loadReconsiderations}
-                  />
-                ))}
-              </div>
-            )}
-          </>
+          <div className="pilot-reviews-list">
+            {rows.map((row) => (
+              <PilotReviewRowCard
+                key={row.id}
+                row={row}
+                status={reconsiderations[row.id] ?? null}
+                onRequested={loadReconsiderations}
+              />
+            ))}
+          </div>
         )}
       </section>
-
-      <div className="pilot-reviews-actions">
-        <Link href="/dashboard/pilot/contracts" className="pilot-reviews-btn-gold">
-          Active Contracts
-        </Link>
-        <ReviewResetButton />
-      </div>
     </div>
   );
 }
@@ -280,24 +284,28 @@ function PilotReviewRowCard({
   return (
     <article className="pilot-reviews-row">
       <div className="pilot-reviews-row-top">
-        <h3 className="pilot-reviews-row-title">{row.title}</h3>
-        <span className="pilot-reviews-row-date">{row.date}</span>
+        <div className="pilot-reviews-row-heading">
+          <h3 className="pilot-reviews-row-title">{row.title}</h3>
+          <span className="pilot-reviews-row-date">{row.date}</span>
+        </div>
         <PilotReviewsStars value={row.rating} className="pilot-reviews-row-stars" />
       </div>
       <p className="pilot-reviews-row-text">{row.text}</p>
-      {status ? (
-        <p className="pilot-reviews-reset-msg">{RECONSIDERATION_LABELS[status]}</p>
-      ) : null}
-      {canRequest ? (
-        <button
-          type="button"
-          className="pilot-reviews-btn-outline"
-          disabled={busy}
-          onClick={() => void requestReconsideration()}
-        >
-          Ask client to reconsider
-        </button>
-      ) : null}
+      <div className="pilot-reviews-row-footer">
+        {status ? (
+          <p className="pilot-reviews-status-chip">{RECONSIDERATION_LABELS[status]}</p>
+        ) : null}
+        {canRequest ? (
+          <button
+            type="button"
+            className="pilot-reviews-btn-outline"
+            disabled={busy}
+            onClick={() => void requestReconsideration()}
+          >
+            Ask client to reconsider
+          </button>
+        ) : null}
+      </div>
       {message ? <p className="pilot-reviews-reset-msg">{message}</p> : null}
     </article>
   );

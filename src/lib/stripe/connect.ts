@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import { prisma } from "@/lib/db";
-import { getAppBaseUrl, getStripe } from "@/lib/stripe/client";
+import { ensurePilotDraftProfile } from "@/lib/pilot/profile";
+import { getStripe } from "@/lib/stripe/client";
 import { resolveConnectStatus } from "@/lib/stripe/money";
 import type { StripeConnectStatus } from "@/lib/stripe/config";
 import { sendNotification } from "@/lib/notifications/notify";
@@ -22,14 +23,17 @@ export async function getPilotConnectState(userId: string) {
   };
 }
 
-/** Create (if needed) an Express account and return a fresh onboarding Account Link. */
-export async function createConnectOnboardingLink(
+/**
+ * Ensure a connected account exists for embedded onboarding (no Stripe-hosted redirect).
+ * Uses controller-based accounts so Account Session + Connect embedded components work in-app.
+ */
+export async function ensurePilotConnectAccount(
   userId: string,
-  request?: Request,
 ): Promise<
-  | { ok: true; url: string; accountId: string }
+  | { ok: true; accountId: string; status: StripeConnectStatus }
   | { ok: false; error: string; status: 404 | 500 }
 > {
+  await ensurePilotDraftProfile(userId);
   const profile = await prisma.pilotProfile.findUnique({
     where: { userId },
     include: { user: { select: { email: true } } },
@@ -42,35 +46,130 @@ export async function createConnectOnboardingLink(
   let accountId = profile.stripeConnectAccountId;
 
   if (!accountId) {
-    const account = await stripe.accounts.create({
-      type: "express",
-      email: profile.user.email,
-      capabilities: {
-        card_payments: { requested: true },
-        transfers: { requested: true },
-      },
-      business_type: "individual",
-      metadata: { userId, pilotProfileId: profile.id },
-    });
-    accountId = account.id;
-    await prisma.pilotProfile.update({
-      where: { id: profile.id },
-      data: {
-        stripeConnectAccountId: accountId,
-        stripeConnectStatus: "pending",
-      },
-    });
+    try {
+      const account = await stripe.accounts.create({
+        country: "US",
+        email: profile.user.email,
+        business_type: "individual",
+        controller: {
+          losses: { payments: "application" },
+          fees: { payer: "application" },
+          stripe_dashboard: { type: "none" },
+          requirement_collection: "application",
+        },
+        capabilities: {
+          card_payments: { requested: true },
+          transfers: { requested: true },
+        },
+        metadata: { userId, pilotProfileId: profile.id },
+      });
+      accountId = account.id;
+      await prisma.pilotProfile.update({
+        where: { id: profile.id },
+        data: {
+          stripeConnectAccountId: accountId,
+          stripeConnectStatus: "pending",
+        },
+      });
+    } catch (err) {
+      console.error("[stripe/connect] account create failed", err);
+      return {
+        ok: false,
+        error: "Could not create payout account. Try again shortly.",
+        status: 500,
+      };
+    }
   }
 
-  const base = getAppBaseUrl(request);
-  const link = await stripe.accountLinks.create({
-    account: accountId,
-    type: "account_onboarding",
-    refresh_url: `${base}/dashboard/pilot/payouts?stripe=refresh`,
-    return_url: `${base}/dashboard/pilot/payouts?stripe=return`,
-  });
+  return {
+    ok: true,
+    accountId,
+    status: (profile.stripeConnectStatus || "pending") as StripeConnectStatus,
+  };
+}
 
-  return { ok: true, url: link.url, accountId };
+/** Create an Account Session client_secret for embedded Connect onboarding. */
+export async function createConnectAccountSession(
+  userId: string,
+): Promise<
+  | { ok: true; clientSecret: string; accountId: string }
+  | { ok: false; error: string; status: 404 | 500 }
+> {
+  const ensured = await ensurePilotConnectAccount(userId);
+  if (!ensured.ok) return ensured;
+
+  const stripe = getStripe();
+  try {
+    const session = await stripe.accountSessions.create({
+      account: ensured.accountId,
+      components: {
+        account_onboarding: { enabled: true },
+      },
+    });
+    return {
+      ok: true,
+      clientSecret: session.client_secret,
+      accountId: ensured.accountId,
+    };
+  } catch (err) {
+    console.error("[stripe/connect] account session failed", err);
+    // Legacy Express accounts can't use embedded Account Sessions — recreate as controller account.
+    try {
+      const existing = await stripe.accounts.retrieve(ensured.accountId);
+      if (existing.type === "express") {
+        const profile = await prisma.pilotProfile.findFirst({
+          where: { stripeConnectAccountId: ensured.accountId },
+          include: { user: { select: { email: true, id: true } } },
+        });
+        if (profile) {
+          await prisma.pilotProfile.update({
+            where: { id: profile.id },
+            data: {
+              stripeConnectAccountId: null,
+              stripeConnectStatus: "not_started",
+            },
+          });
+          const recreated = await ensurePilotConnectAccount(profile.userId);
+          if (recreated.ok) {
+            const session = await stripe.accountSessions.create({
+              account: recreated.accountId,
+              components: { account_onboarding: { enabled: true } },
+            });
+            return {
+              ok: true,
+              clientSecret: session.client_secret,
+              accountId: recreated.accountId,
+            };
+          }
+        }
+      }
+    } catch (migrateErr) {
+      console.error("[stripe/connect] express→embedded migrate failed", migrateErr);
+    }
+    return {
+      ok: false,
+      error:
+        "Could not start in-app Stripe setup. Try again or contact support.",
+      status: 500,
+    };
+  }
+}
+
+/** @deprecated Prefer createConnectAccountSession for embedded onboarding. */
+export async function createConnectOnboardingLink(
+  userId: string,
+  _request?: Request,
+): Promise<
+  | { ok: true; url: string; accountId: string }
+  | { ok: false; error: string; status: 404 | 500 }
+> {
+  const session = await createConnectAccountSession(userId);
+  if (!session.ok) return session;
+  return {
+    ok: false,
+    error: "Redirect onboarding is disabled. Use in-app Stripe Connect setup.",
+    status: 500,
+  };
 }
 
 /** Pull latest account state from Stripe and persist it. */
@@ -108,10 +207,14 @@ export async function syncConnectAccount(
   return status;
 }
 
-/** Refresh status for a pilot (used when they return from Stripe or open the Payouts page). */
+/** Refresh status for a pilot (used after embedded onboarding exit or page load). */
 export async function refreshPilotConnectStatus(userId: string) {
   const state = await getPilotConnectState(userId);
   if (!state?.accountId) return state;
   await syncConnectAccount(state.accountId);
   return getPilotConnectState(userId);
+}
+
+export function getStripePublishableKey(): string | null {
+  return process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() || null;
 }

@@ -1,18 +1,14 @@
 import { NextResponse } from "next/server";
 import { purgeExpiredDeactivatedAccounts } from "@/lib/account/deactivation";
+import { requireCronAuth } from "@/lib/security/cron-auth";
 
 /**
  * Permanently delete users whose 30-day reactivation window has ended.
- * Protect with CRON_SECRET (Authorization: Bearer <secret>) when set.
+ * Protect with CRON_SECRET (Authorization: Bearer <secret>).
  */
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (secret) {
-    const header = request.headers.get("authorization") ?? "";
-    if (header !== `Bearer ${secret}`) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-  }
+  const auth = requireCronAuth(request);
+  if (!auth.ok) return auth.response;
 
   try {
     const result = await purgeExpiredDeactivatedAccounts();

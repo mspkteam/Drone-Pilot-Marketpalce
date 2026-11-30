@@ -148,8 +148,8 @@ export async function createInstructorCheckout(input: {
     userId: input.userId,
     lineItems: [line("Instructor add-on (annual)", STRIPE_PRICES_CENTS.instructorAddon)],
     metadata: { kind: "instructor", pilotProfileId: input.pilotProfileId },
-    successPath: "/dashboard/pilot/subscription?checkout=success",
-    cancelPath: "/dashboard/pilot/subscription?checkout=cancelled",
+    successPath: "/dashboard/pilot/instructor?checkout=success",
+    cancelPath: "/dashboard/pilot/instructor?checkout=cancelled",
     request: input.request,
   });
 }

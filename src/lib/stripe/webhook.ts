@@ -9,6 +9,8 @@ import { syncConnectAccount } from "@/lib/stripe/connect";
 import {
   handleChangeOrderCheckoutCompleted,
   handleEscrowCheckoutCompleted,
+  handleStripeChargeDisputeClosed,
+  handleStripeChargeDisputeOpened,
 } from "@/lib/stripe/escrow";
 
 async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
@@ -52,6 +54,16 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       const result = await setPilotInstructorAddon(meta.pilotProfileId, true);
       if (!result.ok && result.status !== 409) {
         throw new Error(`Instructor fulfillment failed: ${result.error}`);
+      }
+      if (userId && result.ok) {
+        await sendNotification({
+          userId,
+          type: "welcome",
+          title: "Instructor add-on active",
+          body: result.profile.instructorDiscountCode
+            ? `Your instructor membership is active. Share code ${result.profile.instructorDiscountCode} with students for 20% off basic membership.`
+            : "Your instructor membership is active. Open Students in the sidebar to manage your roster.",
+        });
       }
       return;
     }
@@ -101,6 +113,12 @@ export async function processStripeEvent(event: Stripe.Event): Promise<{ duplica
       break;
     case "account.updated":
       await syncConnectAccount(event.data.object as Stripe.Account);
+      break;
+    case "charge.dispute.created":
+      await handleStripeChargeDisputeOpened(event.data.object as Stripe.Dispute);
+      break;
+    case "charge.dispute.closed":
+      await handleStripeChargeDisputeClosed(event.data.object as Stripe.Dispute);
       break;
     default:
       break;

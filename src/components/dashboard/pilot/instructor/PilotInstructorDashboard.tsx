@@ -53,14 +53,58 @@ export function PilotInstructorDashboard() {
       throw new Error(json.error ?? "Failed to load instructor dashboard.");
     }
     setData(json as InstructorDashboardDto);
+    return json as InstructorDashboardDto;
   }, []);
 
   useEffect(() => {
-    load()
-      .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "Failed to load.");
-      })
-      .finally(() => setLoading(false));
+    let cancelled = false;
+    const params = new URLSearchParams(window.location.search);
+    const checkout = params.get("checkout");
+
+    async function boot() {
+      try {
+        const dashboard = await load();
+        if (cancelled) return;
+
+        if (checkout === "cancelled") {
+          setError("Checkout was cancelled. No charge was made.");
+          return;
+        }
+
+        if (checkout === "success") {
+          setSuccess(
+            "Payment received. Confirming instructor activation with Stripe…",
+          );
+          if (dashboard.status === "active") {
+            window.location.assign("/dashboard/pilot/students");
+            return;
+          }
+          for (let i = 0; i < 6; i += 1) {
+            await new Promise((r) => setTimeout(r, 2000));
+            if (cancelled) return;
+            const again = await load();
+            if (again.status === "active") {
+              window.location.assign("/dashboard/pilot/students");
+              return;
+            }
+          }
+          setSuccess(
+            "Payment received. If Instructor is not active yet, refresh in a few seconds after the webhook lands.",
+          );
+        }
+      } catch (err: unknown) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Failed to load.");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    void boot();
+    return () => {
+      cancelled = true;
+    };
   }, [load]);
 
   async function handleActivate(active: boolean) {
@@ -78,14 +122,19 @@ export function PilotInstructorDashboard() {
         setError(json.error ?? "Failed to update instructor add-on.");
         return;
       }
+      // Stripe Checkout — must leave before any local "activated" UI.
+      if (typeof json.checkoutUrl === "string" && json.checkoutUrl) {
+        window.location.href = json.checkoutUrl;
+        return;
+      }
       await load();
       setSuccess(
         active
-          ? "Instructor add-on activated. Open Students in the sidebar to manage your roster."
+          ? "Instructor add-on activated. Opening Students…"
           : "Instructor add-on cancelled. Listing and student awards are paused.",
       );
       if (active) {
-        // Refresh shell nav so Students appears in the sidebar.
+        // Full navigation refreshes shell nav so Students appears.
         window.location.assign("/dashboard/pilot/students");
       }
     } catch {

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireCronAuth } from "@/lib/security/cron-auth";
 import {
   processDueEscrowReleases,
   processEscrowApprovalReminders,
@@ -6,16 +7,12 @@ import {
 
 /**
  * Day-7/12 client approval reminders, then 14-day auto-release of held escrow.
- * Protect with CRON_SECRET (Authorization: Bearer <secret>) when set.
+ * Protect with CRON_SECRET (Authorization: Bearer <secret>).
  */
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (secret) {
-    const header = request.headers.get("authorization") ?? "";
-    if (header !== `Bearer ${secret}`) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-  }
+  const auth = requireCronAuth(request);
+  if (!auth.ok) return auth.response;
+
   try {
     const reminders = await processEscrowApprovalReminders();
     const result = await processDueEscrowReleases();

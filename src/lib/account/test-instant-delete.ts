@@ -20,10 +20,18 @@ function envFlagEnabled(value: string | undefined): boolean {
   );
 }
 
+/** Never allow account wipe on Vercel Production, even if flags were set by mistake. */
+export function isProductionHardenedEnvironment(): boolean {
+  return process.env.VERCEL_ENV === "production";
+}
+
 export function isTestInstantDeleteEnabled(): boolean {
+  // Hard stop on live production — mis-set env must not enable wipe.
+  if (isProductionHardenedEnvironment()) return false;
+
   if (envFlagEnabled(process.env.ALLOW_TEST_INSTANT_DELETE)) return true;
   if (process.env.TEST_INSTANT_DELETE_TOKEN?.trim()) return true;
-  // Local QA convenience — Production/Preview still require an explicit flag/token.
+  // Local QA convenience — Preview still requires an explicit flag/token.
   if (process.env.NODE_ENV === "development") return true;
   return false;
 }
@@ -32,6 +40,7 @@ export function isValidTestInstantDeleteParam(
   value: string | null | undefined,
 ): boolean {
   if (!value) return false;
+  if (!isTestInstantDeleteEnabled()) return false;
   const token = process.env.TEST_INSTANT_DELETE_TOKEN?.trim();
   if (token && value === token) return true;
   if (

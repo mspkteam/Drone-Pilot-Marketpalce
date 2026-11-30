@@ -301,10 +301,16 @@ export function PilotSubscriptionView() {
       }
       setSuccess(
         active
-          ? `Instructor add-on activated (demo). Annual fee ${formatMembershipUsd(PILOT_INSTRUCTOR_ADDON_FEE_USD)}.`
+          ? `Instructor add-on activated. Opening Students…`
           : "Instructor add-on cancelled.",
       );
+      if (active) {
+        // Full reload so sidebar shows Students.
+        window.location.assign("/dashboard/pilot/students");
+        return;
+      }
       router.refresh();
+      await load();
     } catch {
       setError("Failed to update instructor add-on.");
     } finally {

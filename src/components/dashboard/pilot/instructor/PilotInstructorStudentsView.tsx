@@ -190,8 +190,10 @@ export function PilotInstructorStudentsView() {
 
           {students.length === 0 ? (
             <p className="pilot-instructor-empty">
-              No students yet. Share your discount code on Instructor, or invite a
-              member above.
+              No students yet.{" "}
+              <Link href="/dashboard/pilot/instructor">Copy your instructor code</Link>{" "}
+              and share it, or invite a member above. Students who apply the code
+              appear here automatically.
             </p>
           ) : (
             <div className="pilot-instructor-table-wrap">

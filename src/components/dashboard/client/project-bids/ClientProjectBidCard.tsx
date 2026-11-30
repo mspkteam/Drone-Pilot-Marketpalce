@@ -139,14 +139,6 @@ export function ClientProjectBidCard({
             <MessageIcon />
             Message
           </Link>
-          {canManage ? (
-            <Link
-              href={`${CLIENT_PROJECT_BIDS_ROUTES.messages}?pilot=${bid.pilotProfileId}&counter=${encodeURIComponent(bid.bidAmount)}`}
-              className="client-project-bids-btn-outline"
-            >
-              Counter bid
-            </Link>
-          ) : null}
           {showProfileLink ? (
             <Link
               href={CLIENT_PROJECT_BIDS_ROUTES.pilotProfile(bid.pilotProfileId)}

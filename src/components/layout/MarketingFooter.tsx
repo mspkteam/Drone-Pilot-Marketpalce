@@ -82,7 +82,7 @@ export function MarketingFooter() {
 
         <div className="mt-12 border-t border-ras-border-muted pt-8">
           <p className="text-xs font-bold uppercase tracking-[0.1em] text-ras-warm">
-            © 2024 Remote Air Service. Drone Pilot Platform.
+            © {new Date().getFullYear()} Remote Air Service. Drone Pilot Platform.
           </p>
         </div>
       </div>

@@ -8,7 +8,6 @@ import {
 } from "@/lib/deliveries/storage";
 import { DELIVERY_MAX_ITEMS } from "@/lib/deliveries/constants";
 import { prisma } from "@/lib/db";
-import { triggerBookingStatus } from "@/lib/notifications/triggers";
 import type {
   BookingDeliveryDto,
   DeliveryItem,
@@ -346,12 +345,15 @@ export async function submitDeliveryForReview(
     select: { userId: true },
   });
   if (client) {
-    triggerBookingStatus(
-      client.userId,
-      "Deliverables submitted",
-      "Your pilot submitted deliverables for client review.",
-      bookingId,
-    );
+    const { sendNotification } = await import("@/lib/notifications/notify");
+    await sendNotification({
+      userId: client.userId,
+      type: "booking_status",
+      title: "Deliverables submitted",
+      body: "Your pilot submitted deliverables for client review.",
+      payload: { bookingId },
+      forceEmail: true,
+    });
   }
 
   return { ok: true, delivery: toDeliveryDto(updated) };
@@ -415,12 +417,15 @@ export async function reviewDelivery(
       select: { userId: true },
     });
     if (pilot) {
-      triggerBookingStatus(
-        pilot.userId,
-        "Revisions requested",
-        `The client requested revisions on "${booking.job.title}".`,
-        bookingId,
-      );
+      const { sendNotification } = await import("@/lib/notifications/notify");
+      await sendNotification({
+        userId: pilot.userId,
+        type: "booking_status",
+        title: "Revisions requested",
+        body: `The client requested revisions on "${booking.job.title}".`,
+        payload: { bookingId },
+        forceEmail: true,
+      });
     }
 
     return { ok: true, delivery: toDeliveryDto(updated) };

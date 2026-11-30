@@ -3,6 +3,7 @@ import { requirePilotSession } from "@/lib/auth/require-pilot";
 import { isStripeConfigured } from "@/lib/stripe/client";
 import {
   createConnectAccountSession,
+  disconnectPilotConnectAccount,
   getStripePublishableKey,
   refreshPilotConnectStatus,
 } from "@/lib/stripe/connect";
@@ -65,4 +66,23 @@ export async function POST() {
       { status: 502 },
     );
   }
+}
+
+/** Disconnect Stripe Connect from this pilot (local unlink). */
+export async function DELETE() {
+  const authResult = await requirePilotSession();
+  if (!authResult.ok) {
+    return NextResponse.json({ error: authResult.error }, { status: authResult.status });
+  }
+  const result = await disconnectPilotConnectAccount(authResult.userId);
+  if (!result.ok) {
+    return NextResponse.json({ error: result.error }, { status: result.status });
+  }
+  return NextResponse.json({
+    ok: true,
+    status: result.status,
+    accountId: null,
+    configured: isStripeConfigured() && Boolean(getStripePublishableKey()),
+    publishableKey: getStripePublishableKey(),
+  });
 }

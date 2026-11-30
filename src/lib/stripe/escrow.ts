@@ -4,7 +4,10 @@ import { calculateCommission } from "@/lib/commission/constants";
 import { prisma } from "@/lib/db";
 import { sendNotification } from "@/lib/notifications/notify";
 import { getAppBaseUrl, getStripe, isStripeConfigured } from "@/lib/stripe/client";
-import { embeddedCheckoutBaseParams } from "@/lib/stripe/checkout-branding";
+import {
+  embeddedCheckoutBaseParams,
+  stripeCheckoutCreateError,
+} from "@/lib/stripe/checkout-branding";
 import { getStripePublishableKey } from "@/lib/stripe/connect";
 import { AUTO_RELEASE_DAYS, STRIPE_CURRENCY } from "@/lib/stripe/config";
 import { getOrCreateStripeCustomer } from "@/lib/stripe/customer";
@@ -119,37 +122,42 @@ export async function createEscrowCheckout(
     userId: clientUserId,
   };
 
-  const session = await stripe.checkout.sessions.create({
-    ...embeddedCheckoutBaseParams(
-      `${base}/dashboard/client/bookings/${bookingId}?payment=success&session_id={CHECKOUT_SESSION_ID}`,
-      { mode: "payment", appOrigin: base },
-    ),
-    mode: "payment",
-    customer,
-    line_items: [
-      {
-        quantity: 1,
-        price_data: {
-          currency: STRIPE_CURRENCY,
-          unit_amount: jobCents,
-          product_data: { name: `Job: ${booking.job.title}` },
+  let session;
+  try {
+    session = await stripe.checkout.sessions.create({
+      ...embeddedCheckoutBaseParams(
+        `${base}/dashboard/client/bookings/${bookingId}?payment=success&session_id={CHECKOUT_SESSION_ID}`,
+        { mode: "payment" },
+      ),
+      mode: "payment",
+      customer,
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: STRIPE_CURRENCY,
+            unit_amount: jobCents,
+            product_data: { name: `Job: ${booking.job.title}` },
+          },
         },
-      },
-      {
-        quantity: 1,
-        price_data: {
-          currency: STRIPE_CURRENCY,
-          unit_amount: feeCents,
-          product_data: { name: "Service fee (6%)" },
+        {
+          quantity: 1,
+          price_data: {
+            currency: STRIPE_CURRENCY,
+            unit_amount: feeCents,
+            product_data: { name: "Service fee (6%)" },
+          },
         },
+      ],
+      payment_intent_data: {
+        transfer_group: `booking_${bookingId}`,
+        metadata,
       },
-    ],
-    payment_intent_data: {
-      transfer_group: `booking_${bookingId}`,
       metadata,
-    },
-    metadata,
-  });
+    });
+  } catch (err) {
+    return stripeCheckoutCreateError(err);
+  }
 
   await prisma.payment.update({
     where: { id: payment.id },
@@ -476,39 +484,44 @@ export async function createChangeOrderCheckout(
     userId: clientUserId,
   };
 
-  const session = await stripe.checkout.sessions.create({
-    ...embeddedCheckoutBaseParams(
-      `${base}/dashboard/client/bookings/${order.bookingId}?change_order=success&session_id={CHECKOUT_SESSION_ID}`,
-      { mode: "payment", appOrigin: base },
-    ),
-    mode: "payment",
-    customer,
-    line_items: [
-      {
-        quantity: 1,
-        price_data: {
-          currency: STRIPE_CURRENCY,
-          unit_amount: deltaCents,
-          product_data: {
-            name: `Change order: ${order.booking.job.title}`,
+  let session;
+  try {
+    session = await stripe.checkout.sessions.create({
+      ...embeddedCheckoutBaseParams(
+        `${base}/dashboard/client/bookings/${order.bookingId}?change_order=success&session_id={CHECKOUT_SESSION_ID}`,
+        { mode: "payment" },
+      ),
+      mode: "payment",
+      customer,
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: STRIPE_CURRENCY,
+            unit_amount: deltaCents,
+            product_data: {
+              name: `Change order: ${order.booking.job.title}`,
+            },
           },
         },
-      },
-      {
-        quantity: 1,
-        price_data: {
-          currency: STRIPE_CURRENCY,
-          unit_amount: feeCents,
-          product_data: { name: "Service fee (6%) on increase" },
+        {
+          quantity: 1,
+          price_data: {
+            currency: STRIPE_CURRENCY,
+            unit_amount: feeCents,
+            product_data: { name: "Service fee (6%) on increase" },
+          },
         },
+      ],
+      payment_intent_data: {
+        transfer_group: `booking_${order.bookingId}`,
+        metadata,
       },
-    ],
-    payment_intent_data: {
-      transfer_group: `booking_${order.bookingId}`,
       metadata,
-    },
-    metadata,
-  });
+    });
+  } catch (err) {
+    return stripeCheckoutCreateError(err);
+  }
 
   await prisma.bookingChangeOrder.update({
     where: { id: order.id },

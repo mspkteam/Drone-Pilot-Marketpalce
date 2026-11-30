@@ -1,6 +1,9 @@
 import type Stripe from "stripe";
 
-/** Shared Embedded Checkout branding aligned with RAS dark aviation UI. */
+/**
+ * Embedded Checkout branding (colors / name / shape only).
+ * Stripe rejects `logo` and `icon` when `ui_mode` is `embedded_page`.
+ */
 export const RAS_CHECKOUT_BRANDING: Stripe.Checkout.SessionCreateParams.BrandingSettings =
   {
     background_color: "#12110f",
@@ -13,8 +16,6 @@ export const RAS_CHECKOUT_BRANDING: Stripe.Checkout.SessionCreateParams.Branding
 type EmbeddedBaseOptions = {
   /** Checkout mode — `submit_type` is omitted for setup. */
   mode?: "payment" | "setup" | "subscription";
-  /** Absolute app origin for branding logo/icon URLs. */
-  appOrigin?: string;
 };
 
 /**
@@ -33,29 +34,33 @@ export function embeddedCheckoutBaseParams(
   | "redirect_on_completion"
   | "submit_type"
 > {
-  const branding: Stripe.Checkout.SessionCreateParams.BrandingSettings = {
-    ...RAS_CHECKOUT_BRANDING,
-  };
-
-  const origin = options?.appOrigin?.replace(/\/$/, "");
-  if (origin) {
-    branding.logo = {
-      type: "url",
-      url: `${origin}/marketing/logo.png`,
-    };
-    branding.icon = {
-      type: "url",
-      url: `${origin}/marketing/logo.png`,
-    };
-  }
-
   return {
     ui_mode: "embedded_page",
     return_url: returnUrl,
-    branding_settings: branding,
+    branding_settings: { ...RAS_CHECKOUT_BRANDING },
     billing_address_collection: "auto",
     // Keep payer on-page when no bank redirect is required so onComplete fires.
     redirect_on_completion: "if_required",
     ...(options?.mode !== "setup" ? { submit_type: "pay" as const } : {}),
+  };
+}
+
+/** Map Stripe / unexpected errors into a safe API result. */
+export function stripeCheckoutCreateError(err: unknown): {
+  ok: false;
+  error: string;
+  status: 400 | 503;
+} {
+  const message =
+    err && typeof err === "object" && "message" in err
+      ? String((err as { message: unknown }).message)
+      : "Could not start Stripe Checkout.";
+  console.error("[stripe/checkout]", message);
+  return {
+    ok: false,
+    error: message.includes("logo") || message.includes("icon")
+      ? "Checkout branding is misconfigured. Please try again shortly."
+      : "Could not start payment. Please try again.",
+    status: 400,
   };
 }

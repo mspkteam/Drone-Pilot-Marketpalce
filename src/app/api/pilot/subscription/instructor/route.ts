@@ -127,6 +127,7 @@ export async function POST(request: Request) {
       return NextResponse.json({
         clientSecret: checkout.clientSecret,
         publishableKey: checkout.publishableKey,
+        sessionId: checkout.sessionId,
       });
     }
     const result = await setPilotInstructorAddon(profile.id, active);

@@ -28,6 +28,7 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({
       clientSecret: checkout.clientSecret,
       publishableKey: checkout.publishableKey,
+      sessionId: checkout.sessionId,
     });
   }
 

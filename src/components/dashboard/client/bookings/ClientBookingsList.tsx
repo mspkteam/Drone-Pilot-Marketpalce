@@ -147,7 +147,8 @@ export function ClientBookingsList() {
                   <BookingStatusBadge status={booking.status as BookingStatus} />
                 </div>
                 <p className="client-bookings-card-pilot">
-                  Pilot: {booking.pilot.displayName}
+                  Pilot:{" "}
+                  {booking.pilot.displayName?.trim() || "Assigned pilot"}
                 </p>
                 <p className="client-bookings-card-meta">
                   {booking.job.locationLabel} ·{" "}

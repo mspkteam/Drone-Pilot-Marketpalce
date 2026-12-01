@@ -4,6 +4,14 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.23] — 2026-12-01
+
+### Changed (client bookings UI)
+
+- Rebuilt `/dashboard/client/bookings` to match modern client dashboard pattern (header, status filter tabs, card list) instead of legacy PageHeader + list-panel.
+
+---
+
 ## [0.28.22] — 2026-12-01
 
 ### Fixed (dashboard filter alignment)

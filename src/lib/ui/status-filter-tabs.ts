@@ -46,3 +46,24 @@ export function disputeStatusFilterTabs(): StatusFilterTab<
     { value: "resolved", label: "Resolved" },
   ];
 }
+
+/** Client bookings: All → Pending → Confirmed → In progress → Completed → Cancelled → Disputed */
+export function bookingStatusFilterTabs(): StatusFilterTab<
+  | "all"
+  | "pending"
+  | "confirmed"
+  | "in_progress"
+  | "completed"
+  | "cancelled"
+  | "disputed"
+>[] {
+  return [
+    { value: "all", label: "All" },
+    { value: "pending", label: "Pending" },
+    { value: "confirmed", label: "Confirmed" },
+    { value: "in_progress", label: "In progress" },
+    { value: "completed", label: "Completed" },
+    { value: "cancelled", label: "Cancelled" },
+    { value: "disputed", label: "Disputed" },
+  ];
+}

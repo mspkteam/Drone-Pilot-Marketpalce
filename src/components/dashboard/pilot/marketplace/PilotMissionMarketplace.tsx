@@ -172,86 +172,94 @@ export function PilotMissionMarketplace() {
             </button>
           ))}
         </div>
+
+        {activeFilter === "LOCATION" ||
+        activeFilter === "SERVICE" ||
+        activeFilter === "BUDGET" ||
+        activeFilter === "DEADLINE" ||
+        activeFilter === "GRADE" ? (
+          <div className="pilot-marketplace-advanced-filters">
+            {activeFilter === "LOCATION" ? (
+              <label className="pilot-marketplace-filter-field">
+                <span>Location</span>
+                <input
+                  type="search"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  placeholder="City, region, or site…"
+                  className="pilot-marketplace-filter-input"
+                />
+              </label>
+            ) : null}
+
+            {activeFilter === "SERVICE" ? (
+              <label className="pilot-marketplace-filter-field">
+                <span>Service category</span>
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="pilot-marketplace-filter-select"
+                >
+                  <option value="">All categories</option>
+                  {JOB_CATEGORIES.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+
+            {activeFilter === "BUDGET" ? (
+              <div className="pilot-marketplace-filter-row">
+                <label className="pilot-marketplace-filter-field">
+                  <span>Min budget</span>
+                  <input
+                    type="number"
+                    min={0}
+                    value={budgetMin}
+                    onChange={(e) => setBudgetMin(e.target.value)}
+                    className="pilot-marketplace-filter-input"
+                  />
+                </label>
+                <label className="pilot-marketplace-filter-field">
+                  <span>Max budget</span>
+                  <input
+                    type="number"
+                    min={0}
+                    value={budgetMax}
+                    onChange={(e) => setBudgetMax(e.target.value)}
+                    className="pilot-marketplace-filter-input"
+                  />
+                </label>
+              </div>
+            ) : null}
+
+            {activeFilter === "DEADLINE" ? (
+              <label className="pilot-marketplace-filter-field">
+                <span>Deadline</span>
+                <select
+                  value={deadlineMode}
+                  onChange={(e) => setDeadlineMode(e.target.value as DeadlineMode)}
+                  className="pilot-marketplace-filter-select"
+                >
+                  <option value="all">All missions</option>
+                  <option value="soonest">Soonest first</option>
+                  <option value="dated">Has scheduled date</option>
+                  <option value="flexible">Flexible / TBD</option>
+                </select>
+              </label>
+            ) : null}
+
+            {activeFilter === "GRADE" ? (
+              <p className="pilot-marketplace-filter-note" role="status">
+                Grade controls when approved jobs unlock for your membership.{" "}
+                <Link href="/dashboard/pilot/subscription">View membership →</Link>
+              </p>
+            ) : null}
+          </div>
+        ) : null}
       </div>
-
-      {activeFilter === "LOCATION" ? (
-        <label className="pilot-marketplace-filter-field">
-          <span>Location</span>
-          <input
-            type="search"
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            placeholder="City, region, or site…"
-            className="pilot-marketplace-filter-input"
-          />
-        </label>
-      ) : null}
-
-      {activeFilter === "SERVICE" ? (
-        <label className="pilot-marketplace-filter-field">
-          <span>Service category</span>
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="pilot-marketplace-filter-select"
-          >
-            <option value="">All categories</option>
-            {JOB_CATEGORIES.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-
-      {activeFilter === "BUDGET" ? (
-        <div className="pilot-marketplace-filter-row">
-          <label className="pilot-marketplace-filter-field">
-            <span>Min budget</span>
-            <input
-              type="number"
-              min={0}
-              value={budgetMin}
-              onChange={(e) => setBudgetMin(e.target.value)}
-              className="pilot-marketplace-filter-input"
-            />
-          </label>
-          <label className="pilot-marketplace-filter-field">
-            <span>Max budget</span>
-            <input
-              type="number"
-              min={0}
-              value={budgetMax}
-              onChange={(e) => setBudgetMax(e.target.value)}
-              className="pilot-marketplace-filter-input"
-            />
-          </label>
-        </div>
-      ) : null}
-
-      {activeFilter === "DEADLINE" ? (
-        <label className="pilot-marketplace-filter-field">
-          <span>Deadline</span>
-          <select
-            value={deadlineMode}
-            onChange={(e) => setDeadlineMode(e.target.value as DeadlineMode)}
-            className="pilot-marketplace-filter-select"
-          >
-            <option value="all">All missions</option>
-            <option value="soonest">Soonest first</option>
-            <option value="dated">Has scheduled date</option>
-            <option value="flexible">Flexible / TBD</option>
-          </select>
-        </label>
-      ) : null}
-
-      {activeFilter === "GRADE" ? (
-        <p className="pilot-marketplace-filter-note" role="status">
-          Grade controls when approved jobs unlock for your membership.{" "}
-          <Link href="/dashboard/pilot/subscription">View membership →</Link>
-        </p>
-      ) : null}
 
       {data?.membership ? (
         <p className="pilot-marketplace-tier-note" role="status">

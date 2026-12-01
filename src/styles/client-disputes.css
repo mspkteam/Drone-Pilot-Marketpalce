@@ -80,7 +80,8 @@
 
 .client-disputes-filters {
   display: flex;
-  gap: 1.125rem;
+  align-items: center;
+  gap: 1.25rem;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
@@ -107,8 +108,8 @@
 }
 
 .client-disputes-filter--active {
-  color: #d8b339;
-  box-shadow: inset 0 -2px 0 #d8b339;
+  color: var(--color-gold);
+  box-shadow: inset 0 -2px 0 var(--color-gold);
 }
 
 .client-disputes-filters-divider {

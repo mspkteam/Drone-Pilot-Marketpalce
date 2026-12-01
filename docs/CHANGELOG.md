@@ -4,6 +4,15 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.22] — 2026-12-01
+
+### Fixed (dashboard filter alignment)
+
+- Shared filter control heights/tokens (`dashboard-filters.css`); stopped theme from forcing all `*-tab` classes into uppercase pills.
+- Aligned marketplace, verification, reviews, messages, support, personnel, CMS, badges, commissions, shop, find-pilots, and disputes filter toolbars.
+
+---
+
 ## [0.28.21] — 2026-12-01
 
 ### Fixed (restore meaningful icons + layout)

@@ -1,10 +1,12 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { ClientPostProjectWizard } from "@/components/dashboard/client/post-project/ClientPostProjectWizard";
+import { DashboardPageLayout } from "@/components/dashboard";
 import {
   getClientProfileByUserId,
   isOnboardingComplete,
 } from "@/lib/client/profile";
+import "@/styles/client-bookings.css";
 
 export const metadata = { title: "Post a new project" };
 
@@ -30,7 +32,7 @@ export default async function ClientPostJobPage({ searchParams }: PageProps) {
   const preferredPilotName = params.preferredPilotName?.trim() || null;
 
   return (
-    <>
+    <DashboardPageLayout className="client-bookings-shell">
       {preferredPilotName ? (
         <div className="client-preferred-pilot-banner" role="status">
           Hiring <strong>{preferredPilotName}</strong> via marketplace — post
@@ -38,6 +40,6 @@ export default async function ClientPostJobPage({ searchParams }: PageProps) {
         </div>
       ) : null}
       <ClientPostProjectWizard />
-    </>
+    </DashboardPageLayout>
   );
 }

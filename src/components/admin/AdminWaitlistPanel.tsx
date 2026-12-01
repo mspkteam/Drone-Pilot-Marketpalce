@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { formatDisplayDateShort } from "@/lib/format/date";
 import { getWaitlistRoleLabel } from "@/lib/waitlist/status";
 import type { WaitlistEntryDto, WaitlistRoleInterest } from "@/types/waitlist";
 import { cn } from "@/lib/utils";
@@ -44,16 +45,14 @@ export function AdminWaitlistPanel() {
   }, [load]);
 
   return (
-    <div className="space-y-6">
-      <div className="dashboard-filter-bar">
+    <div className="admin-queue-page">
+      <div className="admin-queue-filters">
         {FILTERS.map((f) => (
           <button
             key={f.value}
             type="button"
             onClick={() => setFilter(f.value)}
-            className={cn(
-              "filter-pill", filter === f.value && "filter-pill-active"
-            )}
+            className={cn("filter-pill", filter === f.value && "filter-pill-active")}
           >
             {f.label}
           </button>
@@ -64,49 +63,40 @@ export function AdminWaitlistPanel() {
       </div>
 
       {error ? (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="ras-alert ras-alert--danger" role="alert">
           {error}
         </p>
       ) : null}
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">Loading waitlist…</p>
+        <p className="admin-queue-muted">Loading waitlist…</p>
       ) : entries.length === 0 ? (
-        <p className="empty-state">
-          No waitlist signups yet.
-        </p>
+        <div className="admin-queue-empty">
+          <p className="admin-queue-empty-title">No waitlist signups yet</p>
+          <p className="admin-queue-muted">New interest will show here by role.</p>
+        </div>
       ) : (
-        <div className="data-table-wrap">
-          <table className="data-table min-w-[720px]">
+        <div className="admin-queue-table-wrap">
+          <table className="admin-queue-table">
             <thead>
               <tr>
-                <th className="px-4 py-3 font-medium">Email</th>
-                <th className="px-4 py-3 font-medium">Name</th>
-                <th className="px-4 py-3 font-medium">Interest</th>
-                <th className="px-4 py-3 font-medium">Region</th>
-                <th className="px-4 py-3 font-medium">Source</th>
-                <th className="px-4 py-3 font-medium">Joined</th>
+                <th>Email</th>
+                <th>Name</th>
+                <th>Interest</th>
+                <th>Region</th>
+                <th>Source</th>
+                <th>Joined</th>
               </tr>
             </thead>
             <tbody>
               {entries.map((e) => (
                 <tr key={e.id}>
-                  <td className="px-4 py-3">{e.email}</td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {e.name ?? "—"}
-                  </td>
-                  <td className="px-4 py-3">
-                    {getWaitlistRoleLabel(e.roleInterest)}
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {e.region ?? "—"}
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {e.source ?? "—"}
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {new Date(e.createdAt).toLocaleDateString()}
-                  </td>
+                  <td>{e.email}</td>
+                  <td className="muted">{e.name ?? "—"}</td>
+                  <td>{getWaitlistRoleLabel(e.roleInterest)}</td>
+                  <td className="muted">{e.region ?? "—"}</td>
+                  <td className="muted">{e.source ?? "—"}</td>
+                  <td className="muted">{formatDisplayDateShort(e.createdAt)}</td>
                 </tr>
               ))}
             </tbody>

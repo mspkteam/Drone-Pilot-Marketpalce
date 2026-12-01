@@ -21,6 +21,18 @@ type ClientJobOffersProps = {
   jobId: string;
 };
 
+function formatAmount(amount: number, currency: string): string {
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  } catch {
+    return `${currency} ${amount.toLocaleString()}`;
+  }
+}
+
 export function ClientJobOffers({ jobId }: ClientJobOffersProps) {
   const router = useRouter();
   const [data, setData] = useState<OffersResponse | null>(null);
@@ -74,12 +86,12 @@ export function ClientJobOffers({ jobId }: ClientJobOffersProps) {
   }
 
   if (loading) {
-    return <p className="text-sm text-muted-foreground">Loading offers…</p>;
+    return <p className="client-bookings-muted">Loading offers…</p>;
   }
 
   if (error && !data) {
     return (
-      <p className="text-sm text-destructive" role="alert">
+      <p className="client-bookings-banner client-bookings-banner--error" role="alert">
         {error}
       </p>
     );
@@ -89,16 +101,13 @@ export function ClientJobOffers({ jobId }: ClientJobOffersProps) {
 
   if (data.hasBooking) {
     return (
-      <p className="rounded-lg border border-gold/30 bg-gold/10 px-4 py-3 text-sm text-gold-dark">
+      <p className="client-bookings-banner" role="status">
         A pilot has been assigned to this job.{" "}
-        <Link
-          href={`/dashboard/client/jobs/${jobId}`}
-          className="font-medium underline"
-        >
-          View job
+        <Link href={`/dashboard/client/jobs/${jobId}`} className="client-bookings-link">
+          View project
         </Link>{" "}
         or check{" "}
-        <Link href="/dashboard/client/bookings" className="font-medium underline">
+        <Link href="/dashboard/client/bookings" className="client-bookings-link">
           your bookings
         </Link>
         .
@@ -109,44 +118,45 @@ export function ClientJobOffers({ jobId }: ClientJobOffersProps) {
   const submitted = data.offers.filter((o) => o.status === "submitted");
 
   return (
-    <div className="space-y-4">
+    <div className="client-offers-page">
       {error ? (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="client-bookings-banner client-bookings-banner--error" role="alert">
           {error}
         </p>
       ) : null}
 
       {submitted.length === 0 ? (
-        <div className="empty-state">
-          <p className="text-muted-foreground">
-            No pending offers yet. Pilots can bid once your job is open.
+        <div className="client-bookings-empty">
+          <p className="client-bookings-empty-title">No pending offers yet</p>
+          <p className="client-bookings-muted">
+            Pilots can bid once your project is open for proposals.
           </p>
         </div>
       ) : (
-        <ul className="list-panel">
+        <ul className="client-offers-list">
           {data.offers.map((offer) => (
-            <li key={offer.id} className="p-4">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <li key={offer.id} className="client-offers-card">
+              <div className="client-offers-card-top">
                 <div>
-                  <p className="font-medium">{offer.pilot.displayName}</p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="client-bookings-card-title">
+                    {offer.pilot.displayName}
+                  </p>
+                  <p className="client-bookings-card-pilot">
                     {[offer.pilot.locationCity, offer.pilot.locationRegion]
                       .filter(Boolean)
                       .join(", ") || "Location not set"}
                   </p>
-                  <p className="mt-2 text-sm">
-                    {offer.currency} {offer.proposedAmount.toLocaleString()}
+                  <p className="client-bookings-card-meta">
+                    {formatAmount(offer.proposedAmount, offer.currency)}
                     {offer.estimatedDeliveryDate
                       ? ` · Delivery ${formatDisplayDateShort(offer.estimatedDeliveryDate)}`
                       : ""}
                   </p>
                   {offer.message ? (
-                    <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">
-                      {offer.message}
-                    </p>
+                    <p className="client-reviews-comment">{offer.message}</p>
                   ) : null}
                 </div>
-                <div className="flex flex-col items-start gap-2 sm:items-end">
+                <div className="client-offers-actions">
                   <ApplicationStatusBadge
                     status={offer.status as ApplicationStatus}
                   />

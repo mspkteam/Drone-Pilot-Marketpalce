@@ -1,17 +1,14 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { BookingDeliverySection } from "@/components/bookings/BookingDeliverySection";
-import { BookingDetailCard } from "@/components/bookings/BookingDetailCard";
-import { BookingDisputeSection } from "@/components/disputes/BookingDisputeSection";
-import { BookingPaymentSection } from "@/components/payments/BookingPaymentSection";
-import { BookingReviewSection } from "@/components/reviews/BookingReviewSection";
-import { PageHeader } from "@/components/layout/PageHeader";
+import { ClientBookingDetailView } from "@/components/dashboard/client/bookings/ClientBookingDetailView";
+import { DashboardPageLayout } from "@/components/dashboard";
+import { getBookingForClient } from "@/lib/bookings/booking";
 import {
   getClientProfileByUserId,
   isOnboardingComplete,
 } from "@/lib/client/profile";
-import { getBookingForClient } from "@/lib/bookings/booking";
+import "@/styles/client-bookings.css";
+import "@/styles/pilot-booking-detail.css";
 
 export const metadata = { title: "Booking details" };
 
@@ -43,47 +40,11 @@ export default async function ClientBookingDetailPage({
   }
 
   return (
-    <>
-      <PageHeader title="Booking" description={booking.job.title}>
-        <Link
-          href="/dashboard/client/bookings"
-          className="text-sm text-muted-foreground hover:text-foreground"
-        >
-          ← All bookings
-        </Link>
-      </PageHeader>
-
-      <div className="mt-8 max-w-3xl space-y-4">
-        {query.accepted === "1" ? (
-          <p
-            className="rounded-lg border border-gold/30 bg-gold/10 px-4 py-3 text-sm text-gold-dark"
-            role="status"
-          >
-            Pilot accepted. Confirm the booking to proceed.
-          </p>
-        ) : null}
-        <BookingDetailCard
-          booking={booking}
-          actor="client"
-          apiBase="/api/client/bookings"
-        />
-        <BookingDeliverySection
-          bookingId={booking.id}
-          bookingStatus={booking.status}
-          actor="client"
-        />
-        <BookingPaymentSection
-          bookingId={booking.id}
-          bookingStatus={booking.status}
-          actor="client"
-        />
-        <BookingDisputeSection
-          bookingId={booking.id}
-          bookingStatus={booking.status}
-          actor="client"
-        />
-        <BookingReviewSection bookingId={booking.id} actor="client" />
-      </div>
-    </>
+    <DashboardPageLayout className="pilot-booking-shell">
+      <ClientBookingDetailView
+        booking={booking}
+        acceptedBanner={query.accepted === "1"}
+      />
+    </DashboardPageLayout>
   );
 }

@@ -4,6 +4,14 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.24] — 2026-12-01
+
+### Changed (legacy layout modernization)
+
+- Modernized remaining high-priority old shells: client reviews, booking detail, job offers, post-project shell; admin bookings, applications, waitlist; admin clients/pilots queue cards.
+
+---
+
 ## [0.28.23] — 2026-12-01
 
 ### Changed (client bookings UI)

@@ -51,6 +51,14 @@
     align-items: center;
     gap: 0.75rem;
   }
+
+  .client-find-pilots-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    padding-bottom: 0.125rem;
+  }
 }
 
 .client-find-pilots-search-wrap {

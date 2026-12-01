@@ -121,9 +121,13 @@ describe("platform auth & surface hardening", () => {
     assert.match(src, /path\.basename\(fileName\)/);
   });
 
-  it("both cron routes use requireCronAuth", () => {
+  it("cron routes use requireCronAuth", () => {
     assert.match(read("src/app/api/cron/release-payments/route.ts"), /requireCronAuth/);
     assert.match(read("src/app/api/cron/purge-deactivated/route.ts"), /requireCronAuth/);
+    assert.match(
+      read("src/app/api/cron/job-unlock-notifications/route.ts"),
+      /requireCronAuth/,
+    );
   });
 
   it("stripe webhook rejects unsigned production payloads", () => {

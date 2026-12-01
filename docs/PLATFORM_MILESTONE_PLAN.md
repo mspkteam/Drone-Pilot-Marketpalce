@@ -2,7 +2,7 @@
 
 **Purpose:** Shareable roadmap for the team — what is done, what comes next, and how we deliver work in five milestones.
 
-**Last updated:** 2026-11-30 (v0.28.14 — wiring largely complete; soft-launch blockers are env proof + shop assets)  
+**Last updated:** 2026-12-01 (v0.28.26 — Stripe/SMTP/QA proven; remaining work is product polish + client assets/Figma)  
 **Product:** Drone Pilot Marketplace (Remote Air Service)  
 **Stack:** Next.js 16 · Tailwind v4 · Prisma · Auth.js · PostgreSQL
 

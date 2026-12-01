@@ -3,6 +3,7 @@ export const NOTIFICATION_TYPES = [
   "job_submitted",
   "job_approved",
   "job_rejected",
+  "job_unlocked",
   "bid_received",
   "bid_accepted",
   "booking_status",

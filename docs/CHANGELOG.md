@@ -4,6 +4,18 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.26] — 2026-12-01
+
+### Added
+
+- **M92 Job unlock notifications:** hourly cron `/api/cron/job-unlock-notifications` alerts pilots (in-app + email per job prefs) when a grade visibility delay expires for an approved mission.
+
+### Changed
+
+- Refreshed roadmap / BUILD_CONTROL status for Stripe, SMTP, QA, marketplace filters, message attachments, prefs, and uploads that were already live.
+
+---
+
 ## [0.28.25] — 2026-12-01
 
 ### Changed

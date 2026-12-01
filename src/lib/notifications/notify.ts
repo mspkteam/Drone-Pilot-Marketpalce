@@ -66,6 +66,7 @@ function pilotPrefAllowsEmail(
     case "job_submitted":
     case "job_approved":
     case "job_rejected":
+    case "job_unlocked":
     case "bid_received":
     case "bid_accepted":
       return prefs.jobAlerts;

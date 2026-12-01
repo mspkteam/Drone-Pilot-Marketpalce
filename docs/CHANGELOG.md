@@ -4,6 +4,16 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.16] — 2026-12-01
+
+### Fixed (pilot post-delivery / payout UX)
+
+- Remove misleading **Complete Job** control while awaiting client review; show **Waiting for client review**.
+- Block pilot API status transition to `completed` (client delivery approval only).
+- After completion: **View earnings** + **Payout setup** CTAs; payment panel explains auto-release vs held funds (no per-job “request payout”).
+
+---
+
 ## [0.28.15] — 2026-11-30
 
 ### Fixed / added (admin payments + settings)

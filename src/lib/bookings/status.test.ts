@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { getAvailableBookingActions } from "@/lib/bookings/status";
+import {
+  canTransitionBooking,
+  getAvailableBookingActions,
+} from "@/lib/bookings/status";
 
 describe("booking delivery workflow", () => {
   it("routes completion through deliverable approval instead of direct mark complete", () => {
@@ -13,6 +16,13 @@ describe("booking delivery workflow", () => {
     const clientActions = getAvailableBookingActions("client", "in_progress");
     assert.equal(
       clientActions.some((action) => action.action === "completed"),
+      false,
+    );
+  });
+
+  it("blocks pilot API transition to completed (client approval only)", () => {
+    assert.equal(
+      canTransitionBooking("pilot", "in_progress", "completed"),
       false,
     );
   });

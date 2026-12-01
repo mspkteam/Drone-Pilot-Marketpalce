@@ -90,8 +90,9 @@ export function PaymentBreakdown({ payment, viewerRole }: PaymentBreakdownProps)
         status={payment.status}
       />
       <p className="ras-help">
-        Amounts update when Checkout completes and the Stripe webhook confirms
-        the charge. Escrow releases on delivery approval or the 14-day auto-release.
+        {viewerRole === "pilot"
+          ? "Your payout is job amount minus platform commission. There is no manual “request payout” — funds release when the client approves delivery (or after the 14-day auto-release), once Stripe Connect is complete."
+          : "Amounts update when Checkout completes and the Stripe webhook confirms the charge. Escrow releases on delivery approval or the 14-day auto-release."}
       </p>
     </div>
   );

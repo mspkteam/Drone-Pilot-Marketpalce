@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { BookingChangeOrders } from "@/components/payments/BookingChangeOrders";
 import {
@@ -162,6 +163,12 @@ export function BookingPaymentSection({
               {paying ? "Loading payment…" : "Pay now (job + 6% fee)"}
             </button>
           ) : null}
+          {actor === "pilot" ? (
+            <PilotPaymentNextSteps
+              bookingStatus={bookingStatus}
+              paymentStatus={payment.status}
+            />
+          ) : null}
         </>
       ) : summary ? (
         <EstimatedPaymentBreakdown
@@ -187,4 +194,61 @@ export function BookingPaymentSection({
       ) : null}
     </div>
   );
+}
+
+function PilotPaymentNextSteps({
+  bookingStatus,
+  paymentStatus,
+}: {
+  bookingStatus: string;
+  paymentStatus: string;
+}) {
+  if (paymentStatus === "succeeded") {
+    return (
+      <p className="rounded-lg border border-gold/30 bg-gold/10 px-4 py-3 text-sm text-gold-dark">
+        Payout released to your Stripe account (job amount minus platform
+        commission). Track it under{" "}
+        <Link href="/dashboard/pilot/payments" className="underline">
+          Earnings
+        </Link>
+        . There is no separate “request payout” button — release is automatic.
+      </p>
+    );
+  }
+
+  if (paymentStatus === "held" || paymentStatus === "held_dispute") {
+    const disputed = paymentStatus === "held_dispute";
+    return (
+      <div className="rounded-lg border border-gold/30 bg-gold/10 px-4 py-3 text-sm text-gold-dark space-y-2">
+        <p>
+          {disputed
+            ? "Funds are paused while a dispute is open. Payout resumes after resolution."
+            : bookingStatus === "completed"
+              ? "Job is complete and funds are held. If your payout account is ready, money transfers automatically — or an admin can run pending payouts. If Connect is incomplete, finish setup first."
+              : "Client payment is in escrow. You are paid after the client approves delivery (or after the 14-day auto-release)."}
+        </p>
+        {!disputed ? (
+          <p>
+            <Link href="/dashboard/pilot/payouts" className="underline font-semibold">
+              Open payout setup
+            </Link>
+            {" · "}
+            <Link href="/dashboard/pilot/payments" className="underline">
+              View earnings
+            </Link>
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (paymentStatus === "pending" || paymentStatus === "failed") {
+    return (
+      <p className="ras-help">
+        Waiting for the client to fund escrow before work payouts can start.
+      </p>
+    );
+  }
+
+  return null;
 }

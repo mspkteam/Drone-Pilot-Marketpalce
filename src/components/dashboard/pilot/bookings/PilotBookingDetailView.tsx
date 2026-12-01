@@ -140,8 +140,9 @@ export function PilotBookingDetailView({ booking }: PilotBookingDetailViewProps)
         <section className="pilot-booking-card">
           <h2 className="pilot-booking-card-title">Status actions</h2>
           <p className="pilot-booking-help">
-            Start work when ready. Deliverables go to the client for approval or
-            revision requests; completion happens after approval.
+            Start work when ready, then submit deliverables. The client approves
+            to complete the job — you cannot mark it complete yourself. Payout
+            releases automatically after approval (set up Stripe under Payouts).
           </p>
           <BookingStatusActions
             bookingId={booking.id}

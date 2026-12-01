@@ -7,6 +7,7 @@ export type DashboardNavIconId =
   | "messages"
   | "profile"
   | "verification"
+  | "background-check"
   | "portfolio"
   | "reviews"
   | "earnings"
@@ -23,6 +24,7 @@ export type DashboardNavIconId =
   | "applications"
   | "subscriptions"
   | "disputes"
+  | "squadron"
   | "achievements"
   | "certificates"
   | "wings"
@@ -30,7 +32,8 @@ export type DashboardNavIconId =
   | "waitlist"
   | "reports"
   | "cms"
-  | "permissions";
+  | "permissions"
+  | "regions";
 
 export type DashboardNavItem = {
   label: string;

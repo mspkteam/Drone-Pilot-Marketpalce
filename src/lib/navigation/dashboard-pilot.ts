@@ -76,7 +76,7 @@ export function buildPilotNavGroups(options?: {
               {
                 label: "Squadron Voting",
                 href: "/dashboard/pilot/squadron-voting",
-                icon: "disputes" as const,
+                icon: "squadron" as const,
               },
             ] as const)
           : []),
@@ -91,7 +91,7 @@ export function buildPilotNavGroups(options?: {
         {
           label: "Background Check",
           href: "/dashboard/pilot/background-check",
-          icon: "verification",
+          icon: "background-check",
         },
         {
           label: "Request Wings",

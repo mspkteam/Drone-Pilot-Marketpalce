@@ -73,10 +73,7 @@ export function DashboardNavItem({
           : undefined
       }
     >
-      <DashboardNavIcon
-        icon={item.icon}
-        className={active ? "text-[var(--dash-gold)]" : undefined}
-      />
+      <DashboardNavIcon icon={item.icon} />
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
       {access.bypassed && milestoneNumber ? (
         <span className="dashboard-nav-milestone-badge dashboard-nav-milestone-badge--preview">

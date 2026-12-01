@@ -502,11 +502,7 @@
 }
 
 .ras-gold-glow {
-  pointer-events: none;
-  position: absolute;
-  border-radius: 9rem;
-  background: rgba(235, 169, 65, 0.2);
-  filter: blur(200px);
+  display: none;
 }
 
 .ras-hero-section {

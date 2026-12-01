@@ -49,59 +49,84 @@ export function ClientReconsiderationRequests() {
   if (pending.length === 0 && !error) return null;
 
   return (
-    <section className="mb-6 rounded-md border border-border p-4">
-      <h2 className="font-medium">Review reconsideration requests</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        A pilot asked you to reconsider a review. This is free and optional — you can
-        keep it as is or update the rating. Nothing is removed without you.
-      </p>
+    <section className="client-reviews-reconsideration-panel" aria-labelledby="client-reconsideration-heading">
+      <header className="client-reviews-reconsideration-header">
+        <h2 id="client-reconsideration-heading" className="client-reviews-reconsideration-title">
+          Review reconsideration
+        </h2>
+        <p className="client-bookings-muted">
+          A pilot asked you to reconsider a review. Optional — keep it or update the
+          rating. Nothing is removed without you.
+        </p>
+      </header>
+
       {error ? (
-        <p className="mt-2 text-sm text-destructive" role="alert">
+        <p className="client-bookings-banner client-bookings-banner--error" role="alert">
           {error}
         </p>
       ) : null}
-      <ul className="mt-3 space-y-4">
-        {pending.map((req) => (
-          <li key={req.id} className="text-sm">
-            <p>
-              <span className="font-medium">{req.pilotDisplayName}</span> ·{" "}
-              {req.jobTitle} · currently {req.previousRating}★
-            </p>
-            {req.pilotNote ? (
-              <p className="mt-1 text-muted-foreground">“{req.pilotNote}”</p>
-            ) : null}
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <select
-                aria-label="New rating"
-                value={ratings[req.id] ?? req.previousRating}
-                onChange={(e) =>
-                  setRatings((prev) => ({ ...prev, [req.id]: Number(e.target.value) }))
-                }
-                disabled={busyId === req.id}
-              >
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <option key={n} value={n}>
-                    {n}★
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                disabled={busyId === req.id}
-                onClick={() => void respond(req, "update")}
-              >
-                Update rating
-              </button>
-              <button
-                type="button"
-                disabled={busyId === req.id}
-                onClick={() => void respond(req, "keep")}
-              >
-                Keep as is
-              </button>
-            </div>
-          </li>
-        ))}
+
+      <ul className="client-bookings-list">
+        {pending.map((req) => {
+          const busy = busyId === req.id;
+          return (
+            <li key={req.id}>
+              <article className="client-bookings-card">
+                <div className="client-bookings-card-top">
+                  <span className="client-bookings-card-title">
+                    {req.pilotDisplayName}
+                  </span>
+                  <span className="client-bookings-card-meta">
+                    Currently {req.previousRating}★
+                  </span>
+                </div>
+                <p className="client-bookings-card-pilot">{req.jobTitle}</p>
+                {req.pilotNote ? (
+                  <p className="client-reviews-comment">“{req.pilotNote}”</p>
+                ) : null}
+                <div className="client-reviews-reconsideration-actions">
+                  <label className="client-reviews-reconsideration-rating">
+                    <span className="client-bookings-muted">New rating</span>
+                    <select
+                      aria-label="New rating"
+                      className="client-reviews-reconsideration-select"
+                      value={ratings[req.id] ?? req.previousRating}
+                      onChange={(e) =>
+                        setRatings((prev) => ({
+                          ...prev,
+                          [req.id]: Number(e.target.value),
+                        }))
+                      }
+                      disabled={busy}
+                    >
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <option key={n} value={n}>
+                          {n}★
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    className="client-reviews-btn client-reviews-btn--primary"
+                    disabled={busy}
+                    onClick={() => void respond(req, "update")}
+                  >
+                    Update rating
+                  </button>
+                  <button
+                    type="button"
+                    className="client-reviews-btn client-reviews-btn--ghost"
+                    disabled={busy}
+                    onClick={() => void respond(req, "keep")}
+                  >
+                    Keep as is
+                  </button>
+                </div>
+              </article>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

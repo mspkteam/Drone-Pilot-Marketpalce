@@ -4,6 +4,14 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.25] — 2026-12-01
+
+### Changed
+
+- Restyled client review reconsideration requests to match the modern bookings/reviews card shell.
+
+---
+
 ## [0.28.24] — 2026-12-01
 
 ### Changed (legacy layout modernization)

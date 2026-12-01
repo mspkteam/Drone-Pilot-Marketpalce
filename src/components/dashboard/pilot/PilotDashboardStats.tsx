@@ -17,13 +17,13 @@ function pad2(value: number): string {
 export function PilotDashboardStats({ stats }: PilotDashboardStatsProps) {
   const cards = [
     {
-      label: "TOTAL EARNINGS",
+      label: "Total earnings",
       value: formatCurrency(stats.totalEarnings),
       sub: `+${formatCurrency(stats.earningsThisMonth)} this month`,
       href: PILOT_DASHBOARD_ROUTES.earnings,
     },
     {
-      label: "ACTIVE CONTRACTS",
+      label: "Active contracts",
       value: pad2(stats.activeContracts),
       sub:
         stats.contractsDueThisWeek > 0
@@ -32,7 +32,7 @@ export function PilotDashboardStats({ stats }: PilotDashboardStatsProps) {
       href: PILOT_DASHBOARD_ROUTES.contracts,
     },
     {
-      label: "PENDING PROPOSALS",
+      label: "Pending proposals",
       value: pad2(stats.pendingProposals),
       sub:
         stats.shortlistedProposals > 0
@@ -43,7 +43,7 @@ export function PilotDashboardStats({ stats }: PilotDashboardStatsProps) {
       href: PILOT_DASHBOARD_ROUTES.proposals,
     },
     {
-      label: "COMPLETED JOBS",
+      label: "Completed jobs",
       value: String(stats.completedJobs),
       sub:
         stats.onTimeRatePct != null
@@ -59,7 +59,7 @@ export function PilotDashboardStats({ stats }: PilotDashboardStatsProps) {
         <Link
           key={card.label}
           href={card.href}
-          className="pilot-dashboard-stat-card pilot-dashboard-bracket-card"
+          className="pilot-dashboard-stat-card"
         >
           <p className="pilot-dashboard-stat-label">{card.label}</p>
           <p className="pilot-dashboard-stat-value">{card.value}</p>

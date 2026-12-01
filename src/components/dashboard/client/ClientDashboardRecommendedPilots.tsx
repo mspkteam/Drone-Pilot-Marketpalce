@@ -1,13 +1,6 @@
 import Link from "next/link";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import {
-  AppIcon,
-  ArrowUpRight,
-  BadgeCheck,
-  Clock,
-  Star,
-} from "@/components/icons";
-import {
   CLIENT_DASHBOARD_ROUTES,
   type ClientRecommendedPilot,
 } from "@/lib/client/dashboard-overview";
@@ -35,7 +28,7 @@ export function ClientDashboardRecommendedPilots({
           href={CLIENT_DASHBOARD_ROUTES.seeAllPilots}
           className="client-dashboard-pilots-see-all"
         >
-          See all →
+          See all
         </Link>
       </header>
 
@@ -59,31 +52,26 @@ export function ClientDashboardRecommendedPilots({
                     initials={pilot.initials}
                   />
                   <div className="client-dashboard-pilot-nameblock">
-                    <p className="client-dashboard-pilot-name">{pilot.name}</p>
+                    <p className="client-dashboard-pilot-name">
+                      {pilot.name}
+                      {pilot.verified ? (
+                        <span className="client-dashboard-pilot-verified-text">
+                          {" "}
+                          · Verified
+                        </span>
+                      ) : null}
+                    </p>
                     <p className="client-dashboard-pilot-location">{pilot.location}</p>
                   </div>
                 </div>
-                {pilot.verified ? (
-                  <span className="client-dashboard-pilot-verified" aria-label="Verified">
-                    <AppIcon icon={BadgeCheck} className="client-dashboard-pilot-verified-icon" />
-                  </span>
-                ) : null}
               </div>
 
               <div className="client-dashboard-pilot-stats">
                 <span className="client-dashboard-pilot-stat client-dashboard-pilot-stat--rating">
-                  <AppIcon
-                    icon={Star}
-                    className="client-dashboard-pilot-stat-icon client-dashboard-pilot-stat-icon--gold"
-                    fill="currentColor"
-                  />
-                  <span>{pilot.rating}</span>
+                  {pilot.rating}
                 </span>
                 <span className="client-dashboard-pilot-stat">{pilot.projects}</span>
-                <span className="client-dashboard-pilot-stat">
-                  <AppIcon icon={Clock} className="client-dashboard-pilot-stat-icon" />
-                  <span>{pilot.hours}</span>
-                </span>
+                <span className="client-dashboard-pilot-stat">{pilot.hours}</span>
               </div>
 
               <div className="client-dashboard-pilot-tags">
@@ -104,7 +92,6 @@ export function ClientDashboardRecommendedPilots({
                 {showProfileLink ? (
                   <Link href={pilot.profileHref} className="client-dashboard-pilot-link">
                     View profile
-                    <AppIcon icon={ArrowUpRight} className="client-dashboard-pilot-link-icon" />
                   </Link>
                 ) : null}
               </div>

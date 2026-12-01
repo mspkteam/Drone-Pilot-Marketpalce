@@ -28,7 +28,7 @@ export function PilotDashboardActivityFeed({
   usingMock,
 }: PilotDashboardActivityFeedProps) {
   return (
-    <section className="pilot-dashboard-panel pilot-dashboard-bracket-card">
+    <section className="pilot-dashboard-panel">
       <h2 className="pilot-dashboard-panel-title pilot-dashboard-panel-title--solo pilot-dashboard-panel-title--gold">
         ACTIVITY FEED
       </h2>

@@ -10,10 +10,7 @@ export function PricingHero() {
       />
       <div className="public-container relative py-16 sm:py-24 lg:py-32">
         <div className="max-w-[37.5rem]">
-          <span className={brandClasses.eyebrowPill}>
-            <span className="ras-eyebrow-pill-dot" aria-hidden />
-            PRICING
-          </span>
+          <span className={brandClasses.eyebrowPill}>Pricing</span>
           <h1 className={`${brandClasses.heroTitle} mt-6 text-[1.875rem] leading-[1.05] sm:text-5xl lg:text-[3.75rem] lg:leading-[1.05]`}>
             Pilot <span className="ras-hero-title-accent">Membership</span>
           </h1>

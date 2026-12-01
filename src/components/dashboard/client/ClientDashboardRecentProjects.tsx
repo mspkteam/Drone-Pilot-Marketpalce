@@ -30,7 +30,7 @@ export function ClientDashboardRecentProjects({
           href={CLIENT_DASHBOARD_ROUTES.viewAllProjects}
           className="client-dashboard-card-link"
         >
-          View all →
+          View all
         </Link>
       }
     >

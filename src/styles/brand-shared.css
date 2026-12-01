@@ -397,10 +397,7 @@
 }
 
 .ras-eyebrow-pill-dot {
-  width: 0.375rem;
-  height: 0.375rem;
-  border-radius: 9999px;
-  background: var(--color-gold);
+  display: none;
 }
 
 .ras-hero-title {

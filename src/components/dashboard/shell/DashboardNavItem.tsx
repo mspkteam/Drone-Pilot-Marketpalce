@@ -1,13 +1,11 @@
 "use client";
 
-import { DashboardNavIcon } from "@/components/dashboard/shell/DashboardNavIcon";
 import { MessagesNavBadge } from "@/components/messaging/MessagesNavBadge";
 import { useMilestoneAccess } from "@/contexts/MilestoneAccessContext";
 import {
   evaluateMilestoneAccess,
   getNavHrefMilestone,
 } from "@/lib/milestone-access";
-import { getMilestoneBadgeLabel } from "@/lib/milestones";
 import { cn } from "@/lib/utils";
 import type { DashboardNavItem as NavItem } from "@/types/dashboard-nav";
 import Link from "next/link";
@@ -45,15 +43,8 @@ export function DashboardNavItem({
           onNavigate?.();
         }}
       >
-        <DashboardNavIcon icon={item.icon} />
         <span className="min-w-0 flex-1 truncate text-left">{item.label}</span>
-        {milestoneNumber ? (
-          <span className="dashboard-nav-milestone-badge">
-            {getMilestoneBadgeLabel(milestoneNumber)}
-          </span>
-        ) : (
-          <span className="dashboard-nav-milestone-badge">Locked</span>
-        )}
+        <span className="dashboard-nav-milestone-badge">Locked</span>
       </button>
     );
   }
@@ -73,7 +64,6 @@ export function DashboardNavItem({
           : undefined
       }
     >
-      <DashboardNavIcon icon={item.icon} />
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
       {access.bypassed && milestoneNumber ? (
         <span className="dashboard-nav-milestone-badge dashboard-nav-milestone-badge--preview">

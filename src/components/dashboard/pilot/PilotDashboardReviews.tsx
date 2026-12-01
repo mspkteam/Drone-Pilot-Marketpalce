@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AppIcon, Star } from "@/components/icons";
 import { PILOT_DASHBOARD_ROUTES } from "@/lib/pilot/dashboard-routes";
 import type { PilotDashboardReviewCard } from "@/lib/pilot/dashboard-page-data";
 
@@ -10,32 +11,20 @@ type PilotDashboardReviewsProps = {
 };
 
 function Stars({ value }: { value: number }) {
-  if (value >= 5) {
-    return (
-      <span className="pilot-dashboard-stars" aria-label="5 out of 5 stars">
-        <img
-          src="/icons/pilot-dashboard/stars.svg"
-          alt=""
-          className="pilot-dashboard-stars-img"
-          width={109}
-          height={20}
-        />
-      </span>
-    );
-  }
-
   return (
     <span className="pilot-dashboard-stars" aria-label={`${value} out of 5 stars`}>
       {Array.from({ length: 5 }, (_, i) => (
-        <span
+        <AppIcon
           key={i}
+          icon={Star}
           className={
-            i < value ? "pilot-dashboard-star pilot-dashboard-star--on" : "pilot-dashboard-star"
+            i < value
+              ? "pilot-dashboard-star pilot-dashboard-star--on"
+              : "pilot-dashboard-star"
           }
-          aria-hidden
-        >
-          ★
-        </span>
+          fill={i < value ? "currentColor" : "none"}
+          strokeWidth={1.5}
+        />
       ))}
     </span>
   );
@@ -52,13 +41,13 @@ export function PilotDashboardReviews({
   const fillPct = reviewCount === 0 ? 0 : Math.min(100, Math.round((rating / 5) * 100));
 
   return (
-    <section className="pilot-dashboard-panel pilot-dashboard-panel--warm pilot-dashboard-bracket-card">
+    <section className="pilot-dashboard-panel pilot-dashboard-panel--warm">
       <div className="pilot-dashboard-panel-head">
         <h2 className="pilot-dashboard-panel-title pilot-dashboard-panel-title--reviews">
           Reviews
         </h2>
         <Link href={PILOT_DASHBOARD_ROUTES.reviews} className="pilot-dashboard-panel-link">
-          VIEW ALL →
+          View all
         </Link>
       </div>
 
@@ -74,7 +63,9 @@ export function PilotDashboardReviews({
         <div className="pilot-dashboard-rating-bar" aria-hidden>
           <div className="pilot-dashboard-rating-bar-fill" style={{ width: `${fillPct}%` }} />
         </div>
-        <p className="pilot-dashboard-rating-meta">BASED ON {reviewCount} REVIEWS</p>
+        <p className="pilot-dashboard-rating-meta">
+          Based on {reviewCount} {reviewCount === 1 ? "review" : "reviews"}
+        </p>
       </div>
 
       <div className="pilot-dashboard-review-list">

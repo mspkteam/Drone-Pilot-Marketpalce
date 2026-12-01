@@ -20,40 +20,29 @@ export function PilotDashboardHero({ data }: PilotDashboardHeroProps) {
     : `Welcome back, ${data.displayName}`;
 
   return (
-    <section className="pilot-dashboard-hero pilot-dashboard-bracket-card" aria-label="Pilot status">
-      <div className="pilot-dashboard-hero-glow" aria-hidden />
-
+    <section className="pilot-dashboard-hero" aria-label="Pilot status">
       <div className="pilot-dashboard-hero-inner">
         <div className="pilot-dashboard-hero-copy">
-          <p className="pilot-dashboard-eyebrow">PILOT STATUS · ACTIVE</p>
+          <p className="pilot-dashboard-eyebrow">Pilot status</p>
           <h1 className="pilot-dashboard-hero-title">{greeting}</h1>
           <p className="pilot-dashboard-hero-desc">
             You have{" "}
             <span className="pilot-dashboard-gold">
               {jobCount} new recommended {jobLabel}
             </span>{" "}
-            and {proposalCount} {proposalLabel} awaiting client response. Airspace
-            clear for operations.
+            and {proposalCount} {proposalLabel} awaiting client response.
           </p>
 
           <div className="pilot-dashboard-badges">
-            <span className="pilot-dashboard-badge pilot-dashboard-badge--gold">
-              {data.rankBadge}
-            </span>
             {data.isVerified ? (
               <span className="pilot-dashboard-badge pilot-dashboard-badge--verified">
-                <img
-                  src="/icons/pilot-dashboard/verified-check.svg"
-                  alt=""
-                  className="pilot-dashboard-badge-icon"
-                  width={12}
-                  height={12}
-                />
                 Verified
               </span>
-            ) : null}
+            ) : (
+              <span className="pilot-dashboard-badge">Unverified</span>
+            )}
             {data.membershipDaysLeft != null ? (
-              <span className="pilot-dashboard-badge pilot-dashboard-badge--gold">
+              <span className="pilot-dashboard-badge">
                 Membership · {data.membershipDaysLeft}d left
               </span>
             ) : null}
@@ -63,43 +52,9 @@ export function PilotDashboardHero({ data }: PilotDashboardHeroProps) {
         <div className="pilot-dashboard-hero-actions">
           <Link href={PILOT_DASHBOARD_ROUTES.browseJobs} className="pilot-dashboard-btn-primary">
             Browse Jobs
-            <img
-              src="/icons/pilot-dashboard/arrow-primary.svg"
-              alt=""
-              className="pilot-dashboard-btn-icon"
-              width={16}
-              height={16}
-            />
           </Link>
           <Link href={PILOT_DASHBOARD_ROUTES.profile} className="pilot-dashboard-btn-outline">
             Complete Profile
-            <img
-              src="/icons/pilot-dashboard/arrow-outline.svg"
-              alt=""
-              className="pilot-dashboard-btn-icon"
-              width={16}
-              height={16}
-            />
-          </Link>
-          <Link href={PILOT_DASHBOARD_ROUTES.verifications} className="pilot-dashboard-btn-outline">
-            Upload Documents
-            <img
-              src="/icons/pilot-dashboard/arrow-outline.svg"
-              alt=""
-              className="pilot-dashboard-btn-icon"
-              width={16}
-              height={16}
-            />
-          </Link>
-          <Link href={PILOT_DASHBOARD_ROUTES.earnings} className="pilot-dashboard-btn-outline">
-            View Earnings
-            <img
-              src="/icons/pilot-dashboard/arrow-outline.svg"
-              alt=""
-              className="pilot-dashboard-btn-icon"
-              width={16}
-              height={16}
-            />
           </Link>
         </div>
       </div>

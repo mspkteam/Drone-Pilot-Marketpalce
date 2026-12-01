@@ -231,7 +231,6 @@ body::before {
 .dashboard-card-interactive:hover,
 a.dashboard-card:hover {
   border-color: var(--border-gold);
-  box-shadow: var(--glow-gold);
 }
 
 /* Centered content column for every dashboard route */
@@ -2394,24 +2393,7 @@ a.dashboard-card:hover {
 }
 
 .dashboard-rank-card-corner {
-  position: absolute;
-  height: 10px;
-  width: 10px;
-  border-color: var(--dash-gold-muted);
-}
-
-.dashboard-rank-card-corner--tl {
-  top: 6px;
-  left: 6px;
-  border-top: 1px solid;
-  border-left: 1px solid;
-}
-
-.dashboard-rank-card-corner--br {
-  right: 6px;
-  bottom: 6px;
-  border-right: 1px solid;
-  border-bottom: 1px solid;
+  display: none;
 }
 
 .dashboard-rank-card-callsign {
@@ -2925,9 +2907,7 @@ a.dashboard-card:hover {
 }
 
 .client-dashboard-card-divider {
-  margin-top: 1rem;
-  height: 1px;
-  background: rgba(255, 255, 255, 0.08);
+  display: none;
 }
 
 .client-dashboard-card-content {
@@ -3053,9 +3033,7 @@ a.dashboard-card:hover {
 }
 
 .client-dashboard-activity-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
+  display: block;
   padding: 1.125rem 0;
 }
 

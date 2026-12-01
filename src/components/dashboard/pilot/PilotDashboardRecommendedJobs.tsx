@@ -26,7 +26,7 @@ export function PilotDashboardRecommendedJobs({
   usingMock,
 }: PilotDashboardRecommendedJobsProps) {
   return (
-    <section className="pilot-dashboard-panel pilot-dashboard-bracket-card">
+    <section className="pilot-dashboard-panel">
       <div className="pilot-dashboard-panel-head">
         <h2 className="pilot-dashboard-panel-title">RECOMMENDED JOBS</h2>
         <Link href={PILOT_DASHBOARD_ROUTES.browseJobs} className="pilot-dashboard-panel-link">

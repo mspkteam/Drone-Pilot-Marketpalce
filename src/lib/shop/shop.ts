@@ -940,7 +940,11 @@ export async function placeUniformOrder(
 export async function payUniformOrder(
   orderId: string,
   userId: string,
-  options?: { stripeCheckoutSessionId?: string; stripePaymentIntentId?: string },
+  options?: {
+    stripeCheckoutSessionId?: string;
+    stripePaymentIntentId?: string;
+    notify?: boolean;
+  },
 ): Promise<
   | { ok: true; order: UniformOrderDto }
   | { ok: false; error: string; status: 400 | 403 | 404 }
@@ -963,8 +967,13 @@ export async function payUniformOrder(
   }
 
   const now = new Date();
-  const updated = await prisma.uniformOrder.update({
-    where: { id: orderId },
+  const claimed = await prisma.uniformOrder.updateMany({
+    where: {
+      id: orderId,
+      userId,
+      status: "pending_payment",
+      paymentStatus: "pending",
+    },
     data: {
       status: "paid",
       paymentStatus: "paid",
@@ -976,19 +985,32 @@ export async function payUniformOrder(
         ? { stripePaymentIntentId: options.stripePaymentIntentId }
         : {}),
     },
+  });
+  if (claimed.count === 0) {
+    return {
+      ok: false,
+      error: "Order is not awaiting payment.",
+      status: 400,
+    };
+  }
+
+  const updated = await prisma.uniformOrder.findFirstOrThrow({
+    where: { id: orderId, userId },
     include: { items: true },
   });
 
-  notifyAsync(async () => {
-    await sendNotification({
-      userId,
-      type: "payment_update",
-      title: "Uniform order paid",
-      body: `Payment received for ${order.orderNumber}. We will process your order soon.`,
-      payload: { orderId },
-      forceEmail: true,
+  if (options?.notify !== false) {
+    notifyAsync(async () => {
+      await sendNotification({
+        userId,
+        type: "payment_update",
+        title: "Uniform order paid",
+        body: `Payment received for ${order.orderNumber}. We will process your order soon.`,
+        payload: { orderId },
+        forceEmail: true,
+      });
     });
-  });
+  }
 
   return { ok: true, order: toOrderDto(updated) };
 }

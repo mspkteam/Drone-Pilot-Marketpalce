@@ -328,7 +328,7 @@ export function AdminCommissionsPortal() {
             </div>
           </article>
           <article className="admin-commissions-stat-card">
-            <p className="admin-commissions-stat-label">PENDING PAYOUTS</p>
+            <p className="admin-commissions-stat-label">READY TO RELEASE</p>
             <p className="admin-commissions-stat-value">
               {formatCommissionMoney(stats.pendingPayouts, currency)}
             </p>

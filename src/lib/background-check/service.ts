@@ -128,7 +128,7 @@ export async function getPilotBackgroundCheck(
 export async function payBackgroundCheckDemo(
   userId: string,
   consent: boolean,
-  options?: { reference?: string },
+  options?: { reference?: string; notify?: boolean },
 ): Promise<
   | { ok: true; check: PilotBackgroundCheckDto }
   | { ok: false; error: string; status: 400 | 403 | 404 }
@@ -163,14 +163,16 @@ export async function payBackgroundCheckDemo(
     update: data,
   });
 
-  await sendNotification({
-    userId,
-    type: "payment_update",
-    title: "Background check payment received",
-    body: `Your $${BACKGROUND_CHECK_FEE_USD} background check fee was received. Our team will review it shortly.`,
-    payload: { backgroundCheckId: record.id, backgroundCheck: true },
-    forceEmail: true,
-  });
+  if (options?.notify !== false) {
+    await sendNotification({
+      userId,
+      type: "payment_update",
+      title: "Background check payment received",
+      body: `Your $${BACKGROUND_CHECK_FEE_USD} background check fee was received. Our team will review it shortly.`,
+      payload: { backgroundCheckId: record.id, backgroundCheck: true },
+      forceEmail: true,
+    });
+  }
 
   const check = await getPilotBackgroundCheck(userId);
   return { ok: true, check: check! };

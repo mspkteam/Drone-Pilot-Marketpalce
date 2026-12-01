@@ -181,9 +181,11 @@ export async function createEscrowCheckout(
 /** Webhook: escrow Checkout paid → funds held. */
 export async function handleEscrowCheckoutCompleted(
   session: Stripe.Checkout.Session,
+  options?: { notify?: boolean },
 ) {
   const paymentId = session.metadata?.paymentId;
   if (!paymentId || session.payment_status !== "paid") return;
+  const shouldNotify = options?.notify !== false;
 
   const payment = await prisma.payment.findUnique({
     where: { id: paymentId },
@@ -202,8 +204,12 @@ export async function handleEscrowCheckoutCompleted(
     payment.booking.dispute &&
     !["resolved", "closed"].includes(payment.booking.dispute.status);
 
-  await prisma.payment.update({
-    where: { id: payment.id },
+  // Conditional update prevents double-notify races with webhook + confirm-checkout.
+  const claimed = await prisma.payment.updateMany({
+    where: {
+      id: payment.id,
+      status: { notIn: ["held", "held_dispute", "succeeded", "refunded"] },
+    },
     data: {
       status: disputeOpen ? "held_dispute" : "held",
       paidAt: new Date(),
@@ -211,24 +217,27 @@ export async function handleEscrowCheckoutCompleted(
       stripeCheckoutSessionId: session.id,
     },
   });
+  if (claimed.count === 0) return;
 
-  const title = payment.booking.job.title;
-  await sendNotification({
-    userId: payment.payeeUserId,
-    type: "payment_update",
-    title: "Client funded the booking",
-    body: `Funds for "${title}" are held in escrow. You will be paid when the client approves delivery.`,
-    payload: bookingLink(payment.bookingId),
-    forceEmail: true,
-  });
-  await sendNotification({
-    userId: payment.payerUserId,
-    type: "payment_update",
-    title: "Payment received",
-    body: `Your payment for "${title}" is held in escrow until you approve delivery.`,
-    payload: bookingLink(payment.bookingId),
-    forceEmail: true,
-  });
+  if (shouldNotify) {
+    const title = payment.booking.job.title;
+    await sendNotification({
+      userId: payment.payeeUserId,
+      type: "payment_update",
+      title: "Client funded the booking",
+      body: `Funds for "${title}" are held in escrow. You will be paid when the client approves delivery.`,
+      payload: bookingLink(payment.bookingId),
+      forceEmail: true,
+    });
+    await sendNotification({
+      userId: payment.payerUserId,
+      type: "payment_update",
+      title: "Payment received",
+      body: `Your payment for "${title}" is held in escrow until you approve delivery.`,
+      payload: bookingLink(payment.bookingId),
+      forceEmail: true,
+    });
+  }
 
   // Booking may already be completed (paid late) — release right away.
   if (payment.booking.status === "completed") {
@@ -548,9 +557,11 @@ export async function createChangeOrderCheckout(
 /** Webhook: change-order Checkout paid → mark charged, bump ledger, Transfer pilot delta. */
 export async function handleChangeOrderCheckoutCompleted(
   session: Stripe.Checkout.Session,
+  options?: { notify?: boolean },
 ) {
   const changeOrderId = session.metadata?.changeOrderId;
   if (!changeOrderId || session.payment_status !== "paid") return;
+  const shouldNotify = options?.notify !== false;
 
   const order = await prisma.bookingChangeOrder.findUnique({
     where: { id: changeOrderId },
@@ -629,16 +640,18 @@ export async function handleChangeOrderCheckoutCompleted(
     }
   }
 
+  const claimed = await prisma.bookingChangeOrder.updateMany({
+    where: { id: order.id, chargedAt: null },
+    data: {
+      status: "charged",
+      chargedAt: new Date(),
+      provider: "stripe",
+      stripeCheckoutSessionId: session.id,
+    },
+  });
+  if (claimed.count === 0) return;
+
   await prisma.$transaction(async (tx) => {
-    await tx.bookingChangeOrder.update({
-      where: { id: order.id },
-      data: {
-        status: "charged",
-        chargedAt: new Date(),
-        provider: "stripe",
-        stripeCheckoutSessionId: session.id,
-      },
-    });
     await tx.payment.update({
       where: { id: payment.id },
       data: {
@@ -656,6 +669,8 @@ export async function handleChangeOrderCheckoutCompleted(
       });
     }
   });
+
+  if (!shouldNotify) return;
 
   const title = order.booking.job.title;
   await sendNotification({
@@ -812,10 +827,24 @@ export type AdminPendingPayoutResult = {
  * then process due 14-day auto-releases. Deducts the recorded platform commission
  * (default 15%) via existing releaseEscrowForBooking net transfer.
  */
+export type AdminPendingPayoutDiagnostics = {
+  stripeHeldIncompleteBooking: number;
+  stripePendingUnpaid: number;
+  internalLedger: number;
+  heldDispute: number;
+};
+
 export async function processAdminPendingPayouts(
   now = new Date(),
-): Promise<AdminPendingPayoutResult> {
+): Promise<AdminPendingPayoutResult & { diagnostics: AdminPendingPayoutDiagnostics }> {
   const notes: string[] = [];
+  const emptyDiagnostics: AdminPendingPayoutDiagnostics = {
+    stripeHeldIncompleteBooking: 0,
+    stripePendingUnpaid: 0,
+    internalLedger: 0,
+    heldDispute: 0,
+  };
+
   if (!isStripeConfigured()) {
     return {
       stripeConfigured: false,
@@ -825,20 +854,47 @@ export async function processAdminPendingPayouts(
       autoRelease: { checked: 0, released: 0, skipped: 0 },
       completedHeld: { checked: 0, released: 0, skipped: 0 },
       notes: ["Stripe is not configured — no payouts processed."],
+      diagnostics: emptyDiagnostics,
     };
   }
 
-  const completedHeld = await prisma.payment.findMany({
-    where: {
-      provider: "stripe",
-      status: "held",
-      booking: {
-        status: "completed",
-        dispute: null,
-      },
-    },
-    select: { bookingId: true },
-  });
+  const [completedHeld, stripeHeldOpen, stripePending, internalRows, disputed] =
+    await Promise.all([
+      prisma.payment.findMany({
+        where: {
+          provider: "stripe",
+          status: "held",
+          booking: {
+            status: "completed",
+            dispute: null,
+          },
+        },
+        select: { bookingId: true },
+      }),
+      prisma.payment.count({
+        where: {
+          provider: "stripe",
+          status: "held",
+          booking: { status: { not: "completed" } },
+        },
+      }),
+      prisma.payment.count({
+        where: { provider: "stripe", status: "pending" },
+      }),
+      prisma.payment.count({
+        where: { provider: "internal" },
+      }),
+      prisma.payment.count({
+        where: { status: "held_dispute" },
+      }),
+    ]);
+
+  const diagnostics: AdminPendingPayoutDiagnostics = {
+    stripeHeldIncompleteBooking: stripeHeldOpen,
+    stripePendingUnpaid: stripePending,
+    internalLedger: internalRows,
+    heldDispute: disputed,
+  };
 
   let completedReleased = 0;
   let completedSkipped = 0;
@@ -861,6 +917,12 @@ export async function processAdminPendingPayouts(
 
   const autoRelease = await processDueEscrowReleases(now);
 
+  if (completedHeld.length === 0 && autoRelease.checked === 0) {
+    notes.push(
+      "No Stripe payments are held on completed bookings. Run Payouts only releases escrow after the client funds checkout and the booking is completed.",
+    );
+  }
+
   return {
     stripeConfigured: true,
     checked: completedHeld.length + autoRelease.checked,
@@ -873,6 +935,7 @@ export async function processAdminPendingPayouts(
       skipped: completedSkipped,
     },
     notes: notes.slice(0, 8),
+    diagnostics,
   };
 }
 

@@ -7,10 +7,15 @@ export type AdminCommissionLedgerRowDto = {
   pilotName: string;
   clientName: string;
   amountGross: number;
+  /** Pilot net — used for PENDING payout totals. */
+  amountNet?: number;
   commissionAmount: number;
   currency: string;
   ratePercent: number;
   status: CommissionLedgerStatus;
+  provider?: string;
+  paymentStatus?: string;
+  releaseNote?: string | null;
   createdAt: string;
 };
 
@@ -21,6 +26,8 @@ export type AdminCommissionStatsDto = {
   commissionRateSubtext: string;
   pendingPayouts: number;
   pendingPayoutsSubtext: string;
+  /** Count of Stripe held + completed bookings (Run Payouts eligible). */
+  releaseEligibleCount?: number;
   settled30d: number;
   settled30dSubtext: string;
   currency: string;

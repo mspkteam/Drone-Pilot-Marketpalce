@@ -8,6 +8,10 @@ import { setPilotMembershipTier } from "@/lib/subscriptions/subscription";
 import { getStripe } from "@/lib/stripe/client";
 import { syncConnectAccount } from "@/lib/stripe/connect";
 import {
+  claimCheckoutFulfillment,
+  claimPaymentFailureNotify,
+} from "@/lib/stripe/fulfillment-claim";
+import {
   handleChangeOrderCheckoutCompleted,
   handleEscrowCheckoutCompleted,
   handleStripeChargeDisputeClosed,
@@ -19,9 +23,13 @@ async function notifyPaymentFailed(input: {
   kind?: string | null;
   bookingId?: string | null;
   orderId?: string | null;
+  dedupeKey: string;
   reason: string;
 }) {
   if (!input.userId) return;
+  const claimed = await claimPaymentFailureNotify(input.dedupeKey);
+  if (!claimed) return;
+
   const kindLabel =
     input.kind === "escrow"
       ? "booking escrow"
@@ -79,6 +87,9 @@ export async function confirmCheckoutSessionForUser(
 
 async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
   if (session.mode === "payment" && session.payment_status !== "paid") return;
+  // Always fulfill (idempotent). Only the first claimant may send success emails.
+  const shouldNotify = await claimCheckoutFulfillment(session.id);
+
   const meta = session.metadata ?? {};
   const kind = meta.kind;
   const userId = meta.userId;
@@ -100,7 +111,8 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       if (!result.ok && result.status !== 409) {
         throw new Error(`Membership fulfillment failed: ${result.error}`);
       }
-      if (userId) {
+      // Never email on 409 / second confirm path.
+      if (shouldNotify && userId && result.ok) {
         await sendNotification({
           userId,
           type: "payment_update",
@@ -121,7 +133,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       if (!result.ok && result.status !== 409) {
         throw new Error(`Instructor fulfillment failed: ${result.error}`);
       }
-      if (userId && result.ok) {
+      if (shouldNotify && userId && result.ok) {
         await sendNotification({
           userId,
           type: "payment_update",
@@ -139,6 +151,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       if (!userId) return;
       const result = await payBackgroundCheckDemo(userId, meta.consent === "1", {
         reference: paymentIntentId ?? session.id,
+        notify: shouldNotify,
       });
       if (!result.ok && result.status !== 400) {
         throw new Error(`Background check fulfillment failed: ${result.error}`);
@@ -150,6 +163,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       const result = await payUniformOrder(meta.orderId, userId, {
         stripeCheckoutSessionId: session.id,
         stripePaymentIntentId: paymentIntentId,
+        notify: shouldNotify,
       });
       if (!result.ok && result.status !== 400) {
         throw new Error(`Uniform order fulfillment failed: ${result.error}`);
@@ -157,10 +171,10 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       return;
     }
     case "escrow":
-      await handleEscrowCheckoutCompleted(session);
+      await handleEscrowCheckoutCompleted(session, { notify: shouldNotify });
       return;
     case "change_order":
-      await handleChangeOrderCheckoutCompleted(session);
+      await handleChangeOrderCheckoutCompleted(session, { notify: shouldNotify });
       return;
     case "client_setup":
       return;
@@ -202,6 +216,10 @@ export async function processStripeEvent(event: Stripe.Event): Promise<{ duplica
         kind: session.metadata?.kind,
         bookingId: session.metadata?.bookingId,
         orderId: session.metadata?.orderId,
+        dedupeKey:
+          session.metadata?.paymentId ||
+          session.metadata?.orderId ||
+          session.id,
         reason: "Your bank or card issuer declined the payment. You can try again from the dashboard.",
       });
       break;
@@ -228,6 +246,7 @@ export async function processStripeEvent(event: Stripe.Event): Promise<{ duplica
         kind: pi.metadata?.kind,
         bookingId: pi.metadata?.bookingId,
         orderId: pi.metadata?.orderId,
+        dedupeKey: paymentId || pi.metadata?.orderId || pi.id,
         reason:
           pi.last_payment_error?.message ??
           "Payment failed. Please try another card or contact your bank.",

@@ -28,7 +28,7 @@ describe("payment route security", () => {
   it("invoice PDF is scoped to the authenticated client payer", () => {
     const src = read("src/app/api/client/payments/[id]/invoice/route.ts");
     assert.match(src, /requireClientSession/);
-    assert.match(src, /listPaymentsForClientUser/);
+    assert.match(src, /getInvoiceForClientPayment/);
   });
 
   it("change-order accept passes the client user into Stripe Checkout", () => {

@@ -4,6 +4,16 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.17] — 2026-12-01
+
+### Fixed (duplicate emails, invoice template, admin payouts)
+
+- **Duplicate emails:** Checkout fulfillment claim (`fulfill:{sessionId}`) so webhook + confirm-checkout only notify once; membership/instructor notify only on real success (not 409); payment-failed dedupe across Checkout + PaymentIntent events; escrow/change-order/uniform/BG use conditional updates + notify flags.
+- **Invoice PDF:** Branded template with platform legal block (env), Bill To (client legal name / tax / address), stable `INV-{paymentId}` numbers, Stripe reference, line items; skips pending/failed payments.
+- **Admin Run Payouts:** Ledger **PENDING / READY TO RELEASE** now means Stripe held + booking completed (not uncollected commission / internal demo rows); legacy internal commissions marked collected; release API returns diagnostics when nothing is eligible.
+
+---
+
 ## [0.28.16] — 2026-12-01
 
 ### Fixed (pilot post-delivery / payout UX)

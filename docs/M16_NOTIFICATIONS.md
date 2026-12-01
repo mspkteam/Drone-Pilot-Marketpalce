@@ -78,6 +78,7 @@ Catalog export: `EMAIL_TEMPLATE_CATALOG`
 - **Template shell:** `renderRasEmailHtml` / `renderRasEmailText`
 - **Dev:** logs `[email] …` when SMTP is unset
 - **Production:** `SMTP_HOST` / `SMTP_USER` / `SMTP_PASSWORD` (or `SMTP_URL`) + `EMAIL_FROM`
+- **Idempotency:** Checkout success emails are claimed once per `session.id` (`fulfill:{sessionId}`); payment-failure emails once per payment/session key. Webhook + client confirm-checkout share the same fulfillment path without double-sending.
 
 ---
 

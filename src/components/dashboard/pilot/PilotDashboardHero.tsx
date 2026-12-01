@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AppIcon, ArrowUpRight, BadgeCheck } from "@/components/icons";
 import { PILOT_DASHBOARD_ROUTES } from "@/lib/pilot/dashboard-routes";
 import type { PilotDashboardPageData } from "@/lib/pilot/dashboard-page-data";
 
@@ -34,8 +35,16 @@ export function PilotDashboardHero({ data }: PilotDashboardHeroProps) {
           </p>
 
           <div className="pilot-dashboard-badges">
+            <span className="pilot-dashboard-badge pilot-dashboard-badge--gold">
+              {data.rankBadge}
+            </span>
             {data.isVerified ? (
               <span className="pilot-dashboard-badge pilot-dashboard-badge--verified">
+                <AppIcon
+                  icon={BadgeCheck}
+                  className="pilot-dashboard-badge-icon"
+                  strokeWidth={1.75}
+                />
                 Verified
               </span>
             ) : (
@@ -52,9 +61,11 @@ export function PilotDashboardHero({ data }: PilotDashboardHeroProps) {
         <div className="pilot-dashboard-hero-actions">
           <Link href={PILOT_DASHBOARD_ROUTES.browseJobs} className="pilot-dashboard-btn-primary">
             Browse Jobs
+            <AppIcon icon={ArrowUpRight} className="pilot-dashboard-btn-icon" strokeWidth={1.75} />
           </Link>
           <Link href={PILOT_DASHBOARD_ROUTES.profile} className="pilot-dashboard-btn-outline">
             Complete Profile
+            <AppIcon icon={ArrowUpRight} className="pilot-dashboard-btn-icon" strokeWidth={1.75} />
           </Link>
         </div>
       </div>

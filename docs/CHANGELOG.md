@@ -4,6 +4,16 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.21] — 2026-12-01
+
+### Fixed (restore meaningful icons + layout)
+
+- Restored Lucide dashboard shell nav icons (were incorrectly stripped).
+- Restored client stat icons, activity status icons, admin queue icons, pilot verified/CTA icons.
+- Fixed activity row flex alignment, card header dividers, and welcome title spacing.
+
+---
+
 ## [0.28.20] — 2026-12-01
 
 ### Changed (UI quality — sentence-case stats)

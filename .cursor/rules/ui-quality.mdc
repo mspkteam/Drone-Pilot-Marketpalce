@@ -10,8 +10,9 @@ Every UI element must justify its existence. Prefer a clean, restrained interfac
 ## Icons
 
 - Icons only for recognizable **action, status, or meaning** — never to fill space.
-- Do not auto-icon every heading, card, feature, or nav item; prefer clear text when meaning is already obvious.
-- One icon library only (Lucide via `AppIcon` / shell nav map). No emoji as UI icons.
+- **Keep** dashboard shell nav icons (`DashboardNavIcon`), topbar controls, notification bell, and status/type icons in lists/queues.
+- Do **not** strip meaningful icons while cleaning decoration. Remove only filler icons on headings, empty decorative glyphs, and emoji-as-icons.
+- Prefer clear text when an icon adds no meaning. One icon library only (Lucide via `AppIcon` / shell nav map).
 
 ## Structure
 

@@ -26,6 +26,7 @@ export function ClientDashboardCard({
           <div className="client-dashboard-card-action">{action}</div>
         ) : null}
       </header>
+      <div className="client-dashboard-card-divider" aria-hidden />
       <div className="client-dashboard-card-content">{children}</div>
     </article>
   );

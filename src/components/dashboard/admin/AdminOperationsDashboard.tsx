@@ -1,11 +1,29 @@
 import Link from "next/link";
+import { AppIcon } from "@/components/icons/AppIcon";
 import { AdminOperationsActions } from "@/components/dashboard/admin/AdminOperationsActions";
 import { AdminPlatformGrowthPanel } from "@/components/dashboard/admin/AdminPlatformGrowthPanel";
 import { AdminSystemIntegrityPanel } from "@/components/dashboard/admin/AdminSystemIntegrityPanel";
-import type { AdminOperationsDashboardData } from "@/types/admin-operations";
+import type {
+  AdminActionQueueItem,
+  AdminOperationsDashboardData,
+} from "@/types/admin-operations";
+import {
+  AlertTriangle,
+  ShieldCheck,
+  UserPlus,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 
 type AdminOperationsDashboardProps = {
   data: AdminOperationsDashboardData;
+};
+
+const QUEUE_ICONS: Record<AdminActionQueueItem["icon"], LucideIcon> = {
+  alert: AlertTriangle,
+  "user-plus": UserPlus,
+  wallet: Wallet,
+  shield: ShieldCheck,
 };
 
 export function AdminOperationsDashboard({ data }: AdminOperationsDashboardProps) {
@@ -58,20 +76,26 @@ export function AdminOperationsDashboard({ data }: AdminOperationsDashboardProps
             </div>
             {data.actionQueue.length > 0 ? (
               <ul className="admin-ops-queue-list">
-                {data.actionQueue.map((item) => (
-                  <li key={item.id}>
-                    <Link
-                      href={item.href}
-                      className={`admin-ops-queue-item admin-ops-queue-item--${item.tone}`}
-                    >
-                      <span className="admin-ops-queue-body">
-                        <span className="admin-ops-queue-type">{item.typeLabel}</span>
-                        <span className="admin-ops-queue-text">{item.text}</span>
-                      </span>
-                      <span className="admin-ops-queue-action">{item.actionLabel}</span>
-                    </Link>
-                  </li>
-                ))}
+                {data.actionQueue.map((item) => {
+                  const Glyph = QUEUE_ICONS[item.icon] ?? AlertTriangle;
+                  return (
+                    <li key={item.id}>
+                      <Link
+                        href={item.href}
+                        className={`admin-ops-queue-item admin-ops-queue-item--${item.tone}`}
+                      >
+                        <span className="admin-ops-queue-icon" aria-hidden>
+                          <AppIcon icon={Glyph} className="h-4 w-4" strokeWidth={1.75} />
+                        </span>
+                        <span className="admin-ops-queue-body">
+                          <span className="admin-ops-queue-type">{item.typeLabel}</span>
+                          <span className="admin-ops-queue-text">{item.text}</span>
+                        </span>
+                        <span className="admin-ops-queue-action">{item.actionLabel}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               <p className="admin-ops-empty">No critical items in queue.</p>

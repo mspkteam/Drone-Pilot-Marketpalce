@@ -20,7 +20,7 @@ export async function GET() {
   const body = {
     ok: database === "ok",
     service: "remote-air-service",
-    version: process.env.npm_package_version ?? "0.28.20",
+    version: process.env.npm_package_version ?? "0.28.21",
     time: new Date().toISOString(),
     checks: {
       database,

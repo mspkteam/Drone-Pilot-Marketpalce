@@ -1,6 +1,6 @@
 {
   "name": "drone-pilot-marketplace",
-  "version": "0.28.20",
+  "version": "0.28.21",
   "private": true,
   "scripts": {
     "dev": "next dev",

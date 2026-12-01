@@ -91,20 +91,50 @@
 .admin-reviews-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
+  align-items: center;
+  gap: 0.5rem;
   padding: 0.5rem 0;
 }
 
 .admin-reviews-filter {
-  min-height: 1.875rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
   border: 1px solid var(--dashboard-card-border);
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   background: transparent;
-  padding: 0 0.75rem;
+  padding: 0 0.875rem;
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--color-text-soft);
   cursor: pointer;
+}
+
+.admin-reviews-reason-select {
+  box-sizing: border-box;
+  min-width: 10rem;
+  min-height: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--dashboard-card-border);
+  border-radius: 0.375rem;
+  background: var(--color-panel);
+  padding: 0 2rem 0 0.75rem;
+  font-family: inherit;
+  font-size: 0.75rem;
+  color: var(--color-text);
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%238A847A' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.625rem center;
+  cursor: pointer;
+}
+
+.admin-reviews-reason-select:focus {
+  outline: none;
+  border-color: rgba(216, 179, 57, 0.45);
+  box-shadow: 0 0 0 2px rgba(216, 179, 57, 0.12);
 }
 
 .admin-reviews-filter:hover {

@@ -156,20 +156,35 @@
 }
 
 .pilot-marketplace-filter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
   min-width: 6.25rem;
-  height: 1.4375rem;
-  border: 1px solid rgba(216, 179, 57, 0.1);
-  border-radius: 1.3125rem;
+  min-height: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid rgba(216, 179, 57, 0.18);
+  border-radius: 999px;
   background: transparent;
-  padding: 0 0.5625rem;
-  font-size: 0.7rem;
-  font-weight: 400;
-  letter-spacing: 0.05em;
+  padding: 0 0.875rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: rgba(216, 179, 57, 0.5);
+  color: var(--color-text-soft);
   cursor: pointer;
   transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.pilot-marketplace-advanced-filters {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--dashboard-card-border);
 }
 
 .pilot-marketplace-filter:hover,

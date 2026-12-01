@@ -331,7 +331,7 @@ export function AdminReviewsModerationPanel() {
                     Set 5★
                   </button>
                   <select
-                    className="admin-reviews-filter"
+                    className="admin-reviews-reason-select"
                     aria-label="Removal reason"
                     value={reasonById[review.id] ?? ""}
                     onChange={(e) =>

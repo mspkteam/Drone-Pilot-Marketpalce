@@ -238,7 +238,6 @@
 .dashboard-app .stat-card,
 .dashboard-app .list-panel,
 .dashboard-app [class$="-table-wrap"],
-.dashboard-app [class*="-filters"],
 .dashboard-app [class*="-queue-panel"],
 .dashboard-app [class*="-chart-card"] {
   border-color: var(--dashboard-card-border);
@@ -356,26 +355,16 @@
   background: var(--color-surface-wash);
 }
 
-/* ——— Filters / chips / tabs ——— */
+/* ——— Filters / chips (opt-in; do not force all *-tab classes) ——— */
 .dashboard-app [class*="filter-chip"],
 .dashboard-app [class*="filter-pill"],
-.dashboard-app [class*="status-pill"],
-.dashboard-app [class*="-tab"]:not([class*="table"]),
-.dashboard-app .filter-pill {
+.dashboard-app [class*="status-pill"] {
   border-radius: var(--radius-control);
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text-soft);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .dashboard-app [class*="filter-chip--active"],
 .dashboard-app [class*="filter-pill--active"],
 .dashboard-app [class*="status-pill--active"],
-.dashboard-app [class*="-tab--active"],
 .dashboard-app [class*="-chip--active"],
 .dashboard-app .filter-pill-active {
   border-color: var(--color-border-gold);

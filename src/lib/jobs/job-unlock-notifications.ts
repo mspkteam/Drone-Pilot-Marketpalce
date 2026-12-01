@@ -2,8 +2,8 @@ import { prisma } from "@/lib/db";
 import { computeJobVisibleAt } from "@/lib/membership/membership";
 import { sendNotification } from "@/lib/notifications/notify";
 
-/** Slightly longer than the hourly cron so unlocks are not missed between runs. */
-export const JOB_UNLOCK_LOOKBACK_MS = 70 * 60 * 1000;
+/** Slightly longer than the daily Hobby cron so unlocks are not missed between runs. */
+export const JOB_UNLOCK_LOOKBACK_MS = 26 * 60 * 60 * 1000;
 
 export type JobUnlockWindow = {
   windowStart: Date;

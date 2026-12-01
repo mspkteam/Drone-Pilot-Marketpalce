@@ -19,7 +19,7 @@ describe("job unlock notification windows", () => {
   });
 
   it("detects unlocks inside the lookback window", () => {
-    const approvedAt = new Date(now.getTime() - 24 * 60 * 60 * 1000 - 10 * 60 * 1000);
+    const approvedAt = new Date(now.getTime() - 24 * 60 * 60 * 1000 - 10 * 60 * 60 * 1000);
     assert.equal(jobUnlockedInWindow(approvedAt, 24, now), true);
   });
 
@@ -36,7 +36,7 @@ describe("job unlock notification windows", () => {
   });
 
   it("handles zero-delay grades (immediate visibility)", () => {
-    const approvedAt = new Date(now.getTime() - 5 * 60 * 1000);
+    const approvedAt = new Date(now.getTime() - 5 * 60 * 60 * 1000);
     assert.equal(jobUnlockedInWindow(approvedAt, 0, now), true);
   });
 });

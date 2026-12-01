@@ -48,9 +48,10 @@ export function canTransitionBooking(
     in_progress: ["completed", "cancelled"],
   };
 
+  // Pilots start / cancel work; completion is via client delivery approval only.
   const pilotTransitions: Partial<Record<BookingStatus, BookingStatus[]>> = {
     confirmed: ["in_progress", "cancelled"],
-    in_progress: ["completed", "cancelled"],
+    in_progress: ["cancelled"],
   };
 
   const allowed =

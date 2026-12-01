@@ -16,7 +16,9 @@ export type ContractActionId =
   | "deliver"
   | "resubmit"
   | "view_delivery"
-  | "complete_job"
+  | "awaiting_client"
+  | "view_earnings"
+  | "payout_setup"
   | "view_contract"
   | "message"
   | "request_revision"
@@ -118,16 +120,28 @@ export function buildPilotContractActions(input: {
         href: deliverHref,
         tone: "outline",
       });
-      // After revisions are addressed and resubmitted, surface Complete Job
-      // as a status shortcut (client approval still finalizes the contract).
+      // Client must approve deliverables — pilots cannot force-complete.
       actions.push({
-        id: "complete_job",
-        label: "Complete Job",
-        href: detailHref,
+        id: "awaiting_client",
+        label: "Waiting for client review",
+        href: deliverHref,
         tone: "gold",
       });
       break;
     case "completed":
+      actions.push({
+        id: "view_earnings",
+        label: "View earnings",
+        href: "/dashboard/pilot/payments",
+        tone: "gold",
+      });
+      actions.push({
+        id: "payout_setup",
+        label: "Payout setup",
+        href: "/dashboard/pilot/payouts",
+        tone: "outline",
+      });
+      break;
     case "cancelled":
     case "pending":
     case "ready":

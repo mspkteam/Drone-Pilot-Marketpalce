@@ -23,7 +23,11 @@ describe("pilot contract actions", () => {
       false,
     );
     assert.equal(
-      actions.some((action) => action.id === "view_contract"),
+      actions.some((action) => action.id === "view_earnings"),
+      true,
+    );
+    assert.equal(
+      actions.some((action) => action.id === "payout_setup"),
       true,
     );
   });
@@ -49,7 +53,7 @@ describe("pilot contract actions", () => {
     );
   });
 
-  it("shows Complete Job after revisions are resubmitted", () => {
+  it("shows waiting for client after delivery is submitted", () => {
     const phase = resolvePilotContractPhase("in_progress", "submitted");
     assert.equal(phase, "awaiting_review");
 
@@ -63,6 +67,10 @@ describe("pilot contract actions", () => {
 
     assert.equal(
       actions.some((action) => action.label === "Complete Job"),
+      false,
+    );
+    assert.equal(
+      actions.some((action) => action.id === "awaiting_client"),
       true,
     );
     assert.equal(

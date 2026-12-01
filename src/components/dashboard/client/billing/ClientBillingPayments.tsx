@@ -26,11 +26,10 @@ type SavedCard = {
 
 function mapPaymentToInvoice(
   payment: PaymentListItemDto,
-  index: number,
 ): ClientBillingInvoice {
   return {
     id: payment.id,
-    invoiceId: `INV-${1001 + index}`,
+    invoiceId: payment.invoiceLabel,
     projectLabel: payment.booking.job.title,
     dateLabel: formatInvoiceDate(payment.createdAt),
     amount: formatInvoiceAmount(payment.amountGross + (payment.serviceFeeAmount ?? 0), payment.currency),

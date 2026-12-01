@@ -44,7 +44,7 @@ Trigger manually: `stripe trigger checkout.session.completed` (no metadata — w
 | Change order (held) | client Accept on change order → Checkout for delta + 6% | webhook `kind=change_order` → `charged` + pilot Transfer of delta net |
 | Escrow release | client approves delivery, or cron `GET /api/cron/release-payments` (14 days after submit) | Transfer of remaining pilot net; commission `collected` |
 | Approval reminders | same cron, day 7 and day 12 after delivery submit | email + in-app to client |
-| Invoice PDF | `GET /api/client/payments/[id]/invoice` | generated PDF (no Stripe Invoicing product) |
+| Invoice PDF | `GET /api/client/payments/[id]/invoice` | branded PDF with Bill To + platform legal block (env `INVOICE_*`); stable `INV-{id}`; no Stripe Invoicing product |
 | Client cards | `GET/POST/DELETE /api/client/billing/payment-methods` | setup-mode Checkout |
 
 ### Escrow rules

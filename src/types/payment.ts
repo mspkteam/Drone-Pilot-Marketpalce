@@ -52,4 +52,20 @@ export type PaymentListItemDto = PaymentDto & {
     job: { id: string; title: string };
   };
   counterpartyLabel: string;
+  /** Stable invoice number derived from payment id. */
+  invoiceLabel: string;
+  providerPaymentId?: string | null;
+};
+
+export type PaymentInvoiceBillToDto = {
+  name: string;
+  company: string | null;
+  email: string | null;
+  taxId: string | null;
+  addressLines: string[];
+};
+
+export type PaymentInvoiceDto = PaymentListItemDto & {
+  pilotLabel: string;
+  billTo: PaymentInvoiceBillToDto;
 };

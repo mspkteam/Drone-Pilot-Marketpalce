@@ -9,19 +9,44 @@ import type {
   CommissionLedgerStatus,
 } from "@/types/admin-commissions";
 
-function mapLedgerStatus(
-  paymentStatus: string,
-  commissionStatus: string | null,
-): CommissionLedgerStatus {
-  if (commissionStatus === "collected") return "SETTLED";
+/**
+ * Map payment/commission into ledger badge status.
+ * PENDING = Stripe escrow held on a completed booking (admin Run Payouts eligible).
+ * SETTLED = commission collected / internal ledger / escrow already released.
+ * HELD = everything else (unpaid, in-progress, disputed, failed).
+ */
+function mapLedgerStatus(input: {
+  provider: string;
+  paymentStatus: string;
+  commissionStatus: string | null;
+  bookingStatus: string;
+  hasOpenDispute: boolean;
+}): CommissionLedgerStatus {
+  const { provider, paymentStatus, commissionStatus, bookingStatus, hasOpenDispute } =
+    input;
+
+  if (commissionStatus === "collected" || paymentStatus === "succeeded") {
+    return "SETTLED";
+  }
   if (
     commissionStatus === "waived" ||
     paymentStatus === "refunded" ||
-    paymentStatus === "failed"
+    paymentStatus === "failed" ||
+    paymentStatus === "held_dispute" ||
+    hasOpenDispute
   ) {
     return "HELD";
   }
-  return "PENDING";
+  if (
+    provider === "stripe" &&
+    paymentStatus === "held" &&
+    bookingStatus === "completed" &&
+    !hasOpenDispute
+  ) {
+    return "PENDING";
+  }
+  // Unpaid escrow, in-progress bookings, internal calculated leftovers, etc.
+  return "HELD";
 }
 
 function commissionAmount(amountGross: number, rate: number): number {
@@ -40,6 +65,15 @@ export async function getAdminCommissionsData(): Promise<AdminCommissionsRespons
   const commissionRate = await getEffectiveCommissionRate();
   const ratePercent = Math.round(commissionRate * 100);
 
+  // Heal legacy internal rows so they don't look like releasable payouts.
+  await prisma.commission.updateMany({
+    where: {
+      status: "calculated",
+      payment: { provider: "internal", status: "succeeded" },
+    },
+    data: { status: "collected" },
+  });
+
   const payments = await prisma.payment.findMany({
     include: {
       commission: true,
@@ -48,6 +82,7 @@ export async function getAdminCommissionsData(): Promise<AdminCommissionsRespons
           job: { select: { id: true, title: true } },
           pilotProfile: { select: { displayName: true } },
           clientProfile: { select: { contactName: true, companyName: true } },
+          dispute: { select: { status: true } },
         },
       },
     },
@@ -68,6 +103,10 @@ export async function getAdminCommissionsData(): Promise<AdminCommissionsRespons
     const clientName =
       payment.booking.clientProfile.companyName ??
       payment.booking.clientProfile.contactName;
+    const hasOpenDispute = Boolean(
+      payment.booking.dispute &&
+        !["resolved", "closed"].includes(payment.booking.dispute.status),
+    );
 
     return {
       id: payment.id,
@@ -76,10 +115,20 @@ export async function getAdminCommissionsData(): Promise<AdminCommissionsRespons
       pilotName: payment.booking.pilotProfile.displayName,
       clientName,
       amountGross: payment.amountGross,
+      amountNet: payment.amountNet,
       commissionAmount: commissionAmount(payment.amountGross, commissionRate),
       currency: payment.currency,
       ratePercent,
-      status: mapLedgerStatus(payment.status, payment.commission?.status ?? null),
+      status: mapLedgerStatus({
+        provider: payment.provider,
+        paymentStatus: payment.status,
+        commissionStatus: payment.commission?.status ?? null,
+        bookingStatus: payment.booking.status,
+        hasOpenDispute,
+      }),
+      provider: payment.provider,
+      paymentStatus: payment.status,
+      releaseNote: payment.releaseNote,
       createdAt: payment.createdAt.toISOString(),
     };
   });
@@ -115,9 +164,10 @@ function computeStatsFromLedger(
     })
     .reduce((sum, row) => sum + row.commissionAmount, 0);
 
+  // PENDING = release-eligible escrow; sum pilot net (what Run Payouts pays).
   const pendingRows = ledger.filter((row) => row.status === "PENDING");
   const pendingPayouts = pendingRows.reduce(
-    (sum, row) => sum + row.commissionAmount,
+    (sum, row) => sum + (row.amountNet ?? row.commissionAmount),
     0,
   );
 
@@ -145,13 +195,16 @@ function computeStatsFromLedger(
     commissionRatePercent: ratePercent,
     commissionRateSubtext: "from platform configuration",
     pendingPayouts,
-    pendingPayoutsSubtext: `${pendingRows.length} mission${
-      pendingRows.length === 1 ? "" : "s"
-    }`,
+    pendingPayoutsSubtext:
+      pendingRows.length === 0
+        ? "0 releasable (Stripe held + completed)"
+        : `${pendingRows.length} mission${
+            pendingRows.length === 1 ? "" : "s"
+          } ready to release`,
+    releaseEligibleCount: pendingRows.length,
     settled30d,
     settled30dSubtext: growthSubtext(settled30d, settledPrev30d),
     currency,
     usingMockGrowth: ledger.length < 2,
   };
 }
-

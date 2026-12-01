@@ -69,7 +69,7 @@ Proposal submit blocker from Morosoft sticky extras: fixed in v0.27.114 (drafts 
 | 20 | View profile 404 | Done | Dashboard client route + public `/pilots/[id]` directory links (v0.27.122) |
 | 21 | Button sizes consistent | Done | Primary paths use shared heights; some legacy `.ras-btn` remain 2.5rem |
 | 22 | Revision: no prompt after submit; pilot receives request | Done | |
-| 23 | Invoice PDF downloadable | Done (code) — `/api/client/payments/[id]/invoice` | |
+| 23 | Invoice PDF downloadable | Done (code) — branded `/api/client/payments/[id]/invoice` with Bill To + stable INV id (v0.28.17) | |
 | 24 | Invite code copyable link + purpose copy | Done | |
 
 ### Morosoft sticky extras (Client #20 area)

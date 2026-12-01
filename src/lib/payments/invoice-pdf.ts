@@ -1,9 +1,11 @@
 import PDFDocument from "pdfkit";
-import type { PaymentListItemDto } from "@/types/payment";
+import { getInvoicePlatformProfile } from "@/lib/payments/invoice-branding";
+import type { PaymentInvoiceDto } from "@/types/payment";
 
 const GOLD = "#b8962e";
 const INK = "#141414";
 const MUTED = "#5c5c5c";
+const RULE = "#d6d3d1";
 
 function money(amount: number, currency: string) {
   return `${currency} ${amount.toLocaleString(undefined, {
@@ -12,19 +14,19 @@ function money(amount: number, currency: string) {
   })}`;
 }
 
-/** Simple RAS invoice/receipt PDF for a client payment row. */
+/** Branded RAS invoice/receipt PDF for a client payment. */
 export function renderPaymentInvoicePdf(
-  payment: PaymentListItemDto,
-  invoiceLabel: string,
+  invoice: PaymentInvoiceDto,
 ): Promise<Buffer> {
   return new Promise((resolve, reject) => {
+    const platform = getInvoicePlatformProfile();
     const doc = new PDFDocument({
       size: "LETTER",
-      margins: { top: 56, bottom: 56, left: 56, right: 56 },
+      margins: { top: 48, bottom: 48, left: 56, right: 56 },
       info: {
-        Title: invoiceLabel,
-        Author: "Remote Air Service",
-        Subject: "Job payment receipt",
+        Title: invoice.invoiceLabel,
+        Author: platform.legalName,
+        Subject: "Job payment invoice",
       },
     });
     const chunks: Buffer[] = [];
@@ -32,48 +34,105 @@ export function renderPaymentInvoicePdf(
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    const total = payment.amountGross + (payment.serviceFeeAmount ?? 0);
-    const date = new Date(payment.createdAt).toLocaleDateString("en-US", {
+    const total = invoice.amountGross + (invoice.serviceFeeAmount ?? 0);
+    const date = new Date(invoice.createdAt).toLocaleDateString("en-US", {
       year: "numeric",
       month: "long",
       day: "numeric",
     });
 
-    doc.font("Helvetica-Bold").fontSize(18).fillColor(INK).text("Remote Air Service");
-    doc.font("Helvetica").fontSize(10).fillColor(GOLD).text("Payment receipt", { continued: false });
-    doc.moveDown(1.5);
+    // Header
+    doc.font("Helvetica-Bold").fontSize(20).fillColor(INK).text(platform.legalName);
+    doc.font("Helvetica").fontSize(10).fillColor(GOLD).text("INVOICE / PAYMENT RECEIPT");
+    doc.moveDown(0.4);
+    for (const line of platform.addressLines) {
+      doc.font("Helvetica").fontSize(9).fillColor(MUTED).text(line);
+    }
+    if (platform.taxId) {
+      doc.font("Helvetica").fontSize(9).fillColor(MUTED).text(`Tax ID: ${platform.taxId}`);
+    }
+    doc.text(`Support: ${platform.supportEmail}`);
 
-    doc.font("Helvetica-Bold").fontSize(12).fillColor(INK).text(invoiceLabel);
-    doc.font("Helvetica").fontSize(10).fillColor(MUTED).text(`Date: ${date}`);
-    doc.text(`Status: ${payment.status}`);
-    doc.text(`Provider: ${payment.provider}`);
-    doc.moveDown();
+    doc.moveDown(0.8);
+    doc.moveTo(56, doc.y).lineTo(556, doc.y).strokeColor(RULE).stroke();
+    doc.moveDown(0.8);
 
-    doc.font("Helvetica-Bold").fontSize(11).fillColor(INK).text("Project");
-    doc.font("Helvetica").fontSize(10).fillColor(MUTED).text(payment.booking.job.title);
-    doc.text(`Pilot: ${payment.counterpartyLabel}`);
-    doc.moveDown();
-
-    doc.font("Helvetica-Bold").fontSize(11).fillColor(INK).text("Amounts");
+    // Meta
+    doc.font("Helvetica-Bold").fontSize(12).fillColor(INK).text(invoice.invoiceLabel);
     doc.font("Helvetica").fontSize(10).fillColor(MUTED);
-    doc.text(`Job amount: ${money(payment.amountGross, payment.currency)}`);
+    doc.text(`Invoice date: ${date}`);
+    doc.text(`Status: ${invoice.status}`);
+    doc.text(`Payment method: ${invoice.provider}`);
+    if (invoice.providerPaymentId) {
+      doc.text(`Reference: ${invoice.providerPaymentId}`);
+    }
+    doc.moveDown();
+
+    // Bill to
+    doc.font("Helvetica-Bold").fontSize(11).fillColor(INK).text("Bill to");
+    doc.font("Helvetica").fontSize(10).fillColor(MUTED);
+    doc.text(invoice.billTo.name);
+    if (invoice.billTo.company && invoice.billTo.company !== invoice.billTo.name) {
+      doc.text(invoice.billTo.company);
+    }
+    if (invoice.billTo.email) doc.text(invoice.billTo.email);
+    for (const line of invoice.billTo.addressLines) {
+      doc.text(line);
+    }
+    if (invoice.billTo.taxId) {
+      doc.text(`Tax ID: ${invoice.billTo.taxId}`);
+    }
+    doc.moveDown();
+
+    // Project
+    doc.font("Helvetica-Bold").fontSize(11).fillColor(INK).text("Project");
+    doc.font("Helvetica").fontSize(10).fillColor(MUTED);
+    doc.text(invoice.booking.job.title);
+    doc.text(`Pilot: ${invoice.pilotLabel}`);
+    doc.text(`Booking: ${invoice.booking.id}`);
+    doc.moveDown();
+
+    // Amounts table-ish
+    doc.font("Helvetica-Bold").fontSize(11).fillColor(INK).text("Amounts");
+    doc.moveDown(0.3);
+    const rowY = doc.y;
+    doc.font("Helvetica").fontSize(10).fillColor(MUTED);
+    doc.text("Job amount", 56, rowY, { continued: false });
+    doc.text(money(invoice.amountGross, invoice.currency), 400, rowY, {
+      width: 140,
+      align: "right",
+    });
+    doc.moveDown(0.3);
+    const feeY = doc.y;
+    doc.text("Client service fee (6%)", 56, feeY);
     doc.text(
-      `Service fee (6%): ${money(payment.serviceFeeAmount ?? 0, payment.currency)}`,
+      money(invoice.serviceFeeAmount ?? 0, invoice.currency),
+      400,
+      feeY,
+      { width: 140, align: "right" },
     );
+    doc.moveDown(0.6);
+    doc.moveTo(56, doc.y).lineTo(556, doc.y).strokeColor(RULE).stroke();
     doc.moveDown(0.5);
-    doc.font("Helvetica-Bold").fontSize(12).fillColor(INK).text(
-      `Total charged: ${money(total, payment.currency)}`,
-    );
-    if (payment.commission) {
-      doc.moveDown(0.5);
+    const totalY = doc.y;
+    doc.font("Helvetica-Bold").fontSize(12).fillColor(INK).text("Total charged", 56, totalY);
+    doc.text(money(total, invoice.currency), 400, totalY, {
+      width: 140,
+      align: "right",
+    });
+
+    if (invoice.commission) {
+      doc.moveDown(1);
       doc.font("Helvetica").fontSize(9).fillColor(MUTED).text(
-        `Platform commission (pilot side): ${money(payment.commission.amount, payment.currency)} at ${(payment.commission.rate * 100).toFixed(0)}%.`,
+        `Platform commission retained from pilot payout: ${money(invoice.commission.amount, invoice.currency)} at ${(invoice.commission.rate * 100).toFixed(0)}%.`,
+        { width: 480 },
       );
     }
 
     doc.moveDown(2);
     doc.font("Helvetica").fontSize(8).fillColor(MUTED).text(
-      "This receipt is generated by Remote Air Service for your records. Escrowed funds are held until delivery is approved or auto-released per platform terms.",
+      "This invoice is generated by Remote Air Service for your records. Escrowed funds are held until delivery is approved or auto-released per platform terms. Questions: " +
+        platform.supportEmail,
       { width: 480 },
     );
 

@@ -1,11 +1,15 @@
 import type { Commission, Payment } from "@/generated/prisma/client";
 import { getEffectiveCommissionRateForPilot } from "@/lib/admin/pilot-rates";
 import { calculateCommission } from "@/lib/commission/constants";
+import { parseBillingAddress } from "@/lib/client/profile";
+import { parseClientProfilePreferences } from "@/lib/client/preferences";
 import { prisma } from "@/lib/db";
+import { invoiceLabelForPaymentId } from "@/lib/payments/invoice-number";
 import type {
   CommissionDto,
   CommissionStatus,
   PaymentDto,
+  PaymentInvoiceDto,
   PaymentListItemDto,
   PaymentStatus,
 } from "@/types/payment";
@@ -79,6 +83,8 @@ function toListItem(
       job: payment.booking.job,
     },
     counterpartyLabel,
+    invoiceLabel: invoiceLabelForPaymentId(payment.id),
+    providerPaymentId: payment.providerPaymentId,
   };
 }
 
@@ -129,6 +135,7 @@ export async function recordPaymentForCompletedBooking(bookingId: string) {
       },
     });
 
+    // Internal ledger rows are already "settled" — no Stripe escrow to release.
     await tx.commission.create({
       data: {
         bookingId: booking.id,
@@ -136,12 +143,93 @@ export async function recordPaymentForCompletedBooking(bookingId: string) {
         rate,
         amount,
         currency: booking.currency,
-        status: "calculated",
+        status: "collected",
       },
     });
 
     return payment;
   });
+}
+
+/** Build a full invoice payload for PDF download (client payer only). */
+export async function getInvoiceForClientPayment(
+  userId: string,
+  paymentId: string,
+): Promise<PaymentInvoiceDto | null> {
+  const payment = await prisma.payment.findFirst({
+    where: { id: paymentId, payerUserId: userId },
+    include: {
+      commission: true,
+      booking: {
+        select: {
+          id: true,
+          job: { select: { id: true, title: true } },
+          pilotProfile: { select: { displayName: true } },
+          clientProfile: {
+            select: {
+              contactName: true,
+              companyName: true,
+              billingAddress: true,
+              preferencesJson: true,
+              user: { select: { email: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+  if (!payment) return null;
+
+  if (payment.status === "pending" || payment.status === "failed") {
+    return null;
+  }
+
+  const prefs = parseClientProfilePreferences(
+    payment.booking.clientProfile.preferencesJson,
+  );
+  const billing = parseBillingAddress(
+    payment.booking.clientProfile.billingAddress,
+  );
+  const addressLines: string[] = [];
+  if (billing) {
+    if (billing.line1) addressLines.push(billing.line1);
+    const cityLine = [billing.city, billing.region, billing.postalCode]
+      .filter(Boolean)
+      .join(", ");
+    if (cityLine) addressLines.push(cityLine);
+    if (billing.country) addressLines.push(billing.country);
+  }
+
+  const listItem = toListItem(
+    {
+      ...payment,
+      booking: {
+        id: payment.booking.id,
+        job: payment.booking.job,
+        pilotProfile: payment.booking.pilotProfile,
+        clientProfile: {
+          contactName: payment.booking.clientProfile.contactName,
+          companyName: payment.booking.clientProfile.companyName,
+        },
+      },
+    },
+    "client",
+  );
+
+  return {
+    ...listItem,
+    pilotLabel: payment.booking.pilotProfile.displayName,
+    billTo: {
+      name:
+        prefs.legalName?.trim() ||
+        payment.booking.clientProfile.contactName ||
+        "Client",
+      company: payment.booking.clientProfile.companyName,
+      email: payment.booking.clientProfile.user.email,
+      taxId: prefs.taxId?.trim() || null,
+      addressLines,
+    },
+  };
 }
 
 export async function getPaymentForBooking(bookingId: string) {

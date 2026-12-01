@@ -83,17 +83,14 @@ export function AdminClientsPanel() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="dashboard-filter-bar">
+    <div className="admin-queue-page">
+      <div className="admin-queue-filters">
         {FILTERS.map((f) => (
           <button
             key={f.value}
             type="button"
             onClick={() => setFilter(f.value)}
-            className={cn(
-              "filter-pill",
-              filter === f.value && "filter-pill-active",
-            )}
+            className={cn("filter-pill", filter === f.value && "filter-pill-active")}
           >
             {f.label}
           </button>
@@ -104,37 +101,36 @@ export function AdminClientsPanel() {
       </div>
 
       {error ? (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="ras-alert ras-alert--danger" role="alert">
           {error}
         </p>
       ) : null}
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">Loading clients…</p>
+        <p className="admin-queue-muted">Loading clients…</p>
       ) : visible.length === 0 ? (
-        <p className="empty-state">No clients in this queue.</p>
+        <div className="admin-queue-empty">
+          <p className="admin-queue-empty-title">No clients in this queue</p>
+          <p className="admin-queue-muted">Try another filter.</p>
+        </div>
       ) : (
-        <ul className="list-panel">
+        <ul className="admin-queue-list">
           {visible.map((c) => (
-            <li
-              key={c.id}
-              className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
-            >
+            <li key={c.id} className="admin-queue-card">
               <div>
-                <p className="font-medium">{c.contactName}</p>
-                <p className="text-sm text-muted-foreground">
+                <p className="admin-queue-card-title">{c.contactName}</p>
+                <p className="admin-queue-card-meta">
                   {c.email}
                   {c.companyName ? ` · ${c.companyName}` : ""}
                 </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {c.jobCount} job{c.jobCount === 1 ? "" : "s"} · Status{" "}
-                  {c.status}
+                <p className="admin-queue-card-sub">
+                  {c.jobCount} job{c.jobCount === 1 ? "" : "s"} · Status {c.status}
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="admin-queue-card-actions">
                 <Link
                   href={`/dashboard/admin/users/${c.userId}?from=clients`}
-                  className="text-sm text-gold-dark hover:text-gold"
+                  className="admin-queue-link"
                 >
                   View profile
                 </Link>

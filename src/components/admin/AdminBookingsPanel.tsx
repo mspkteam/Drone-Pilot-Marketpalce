@@ -3,17 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { BookingStatusBadge } from "@/components/bookings/BookingStatusBadge";
 import { Button } from "@/components/ui/Button";
-import type { BookingListItemDto } from "@/types/booking";
-import { BOOKING_STATUSES, type BookingStatus } from "@/types/booking";
+import { bookingStatusFilterTabs } from "@/lib/ui/status-filter-tabs";
 import { cn } from "@/lib/utils";
+import type { BookingListItemDto } from "@/types/booking";
+import { type BookingStatus } from "@/types/booking";
 
-const FILTERS: { value: BookingStatus | "all"; label: string }[] = [
-  { value: "all", label: "All" },
-  ...BOOKING_STATUSES.map((s) => ({
-    value: s,
-    label: s.replace("_", " "),
-  })),
-];
+const FILTERS = bookingStatusFilterTabs();
 
 export function AdminBookingsPanel() {
   const [filter, setFilter] = useState<BookingStatus | "all">("all");
@@ -69,17 +64,14 @@ export function AdminBookingsPanel() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="dashboard-filter-bar">
+    <div className="admin-queue-page">
+      <div className="admin-queue-filters">
         {FILTERS.map((f) => (
           <button
             key={f.value}
             type="button"
             onClick={() => setFilter(f.value)}
-            className={cn(
-              "filter-pill capitalize",
-              filter === f.value && "filter-pill-active",
-            )}
+            className={cn("filter-pill", filter === f.value && "filter-pill-active")}
           >
             {f.label}
           </button>
@@ -96,27 +88,27 @@ export function AdminBookingsPanel() {
       ) : null}
 
       {loading ? (
-        <p className="ras-help">Loading bookings…</p>
+        <p className="admin-queue-muted">Loading bookings…</p>
       ) : bookings.length === 0 ? (
-        <p className="ras-panel ras-muted text-sm">No bookings in this queue.</p>
+        <div className="admin-queue-empty">
+          <p className="admin-queue-empty-title">No bookings in this queue</p>
+          <p className="admin-queue-muted">Try another status filter.</p>
+        </div>
       ) : (
-        <ul className="ras-panel ras-panel--flush divide-y divide-[var(--color-border-divider)] overflow-hidden">
+        <ul className="admin-queue-list">
           {bookings.map((b) => (
-            <li
-              key={b.id}
-              className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:justify-between"
-            >
+            <li key={b.id} className="admin-queue-card">
               <div>
-                <p className="font-medium text-[var(--color-text)]">{b.job.title}</p>
-                <p className="ras-muted text-sm">
-                  {b.pilot.displayName} · {b.client.contactName}
+                <p className="admin-queue-card-title">{b.job.title}</p>
+                <p className="admin-queue-card-meta">
+                  {(b.pilot.displayName?.trim() || "Pilot")} ·{" "}
+                  {b.client.contactName || "Client"}
                 </p>
-                <p className="ras-soft text-xs">
-                  {b.currency} {b.agreedAmount.toLocaleString()} ·{" "}
-                  {b.job.locationLabel}
+                <p className="admin-queue-card-sub">
+                  {b.currency} {b.agreedAmount.toLocaleString()} · {b.job.locationLabel}
                 </p>
               </div>
-              <div className="flex flex-col items-start gap-2 sm:items-end">
+              <div className="admin-queue-card-actions">
                 <BookingStatusBadge status={b.status} />
                 {b.status !== "completed" && b.status !== "cancelled" ? (
                   <div className="flex flex-wrap gap-2">

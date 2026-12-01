@@ -53,6 +53,19 @@
   transition: color 0.15s ease;
 }
 
+.client-bookings-back {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.client-bookings-back:hover {
+  color: var(--color-gold);
+}
+
 .client-bookings-header-link:hover {
   color: var(--color-gold-soft);
 }
@@ -220,4 +233,77 @@
   font-size: 0.75rem;
   line-height: 1.45;
   color: var(--color-text-dim);
+}
+
+.client-reviews-reconsideration {
+  margin-bottom: 1.25rem;
+}
+
+.client-reviews-reconsideration:empty {
+  display: none;
+}
+
+.client-reviews-card {
+  cursor: default;
+}
+
+.client-reviews-rating-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.35rem;
+}
+
+.client-reviews-comment {
+  margin: 0.75rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--color-text-soft);
+  white-space: pre-wrap;
+}
+
+.client-offers-page {
+  width: 100%;
+  min-width: 0;
+}
+
+.client-offers-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.client-offers-card {
+  border: 1px solid rgba(49, 45, 40, 0.6);
+  border-radius: 0.75rem;
+  background: #181613;
+  padding: 1.125rem 1.25rem;
+  box-shadow:
+    0 10px 30px -20px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.client-offers-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.client-offers-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+@media (min-width: 640px) {
+  .client-offers-actions {
+    align-items: flex-end;
+  }
 }

@@ -6,6 +6,7 @@ import { DashboardPageLayout } from "@/components/dashboard";
 import { isAdminRole, type UserRole } from "@/types/roles";
 import "@/styles/admin-dashboard.css";
 import "@/styles/admin-personnel.css";
+import "@/styles/admin-queue.css";
 
 export const metadata = { title: "Pilot Approvals" };
 

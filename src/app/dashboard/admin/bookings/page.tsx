@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { AdminBookingsPanel } from "@/components/admin/AdminBookingsPanel";
-import { PageHeader } from "@/components/layout/PageHeader";
+import { DashboardPageLayout } from "@/components/dashboard";
 import { isAdminRole, type UserRole } from "@/types/roles";
+import "@/styles/admin-queue.css";
 
 export const metadata = { title: "Bookings" };
 
@@ -14,14 +15,18 @@ export default async function AdminBookingsPage() {
   }
 
   return (
-    <>
-      <PageHeader
-        title="Bookings"
-        description="Monitor and support booking lifecycle across the platform."
-      />
-      <div className="mt-8 w-full">
+    <DashboardPageLayout className="admin-queue-shell">
+      <div className="admin-queue-page">
+        <header className="admin-queue-header">
+          <div>
+            <h1 className="admin-queue-title">Bookings</h1>
+            <p className="admin-queue-subtitle">
+              Monitor and support booking lifecycle across the platform.
+            </p>
+          </div>
+        </header>
         <AdminBookingsPanel />
       </div>
-    </>
+    </DashboardPageLayout>
   );
 }

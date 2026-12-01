@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApplicationStatusBadge } from "@/components/applications/ApplicationStatusBadge";
 import { Button } from "@/components/ui/Button";
+import { formatDisplayDateShort } from "@/lib/format/date";
 import type { AdminApplicationDto } from "@/types/admin";
 import type { ApplicationStatus } from "@/types/application";
 
@@ -36,40 +37,44 @@ export function AdminApplicationsPanel() {
   }, [load]);
 
   return (
-    <div className="space-y-6">
-      <Button type="button" variant="ghost" size="sm" onClick={() => void load()}>
-        Refresh
-      </Button>
+    <div className="admin-queue-page">
+      <div className="admin-queue-filters">
+        <Button type="button" variant="ghost" size="sm" onClick={() => void load()}>
+          Refresh
+        </Button>
+      </div>
 
       {error ? (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="ras-alert ras-alert--danger" role="alert">
           {error}
         </p>
       ) : null}
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">Loading applications…</p>
+        <p className="admin-queue-muted">Loading applications…</p>
       ) : applications.length === 0 ? (
-        <p className="empty-state">
-          No applications yet.
-        </p>
+        <div className="admin-queue-empty">
+          <p className="admin-queue-empty-title">No applications yet</p>
+          <p className="admin-queue-muted">
+            Pilot bids will appear here as jobs receive proposals.
+          </p>
+        </div>
       ) : (
-        <ul className="list-panel">
+        <ul className="admin-queue-list">
           {applications.map((a) => (
-            <li
-              key={a.id}
-              className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between"
-            >
+            <li key={a.id} className="admin-queue-card">
               <div>
-                <p className="font-medium">{a.jobTitle}</p>
-                <p className="text-sm text-muted-foreground">
+                <p className="admin-queue-card-title">{a.jobTitle}</p>
+                <p className="admin-queue-card-meta">
                   {a.pilotName} · {a.currency} {a.proposedAmount.toLocaleString()}
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  {new Date(a.submittedAt).toLocaleString()}
+                <p className="admin-queue-card-sub">
+                  Submitted {formatDisplayDateShort(a.submittedAt)}
                 </p>
               </div>
-              <ApplicationStatusBadge status={a.status as ApplicationStatus} />
+              <div className="admin-queue-card-actions">
+                <ApplicationStatusBadge status={a.status as ApplicationStatus} />
+              </div>
             </li>
           ))}
         </ul>

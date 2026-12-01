@@ -1,0 +1,188 @@
+/* Shared admin queue list pattern (bookings / applications / waitlist / approvals) */
+
+.admin-queue-shell.dashboard-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  gap: 0;
+}
+
+.admin-queue-page {
+  width: 100%;
+  min-width: 0;
+}
+
+.admin-queue-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.admin-queue-title {
+  margin: 0;
+  font-size: 1.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--color-text);
+}
+
+.admin-queue-subtitle {
+  margin: 0.5rem 0 0;
+  max-width: 42rem;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}
+
+.admin-queue-meta {
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+  color: var(--color-text-soft);
+}
+
+.admin-queue-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.admin-queue-muted {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.admin-queue-empty {
+  border: 1px solid var(--dashboard-card-border);
+  border-radius: 0.75rem;
+  background: var(--color-card-warm);
+  padding: 1.5rem 1.25rem;
+}
+
+.admin-queue-empty-title {
+  margin: 0 0 0.35rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.admin-queue-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.admin-queue-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  border: 1px solid var(--dashboard-card-border);
+  border-radius: 0.75rem;
+  background: var(--color-card-warm);
+  padding: 1.125rem 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .admin-queue-card {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+}
+
+.admin-queue-card-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.admin-queue-card-meta {
+  margin: 0.35rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--color-text-soft);
+}
+
+.admin-queue-card-sub {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  color: var(--color-text-dim);
+}
+
+.admin-queue-card-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+@media (min-width: 768px) {
+  .admin-queue-card-actions {
+    align-items: flex-end;
+  }
+}
+
+.admin-queue-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--dashboard-card-border);
+  border-radius: 0.75rem;
+  background: var(--color-card-warm);
+}
+
+.admin-queue-table {
+  width: 100%;
+  min-width: 44rem;
+  border-collapse: collapse;
+}
+
+.admin-queue-table th,
+.admin-queue-table td {
+  padding: 0.875rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border-divider);
+  font-size: 0.8125rem;
+}
+
+.admin-queue-table th {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-soft);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.admin-queue-table td {
+  color: var(--color-text);
+}
+
+.admin-queue-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-queue-table .muted {
+  color: var(--color-text-soft);
+}
+
+.admin-queue-link {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-gold);
+  text-decoration: none;
+}
+
+.admin-queue-link:hover {
+  color: var(--color-gold-soft);
+}

@@ -70,16 +70,14 @@ export function AdminPilotsPanel() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="dashboard-filter-bar">
+    <div className="admin-queue-page">
+      <div className="admin-queue-filters">
         {FILTERS.map((f) => (
           <button
             key={f.value}
             type="button"
             onClick={() => setFilter(f.value)}
-            className={cn(
-              "filter-pill", filter === f.value && "filter-pill-active"
-            )}
+            className={cn("filter-pill", filter === f.value && "filter-pill-active")}
           >
             {f.label}
           </button>
@@ -90,35 +88,33 @@ export function AdminPilotsPanel() {
       </div>
 
       {error ? (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="ras-alert ras-alert--danger" role="alert">
           {error}
         </p>
       ) : null}
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">Loading pilots…</p>
+        <p className="admin-queue-muted">Loading pilots…</p>
       ) : pilots.length === 0 ? (
-        <p className="empty-state">
-          No pilots in this queue.
-        </p>
+        <div className="admin-queue-empty">
+          <p className="admin-queue-empty-title">No pilots in this queue</p>
+          <p className="admin-queue-muted">Try another status filter.</p>
+        </div>
       ) : (
-        <ul className="list-panel">
+        <ul className="admin-queue-list">
           {pilots.map((p) => (
-            <li
-              key={p.id}
-              className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
-            >
+            <li key={p.id} className="admin-queue-card">
               <div>
-                <p className="font-medium">{p.displayName}</p>
-                <p className="text-sm text-muted-foreground">{p.email}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="admin-queue-card-title">{p.displayName}</p>
+                <p className="admin-queue-card-meta">{p.email}</p>
+                <p className="admin-queue-card-sub">
                   {p.locationCity ?? "—"}
                   {p.locationRegion ? `, ${p.locationRegion}` : ""} · License{" "}
                   {p.licenseNumber}
                   {p.isPublic ? " · Public" : ""}
                 </p>
                 {p.membershipTierName ? (
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="admin-queue-card-sub">
                     {p.membershipTierName} ({p.membershipTierCode}) ·{" "}
                     {p.membershipStatus} · visibility{" "}
                     {p.jobVisibilityDelayHours === 0
@@ -128,29 +124,24 @@ export function AdminPilotsPanel() {
                     {p.instructorEligible ? " · instructor" : ""}
                   </p>
                 ) : (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    No active membership tier
-                  </p>
+                  <p className="admin-queue-card-sub">No active membership tier</p>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="admin-queue-card-actions">
                 <PilotStatusBadge status={p.status} />
                 {p.status === "approved" && isPublicPilotProfileEnabled() ? (
-                  <Link
-                    href={`/pilots/${p.id}`}
-                    className="text-sm text-gold-dark hover:text-gold"
-                  >
+                  <Link href={`/pilots/${p.id}`} className="admin-queue-link">
                     Public profile
                   </Link>
                 ) : null}
                 <Link
                   href={`/dashboard/admin/users/${p.userId}?from=pilots`}
-                  className="text-sm text-gold-dark hover:text-gold"
+                  className="admin-queue-link"
                 >
                   View profile
                 </Link>
                 {p.status === "pending_review" ? (
-                  <>
+                  <div className="flex flex-wrap gap-2">
                     <Button
                       type="button"
                       size="sm"
@@ -168,7 +159,7 @@ export function AdminPilotsPanel() {
                     >
                       Reject
                     </Button>
-                  </>
+                  </div>
                 ) : null}
               </div>
             </li>

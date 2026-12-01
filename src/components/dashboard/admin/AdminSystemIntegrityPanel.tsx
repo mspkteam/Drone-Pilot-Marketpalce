@@ -23,7 +23,7 @@ export function AdminSystemIntegrityPanel({
     <section className="admin-ops-panel">
       <div className="admin-ops-panel-head">
         <div>
-          <h2 className="admin-ops-panel-title">SYSTEM INTEGRITY</h2>
+          <h2 className="admin-ops-panel-title">System integrity</h2>
           <p className="admin-ops-panel-sub">{data.statusLabel}</p>
         </div>
         <p className="admin-ops-integrity-checked" aria-live="polite">

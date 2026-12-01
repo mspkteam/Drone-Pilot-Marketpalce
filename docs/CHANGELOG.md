@@ -4,6 +4,14 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.28] — 2026-12-01
+
+### Fixed
+
+- Admin System Integrity panel shows **live** signals only: database OK/DOWN, real DB latency ms, Stripe/SMTP configured count — removed fake uptime %, faux error %, and theatrical alert copy.
+
+---
+
 ## [0.28.27] — 2026-12-01
 
 ### Fixed

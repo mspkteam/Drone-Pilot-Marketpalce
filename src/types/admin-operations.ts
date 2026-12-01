@@ -33,7 +33,10 @@ export type AdminRecentSignup = {
 
 export type AdminSystemIntegrityStatus = "healthy" | "degraded" | "critical";
 
-export type AdminSystemIntegrityMetricId = "uptime" | "latency" | "errors";
+export type AdminSystemIntegrityMetricId =
+  | "database"
+  | "latency"
+  | "integrations";
 
 export type AdminSystemIntegrityMetric = {
   id: AdminSystemIntegrityMetricId;

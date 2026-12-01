@@ -1,8 +1,9 @@
 "use client";
 
-import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { AppIcon } from "@/components/icons/AppIcon";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { ArrowLeft, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 type DashboardTopbarProps = {
   navExpanded: boolean;
@@ -27,14 +28,18 @@ export function DashboardTopbar({
           aria-label={navToggleLabel}
           onClick={onSidebarToggle}
         >
-          <SidebarToggleIcon />
+          <AppIcon
+            icon={navExpanded ? PanelLeftClose : PanelLeftOpen}
+            className="h-5 w-5"
+            strokeWidth={1.75}
+          />
         </button>
         <button
           type="button"
           className="dashboard-topbar-back"
           onClick={() => router.back()}
         >
-          <BackIcon />
+          <AppIcon icon={ArrowLeft} className="h-4 w-4" strokeWidth={1.75} />
           <span>Back</span>
         </button>
       </div>
@@ -42,26 +47,5 @@ export function DashboardTopbar({
         <NotificationBell indicator="dot" />
       </div>
     </header>
-  );
-}
-
-function SidebarToggleIcon() {
-  return (
-    <Image
-      src="/marketing/SVG (1)-collapsbel-icon.png"
-      alt=""
-      width={20}
-      height={20}
-      className="h-5 w-5 object-contain opacity-80"
-      aria-hidden
-    />
-  );
-}
-
-function BackIcon() {
-  return (
-    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5} aria-hidden>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
-    </svg>
   );
 }

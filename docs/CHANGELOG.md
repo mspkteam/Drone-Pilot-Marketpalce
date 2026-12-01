@@ -4,6 +4,15 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.18] — 2026-12-01
+
+### Changed (dashboard shell icons)
+
+- Sidebar + topbar icons switched to consistent Lucide strokes (distinct glyphs for support, settings, regions, squadron, background check, pilots/clients, etc.).
+- Nav icon sizing/opacity polish for active and hover states.
+
+---
+
 ## [0.28.17] — 2026-12-01
 
 ### Fixed (duplicate emails, invoice template, admin payouts)

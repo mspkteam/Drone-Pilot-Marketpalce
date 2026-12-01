@@ -20,6 +20,7 @@ function paymentStub(
     status: "succeeded",
     createdAt: new Date().toISOString(),
     counterpartyLabel: "Client",
+    invoiceLabel: "INV-TESTPAY1",
     booking: {
       id: "book-1",
       job: { id: "job-1", title: "Mission" },

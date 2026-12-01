@@ -14,12 +14,12 @@ export const adminNavGroups: readonly DashboardNavGroup[] = [
       {
         label: "Pilot Approvals",
         href: "/dashboard/admin/pilots",
-        icon: "users",
+        icon: "pilots",
       },
       {
         label: "Client Approvals",
         href: "/dashboard/admin/clients",
-        icon: "users",
+        icon: "clients",
       },
       {
         label: "Remote Aviator Verification",
@@ -29,7 +29,7 @@ export const adminNavGroups: readonly DashboardNavGroup[] = [
       {
         label: "Background Checks",
         href: "/dashboard/admin/background-checks",
-        icon: "verification",
+        icon: "background-check",
       },
       { label: "Job Approval", href: "/dashboard/admin/jobs", icon: "jobs" },
       {
@@ -51,7 +51,7 @@ export const adminNavGroups: readonly DashboardNavGroup[] = [
       {
         label: "Squadron Voting",
         href: "/dashboard/admin/squadron-voting",
-        icon: "disputes",
+        icon: "squadron",
       },
       { label: "Messages", href: "/dashboard/admin/messages", icon: "messages" },
       { label: "Support Chat", href: "/dashboard/admin/support", icon: "support" },
@@ -66,7 +66,7 @@ export const adminNavGroups: readonly DashboardNavGroup[] = [
         icon: "achievements",
       },
       { label: "Uniform Shop", href: "/dashboard/admin/shop", icon: "shop" },
-      { label: "Regions", href: "/dashboard/admin/regions", icon: "settings" },
+      { label: "Regions", href: "/dashboard/admin/regions", icon: "regions" },
       { label: "Reports", href: "/dashboard/admin/reports", icon: "reports" },
       { label: "CMS Pages", href: "/dashboard/admin/cms", icon: "cms" },
       {

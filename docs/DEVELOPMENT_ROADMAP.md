@@ -1,18 +1,20 @@
 # Development Roadmap — Post-MVP Features
 
-**Current focus:** Milestone 4 hardening + launch blockers (SMTP/Stripe Production proof, shop artwork).  
-**Last refreshed:** 2026-11-30 (v0.28.14)
+**Current focus:** Remaining product polish from BUILD_CONTROL P1/P2 gaps (not env/secrets).  
+**Last refreshed:** 2026-12-01 (v0.28.26)
 
 ## Shipped (do not re-implement)
 
-- Stripe Payments + Connect payouts + escrow (code live; Production secrets must be proven)
-- SMTP / branded transactional email catalog (requires Hostinger SMTP env on Vercel)
-- Messaging, certificates, disputes, verification uploads, wings, uniform shop (code)
+- Stripe Payments + Connect payouts + escrow (live; Production secrets proven)
+- SMTP / branded transactional email catalog (Hostinger SMTP on Vercel)
+- Messaging + attachments, certificates, disputes, verification uploads, wings, uniform shop
 - M19 basics: `robots.ts`, `sitemap.ts`, metadataBase/OG, cookie consent, optional GA
+- Marketplace server filters (M80), client notification prefs in DB (M68), portfolio/avatar uploads
+- **M92 Job unlock notifications** — hourly cron alerts pilots when grade delay expires
 
 ## Still deferred / out of scope now
 
-- Full M20 launch certification (a11y/load/full money-path sign-off)
+- Full M20 launch certification extras (load / formal a11y sign-off if still requested)
 - Remote Rescue (M319)
 - Commission buyout / Squadron Vote escalation
 - Final Figma visual alignment (M320)

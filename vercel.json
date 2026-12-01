@@ -9,6 +9,10 @@
     {
       "path": "/api/cron/release-payments",
       "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/job-unlock-notifications",
+      "schedule": "15 * * * *"
     }
   ]
 }

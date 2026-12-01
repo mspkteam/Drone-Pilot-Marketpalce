@@ -110,7 +110,7 @@ Client posts project
 | Post project → DB | **PARTIAL** | Wizard calls `POST /api/client/jobs` + `POST …/submit`. Wizard metadata (quote type, priority, multi-location, reference files) folded into description text only — not first-class fields | M06, M43–M45 |
 | My Projects list | **MOCK** | `ClientMyProjects` reads `my-projects-mock.ts`; `GET /api/client/jobs` exists but not integrated | M51 |
 | Admin approval | **WIRED** | `GET/POST /api/admin/jobs`, approve/reject routes; queue uses Prisma; **mock rows when queue empty** | M07 |
-| Pilot marketplace | **PARTIAL** | `PilotMissionMarketplace` fetches `GET /api/pilot/jobs`; falls back to `marketplace-mock.ts` when empty; filter pills are local only | M08, M80–M81 |
+| Pilot marketplace | **WIRED** | `PilotMissionMarketplace` → `GET /api/pilot/jobs` with server filters; empty state when no jobs; unlock notify cron (M92) | M08, M80–M81, M92 |
 | Pilot bid submit | **WIRED** | `PilotBidForm` on `/dashboard/pilot/jobs/[id]` → `POST /api/pilot/applications` | M08, M83 |
 | Client bid review | **MOCK** | `/dashboard/client/quotes` uses `project-bids-mock.ts`; shortlist/accept are local React state | M39, M52–M54, M96 |
 | Accept → booking | **PARTIAL** | `POST /api/client/jobs/[id]/applications/[applicationId]/accept` exists; **not called from new bids UI** | M55, M98 |
@@ -135,7 +135,7 @@ Client posts project
 | `/dashboard/client/find-pilots` | **MOCK** | `find-pilots-mock.ts` | Pilot directory API from profiles | P1 |
 | `/dashboard/client/messages` | **MOCK** | `client-messages-mock.ts` for thread list | `GET /api/client/conversations` | P2 |
 | `/dashboard/client/payments` Billing | **PARTIAL** | Fetches `GET /api/client/payments`; invoice list + payment method from `billing-mock.ts` when empty | M65 Stripe later | DEFER |
-| `/dashboard/client/settings` | **PARTIAL** | Notification toggles in `localStorage` via `settings-notifications.ts` | M68 persist prefs | P2 |
+| `/dashboard/client/settings` | **WIRED** | Notification toggles on `ClientProfile.preferencesJson` | M68 | Done |
 | `/dashboard/client/profile` | **PARTIAL** | Extended fields + logo = local preview only | M111–M113 | P2 |
 | `/dashboard/client/disputes` | **PARTIAL** | New UI; check API integration vs `client/disputes` routes | M23 | P2 |
 | Onboarding | **WIRED** | Profile API + redirect guard | M04 | Done |
@@ -156,7 +156,7 @@ Client posts project
 | Route / module | Status | Mock / gap | API / lib to wire | Priority |
 |----------------|--------|------------|-------------------|----------|
 | `/dashboard/pilot` overview | **PARTIAL** | `getPilotDashboardPageData` uses Prisma; recommended jobs, locked jobs, reviews, activity fall back to `dashboard-overview-mock.ts` | M70–M75 | P2 |
-| `/dashboard/pilot/jobs` Marketplace | **PARTIAL** | Live `GET /api/pilot/jobs` + mock fallback; filters local only | M80–M81 | **P1** |
+| `/dashboard/pilot/jobs` Marketplace | **WIRED** | Live `GET /api/pilot/jobs` + server filters | M80–M81, M92 | Done |
 | `/dashboard/pilot/jobs/[id]` + bid | **WIRED** | `PilotBidForm` → applications API | M83 | Done |
 | `/dashboard/pilot/proposals` | **PARTIAL** | `GET /api/pilot/applications` + `proposals-mock.ts` fallback; SHORTLISTED status mock-only | M93–M95 | **P1** |
 | `/dashboard/pilot/contracts` | **PARTIAL** | `GET /api/pilot/bookings` + `active-contracts-mock.ts` fallback | M100–M101 | **P1** |
@@ -236,7 +236,7 @@ Client posts project
 | Profile avatar | **PLACEHOLDER** | Local preview only — M108 |
 | Portfolio media | **PLACEHOLDER** | Local preview — M109, M122 |
 | Job reference files | **PLACEHOLDER** | Filename list in wizard only — M44 |
-| Message attachments | **PLACEHOLDER** | Paperclip UI — M62 |
+| Message attachments | **WIRED** | Blob upload + `attachmentsJson` — M62 |
 | Dispute evidence | **PARTIAL** | Dispute entries API exists |
 | CMS featured images / resource files | **WIRED** | Upload via `POST /api/admin/cms/upload` → `public/cms/` (M262) |
 
@@ -284,7 +284,7 @@ Deferred: final Figma alignment (M294), SEO (M19), E2E (M20).
 
 ### Subsequent days
 
-- [ ] Pilot marketplace: remove mock when live jobs exist; server filters
+- [x] Pilot marketplace: live jobs API + server filters + unlock notify cron (M92)
 - [ ] Proposal status + shortlisted schema (M95)
 - [ ] Contracts list handoff to booking detail actions
 - [ ] Admin: remove job-approval mock rows in production path

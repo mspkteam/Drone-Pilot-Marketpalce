@@ -12,6 +12,15 @@ describe("getNotificationHref", () => {
     assert.equal(href, "/dashboard/client/jobs/job-1");
   });
 
+  it("routes pilot job unlock to marketplace job detail", () => {
+    const href = getNotificationHref(
+      "job_unlocked",
+      { jobId: "job-2" },
+      "pilot",
+    );
+    assert.equal(href, "/dashboard/pilot/jobs/job-2");
+  });
+
   it("routes pilot bid accepted to booking", () => {
     const href = getNotificationHref(
       "bid_accepted",

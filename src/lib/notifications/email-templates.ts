@@ -59,6 +59,11 @@ const NOTIFICATION_TEMPLATES: Record<NotificationType, TemplateMeta> = {
     ctaLabel: "Review job",
     badgeTone: "danger",
   },
+  job_unlocked: {
+    eyebrow: "Marketplace",
+    ctaLabel: "Open mission",
+    badgeTone: "gold",
+  },
   bid_received: {
     eyebrow: "Offers",
     ctaLabel: "Review offers",

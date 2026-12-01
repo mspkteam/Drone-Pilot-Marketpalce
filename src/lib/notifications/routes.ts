@@ -118,6 +118,12 @@ export function getNotificationHref(
       }
       return area === "client" ? "/dashboard/client/jobs" : null;
 
+    case "job_unlocked":
+      if (area === "pilot" && jobId) {
+        return `/dashboard/pilot/jobs/${jobId}`;
+      }
+      return area === "pilot" ? "/dashboard/pilot/jobs" : null;
+
     case "bid_received":
       if (area === "client" && jobId) {
         return `/dashboard/client/jobs/${jobId}/offers`;

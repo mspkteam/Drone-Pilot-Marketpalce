@@ -4,6 +4,8 @@ import {
   canAccessModule,
   getModuleKeyForAdminPath,
 } from "@/lib/auth/moderator-permissions";
+import { isEmailDeliveryConfigured } from "@/lib/notifications/smtp-config";
+import { isStripeConfigured } from "@/lib/stripe/client";
 import { getVerificationTypeLabel } from "@/lib/verification/status";
 import type {
   AdminActionQueueItem,
@@ -16,6 +18,12 @@ import type {
 } from "@/types/admin-operations";
 import type { ModeratorPermissionConfig } from "@/types/moderator-permissions";
 import type { UserRole } from "@/types/roles";
+
+const APP_VERSION = process.env.npm_package_version ?? "0.28.28";
+/** Soft latency warning threshold for the admin DB probe (ms). */
+const LATENCY_DEGRADED_MS = 800;
+/** Hard latency alert threshold for the admin DB probe (ms). */
+const LATENCY_CRITICAL_MS = 2000;
 
 const GROWTH_WEEKS = 13;
 
@@ -405,113 +413,68 @@ async function getSystemIntegrity(): Promise<AdminSystemIntegrity> {
     latencyMs = Date.now() - probeStarted;
   }
 
-  const windowStart = new Date(checkedAt);
-  windowStart.setDate(windowStart.getDate() - 30);
-
-  const [completedMissions, cancelledBookings, openDisputes] = await Promise.all([
-    prisma.booking
-      .count({
-        where: {
-          status: "completed",
-          completedAt: { gte: windowStart },
-        },
-      })
-      .catch(() => 0),
-    prisma.booking
-      .count({
-        where: {
-          status: "cancelled",
-          updatedAt: { gte: windowStart },
-        },
-      })
-      .catch(() => 0),
-    prisma.dispute
-      .count({
-        where: { status: { in: ["open", "under_review"] } },
-      })
-      .catch(() => 0),
-  ]);
-
-  const errorDenom = Math.max(
-    completedMissions + cancelledBookings + openDisputes,
-    1,
-  );
-  const errorPct =
-    ((cancelledBookings + openDisputes) / errorDenom) * 100;
-  const errorDisplay =
-    errorPct < 0.01 && cancelledBookings + openDisputes === 0
-      ? "0%"
-      : errorPct < 1
-        ? `${errorPct.toFixed(2)}%`
-        : `${errorPct.toFixed(1)}%`;
-
-  const uptimePct = !dbOk
-    ? 0
-    : latencyMs > 800
-      ? 98.5
-      : latencyMs > 400
-        ? 99.5
-        : 99.9;
-
-  const latencyFill = dbOk
-    ? clamp(100 - latencyMs / 5, 8, 100)
-    : 0;
-  const uptimeFill = uptimePct;
-  const errorFill = clamp(errorPct * 8, 2, 100);
+  const stripeOk = isStripeConfigured();
+  const smtpOk = isEmailDeliveryConfigured();
+  const integrationsReady = Number(stripeOk) + Number(smtpOk);
+  const checkedLabel = formatCheckedAtLabel(checkedAt);
 
   let status: AdminSystemIntegrity["status"] = "healthy";
-  if (!dbOk || latencyMs > 800 || errorPct >= 15) {
+  if (!dbOk || latencyMs >= LATENCY_CRITICAL_MS) {
     status = "critical";
-  } else if (latencyMs > 250 || errorPct >= 5) {
+  } else if (latencyMs >= LATENCY_DEGRADED_MS || !stripeOk || !smtpOk) {
     status = "degraded";
   }
 
-  const statusLabel =
-    status === "healthy"
-      ? "All services healthy"
-      : status === "degraded"
-        ? "Degraded performance detected"
-        : "Service disruption detected";
+  const statusLabel = !dbOk
+    ? "Database unreachable"
+    : latencyMs >= LATENCY_CRITICAL_MS
+      ? `Database very slow (${latencyMs}ms)`
+      : latencyMs >= LATENCY_DEGRADED_MS
+        ? `Database slow (${latencyMs}ms)`
+        : !stripeOk || !smtpOk
+          ? "Core services incomplete"
+          : "Database reachable · services configured";
 
-  const stripLabel =
-    status === "healthy"
-      ? "• ALL NODES SYNCHRONIZED · SECTOR 7 SECURED"
-      : status === "degraded"
-        ? "• LATENCY ELEVATED · MONITORING ACTIVE"
-        : !dbOk
-          ? "• DATABASE UNREACHABLE · CHECK CONNECTIVITY"
-          : "• INTEGRITY ALERT · REVIEW ERROR RATE";
+  const stripParts = [
+    dbOk ? "Database OK" : "Database DOWN",
+    stripeOk ? "Stripe configured" : "Stripe missing",
+    smtpOk ? "SMTP configured" : "SMTP missing",
+    `v${APP_VERSION}`,
+  ];
 
   return {
     status,
     statusLabel,
-    stripLabel,
-    checkedAtLabel: formatCheckedAtLabel(checkedAt),
+    stripLabel: stripParts.join(" · "),
+    checkedAtLabel: checkedLabel,
     metrics: [
       {
-        id: "uptime",
-        label: "UPTIME",
-        value: dbOk ? `${uptimePct.toFixed(1)}%` : "0%",
-        fillPct: uptimeFill,
+        id: "database",
+        label: "DATABASE",
+        value: dbOk ? "OK" : "DOWN",
+        fillPct: dbOk ? 100 : 0,
         detail: dbOk
-          ? `Database reachable · process probe OK · checked ${formatCheckedAtLabel(checkedAt)}`
-          : `Database probe failed · checked ${formatCheckedAtLabel(checkedAt)}`,
+          ? `Live Prisma probe succeeded at ${checkedLabel}`
+          : `Live Prisma probe failed at ${checkedLabel}`,
       },
       {
         id: "latency",
-        label: "API LATENCY",
-        value: `${latencyMs}MS`,
-        fillPct: latencyFill,
+        label: "DB LATENCY",
+        value: `${latencyMs}ms`,
+        fillPct: dbOk ? clamp(100 - latencyMs / 20, 5, 100) : 0,
         detail: dbOk
-          ? `Live DB round-trip ${latencyMs}ms on this dashboard load`
-          : `Probe timed out or failed after ${latencyMs}ms`,
+          ? `Round-trip to database on this page load: ${latencyMs}ms (warn ≥${LATENCY_DEGRADED_MS}ms)`
+          : `Probe failed after ${latencyMs}ms`,
       },
       {
-        id: "errors",
-        label: "ERRORS",
-        value: errorDisplay,
-        fillPct: errorFill,
-        detail: `Last 30 days: ${cancelledBookings} cancelled booking${cancelledBookings === 1 ? "" : "s"}, ${openDisputes} open dispute${openDisputes === 1 ? "" : "s"} vs ${completedMissions} completed mission${completedMissions === 1 ? "" : "s"}`,
+        id: "integrations",
+        label: "INTEGRATIONS",
+        value: `${integrationsReady}/2`,
+        fillPct: (integrationsReady / 2) * 100,
+        detail: [
+          stripeOk ? "Stripe env configured" : "Stripe env missing",
+          smtpOk ? "SMTP env configured" : "SMTP env missing",
+        ].join(" · "),
       },
     ],
   };

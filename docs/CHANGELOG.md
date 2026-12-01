@@ -4,6 +4,14 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.20] — 2026-12-01
+
+### Changed (UI quality — sentence-case stats)
+
+- Dashboard stat labels use sentence case (no forced ALL CAPS) across client, pilot, and admin themes.
+
+---
+
 ## [0.28.19] — 2026-12-01
 
 ### Changed (UI quality — platform restraint)

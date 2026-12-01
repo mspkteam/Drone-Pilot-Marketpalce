@@ -2821,8 +2821,8 @@ a.dashboard-card:hover {
 .client-dashboard-stat-label {
   font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   color: var(--color-text-soft);
 }
 

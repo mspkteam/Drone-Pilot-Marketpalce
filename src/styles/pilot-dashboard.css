@@ -277,10 +277,10 @@
 
 .pilot-dashboard-stat-label {
   margin: 0;
-  font-size: 0.7rem;
-  font-weight: 400;
-  letter-spacing: 0.084em;
-  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
   color: var(--pd-muted);
 }
 
@@ -929,9 +929,10 @@
 }
 
 .dashboard-app .pilot-dashboard-page .pilot-dashboard-stat-label {
-  font-size: 0.7rem;
-  font-weight: 400;
-  letter-spacing: 0.084em;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
   color: var(--pd-muted);
 }
 

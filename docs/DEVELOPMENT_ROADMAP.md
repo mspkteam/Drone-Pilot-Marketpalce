@@ -10,7 +10,7 @@
 - Messaging + attachments, certificates, disputes, verification uploads, wings, uniform shop
 - M19 basics: `robots.ts`, `sitemap.ts`, metadataBase/OG, cookie consent, optional GA
 - Marketplace server filters (M80), client notification prefs in DB (M68), portfolio/avatar uploads
-- **M92 Job unlock notifications** — hourly cron alerts pilots when grade delay expires
+- **M92 Job unlock notifications** — daily cron alerts pilots when grade delay expires
 
 ## Still deferred / out of scope now
 

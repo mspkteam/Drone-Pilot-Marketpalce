@@ -4,11 +4,19 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.27] — 2026-12-01
+
+### Fixed
+
+- Job unlock cron uses a **daily** Hobby-compatible schedule (`30 7 * * *`) with a 26h lookback window (was hourly, which Vercel Hobby rejects).
+
+---
+
 ## [0.28.26] — 2026-12-01
 
 ### Added
 
-- **M92 Job unlock notifications:** hourly cron `/api/cron/job-unlock-notifications` alerts pilots (in-app + email per job prefs) when a grade visibility delay expires for an approved mission.
+- **M92 Job unlock notifications:** daily cron `/api/cron/job-unlock-notifications` alerts pilots (in-app + email per job prefs) when a grade visibility delay expires for an approved mission.
 
 ### Changed
 

@@ -83,7 +83,7 @@ Master build control table for tracking modules, status, and sprint alignment. U
 | M89 | Certification Eligibility Rules | B2/A3/etc. gates on locked cards | Not Started | P2 | — | M14, M27 | — | Live cards use category/delay labels |
 | M90 | Pilot Membership Upgrade Workflow | Paid upgrade unlocks high-tier missions | Not Started | P1 | — | M11 | — | CTA links to subscription demo page |
 | M91 | Subscription Payment Integration | Stripe/real payment for tier upgrades | Not Started | P1 | — | M11, M12 | — | Not built |
-| M92 | Job Unlock Notifications | Alert pilot when locked job becomes visible | Done | P2 | — | M16, M88 | — | Hourly cron `/api/cron/job-unlock-notifications` |
+| M92 | Job Unlock Notifications | Alert pilot when locked job becomes visible | Done | P2 | — | M16, M88 | — | Daily cron `/api/cron/job-unlock-notifications` (Hobby-compatible) |
 | M93 | Pilot Proposals API Enrichment | Shortlisted status, display IDs, client name on list | In Progress | P1 | — | M08 | — | `clientDisplayName` added; shortlisted pending schema |
 | M94 | Pilot Proposal Detail Route | `/dashboard/pilot/proposals/[proposalId]` page + data | Not Started | P2 | — | M08, M93 | — | VIEW → uses job detail today |
 | M95 | Proposal Shortlisted Status | DB `shortlisted` status + client shortlist action | Not Started | P1 | — | M08, M96 | — | Mock row only on proposals page |

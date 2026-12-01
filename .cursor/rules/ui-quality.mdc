@@ -1,0 +1,48 @@
+---
+description: UI quality — restraint, spacing, typography, alignment, responsive review
+alwaysApply: true
+---
+
+# UI quality enforcement
+
+Every UI element must justify its existence. Prefer a clean, restrained interface over decoration.
+
+## Icons
+
+- Icons only for recognizable **action, status, or meaning** — never to fill space.
+- Do not auto-icon every heading, card, feature, or nav item; prefer clear text when meaning is already obvious.
+- One icon library only (Lucide via `AppIcon` / shell nav map). No emoji as UI icons.
+
+## Structure
+
+- No decorative badges, floating shapes, colored dots, or accent lines without purpose.
+- Do not wrap every section in a card; avoid nested cards and excess borders.
+- No buttons without a real action. Remove clutter before adding chrome.
+
+## Spacing & layout
+
+- Use the existing dashboard / design-token spacing rhythm; no arbitrary margin patches.
+- Fix parent–child layout relationships, not symptoms.
+- Consistent gaps between headings, copy, controls, and sections; equal alignment across related blocks.
+
+## Typography
+
+- Follow the established type scale and heading hierarchy.
+- Avoid random font-weight changes; prevent orphan words and awkward wraps.
+- Keep text readable at all breakpoints.
+
+## Alignment & proportion
+
+- Check horizontal/vertical alignment and coherent grid widths/heights.
+- No uneven columns or mismatched component heights across a page.
+
+## Responsive & review
+
+- Design mobile intentionally (not a crushed desktop).
+- Prevent overflow, clipping, and overlap at mobile / tablet / desktop.
+- When changing UI: run the app, inspect (browser automation when available), screenshot key viewports, fix every visible defect, re-inspect until clean.
+
+## RAS context
+
+- Preserve dark aviation tokens (`globals.css` / dashboard tokens). Figma supplies **layout**; live site supplies **color**.
+- Interim black/white/gold foundation — prefer token updates to shared components over one-off page CSS.

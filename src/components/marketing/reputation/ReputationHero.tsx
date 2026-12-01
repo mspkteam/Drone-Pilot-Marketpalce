@@ -9,10 +9,7 @@ export function ReputationHero() {
       />
       <div className="public-container relative py-16 sm:py-24 lg:py-32">
         <div className="max-w-[42rem]">
-          <span className="ras-eyebrow-pill">
-            <span className="ras-eyebrow-pill-dot" aria-hidden />
-            {REPUTATION_HERO.eyebrow}
-          </span>
+          <span className="ras-eyebrow-pill">{REPUTATION_HERO.eyebrow}</span>
           <h1 className="ras-hero-title mt-6 text-[1.875rem] leading-[1.05] sm:text-5xl lg:text-[3.75rem] lg:leading-[1.05]">
             {REPUTATION_HERO.title}{" "}
             <span className="ras-hero-title-accent">{REPUTATION_HERO.titleAccent}</span>

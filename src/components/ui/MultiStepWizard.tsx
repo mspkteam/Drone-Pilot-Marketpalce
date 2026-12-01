@@ -51,7 +51,7 @@ export function MultiStepWizard({
                   )}
                   aria-current={active ? "step" : undefined}
                 >
-                  {done ? "✓" : index + 1}
+                  {done ? "Done" : index + 1}
                 </span>
                 <div className="min-w-0 flex-1 sm:mt-2 sm:flex-none">
                   <p

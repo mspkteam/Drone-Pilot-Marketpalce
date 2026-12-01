@@ -22,33 +22,14 @@
   }
 }
 
-/* Corner brackets */
+/* Bracket class retained for markup compatibility — decoration removed (UI quality). */
 .admin-ops-bracket-card {
   position: relative;
 }
 
 .admin-ops-bracket-card::before,
 .admin-ops-bracket-card::after {
-  content: "";
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.admin-ops-bracket-card::before {
-  top: 10px;
-  left: 10px;
-  border-top: 1px solid rgba(244, 241, 234, 0.22);
-  border-left: 1px solid rgba(244, 241, 234, 0.22);
-}
-
-.admin-ops-bracket-card::after {
-  right: 10px;
-  bottom: 10px;
-  border-right: 1px solid rgba(244, 241, 234, 0.22);
-  border-bottom: 1px solid rgba(244, 241, 234, 0.22);
+  content: none;
 }
 
 /* Hero */
@@ -64,14 +45,7 @@
 }
 
 .admin-ops-hero-glow {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse 55% 95% at 92% 50%,
-    rgba(216, 179, 57, 0.16),
-    transparent 68%
-  );
+  display: none;
 }
 
 .admin-ops-hero-inner {
@@ -232,12 +206,7 @@
 }
 
 .admin-ops-stat-accent {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 3px;
-  background: linear-gradient(180deg, var(--color-gold-soft), var(--color-gold));
+  display: none;
 }
 
 .admin-ops-stat-label {

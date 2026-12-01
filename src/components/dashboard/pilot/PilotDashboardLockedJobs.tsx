@@ -13,7 +13,7 @@ export function PilotDashboardLockedJobs({
   if (jobs.length === 0) return null;
 
   return (
-    <section className="pilot-dashboard-panel pilot-dashboard-bracket-card">
+    <section className="pilot-dashboard-panel">
       <h2 className="pilot-dashboard-panel-title pilot-dashboard-panel-title--solo">
         VISIBILITY COUNTDOWN · LOCKED JOBS
       </h2>

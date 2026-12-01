@@ -25,7 +25,7 @@ export function PilotDashboardProfileStrength({
   };
 
   return (
-    <section className="pilot-dashboard-panel pilot-dashboard-bracket-card">
+    <section className="pilot-dashboard-panel">
       <div className="pilot-dashboard-panel-head">
         <h2 className="pilot-dashboard-panel-title">PROFILE STRENGTH</h2>
         <Link href={PILOT_DASHBOARD_ROUTES.profile} className="pilot-dashboard-panel-link">

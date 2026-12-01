@@ -57,33 +57,14 @@
   min-width: 0;
 }
 
-/* Corner bracket accents — site layout (inset L-marks, matches admin/ops) */
+/* Bracket class retained for markup compatibility — decoration removed (UI quality). */
 .pilot-dashboard-bracket-card {
   position: relative;
 }
 
 .pilot-dashboard-bracket-card::before,
 .pilot-dashboard-bracket-card::after {
-  content: "";
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  pointer-events: none;
-  z-index: 3;
-}
-
-.pilot-dashboard-bracket-card::before {
-  top: 10px;
-  left: 10px;
-  border-top: 1px solid var(--pd-bracket);
-  border-left: 1px solid var(--pd-bracket);
-}
-
-.pilot-dashboard-bracket-card::after {
-  right: 10px;
-  bottom: 10px;
-  border-right: 1px solid var(--pd-bracket);
-  border-bottom: 1px solid var(--pd-bracket);
+  content: none;
 }
 
 /* Hero */
@@ -97,14 +78,7 @@
 }
 
 .pilot-dashboard-hero-glow {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse 50% 90% at 92% 50%,
-    rgba(216, 179, 57, 0.14),
-    transparent 68%
-  );
+  display: none;
 }
 
 .pilot-dashboard-hero-inner {

@@ -78,10 +78,7 @@ function HeroPanel({
       />
 
       <div className="relative z-10 px-6 py-10 sm:px-12 sm:py-14 lg:px-16 lg:py-16">
-        <span className="ras-eyebrow-pill">
-          <span className="ras-eyebrow-pill-dot" aria-hidden />
-          {eyebrow}
-        </span>
+        <span className="ras-eyebrow-pill">{eyebrow}</span>
         <h1 className="ras-hero-title mt-6 max-w-lg text-[1.875rem] leading-[1.08] sm:text-4xl lg:text-[3rem]">
           {isClient ? (
             <>

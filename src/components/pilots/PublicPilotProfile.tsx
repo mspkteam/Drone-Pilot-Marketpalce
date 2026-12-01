@@ -334,9 +334,7 @@ function PublicWingCard({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={imageUrl} alt="" className="figma-pilot-wing-card-art" />
         ) : (
-          <span className="figma-pilot-wing-card-placeholder" aria-hidden>
-            ✦
-          </span>
+          <span className="figma-pilot-wing-card-placeholder" aria-hidden />
         )}
       </div>
       <p className="figma-pilot-wing-card-title">{title}</p>

@@ -7,10 +7,7 @@ export function HowItWorksHero() {
       />
       <div className="public-container relative py-16 sm:py-20 lg:py-28">
         <div className="max-w-[42.5rem]">
-          <span className="ras-eyebrow-pill">
-            <span className="ras-eyebrow-pill-dot" aria-hidden />
-            PROCESS
-          </span>
+          <span className="ras-eyebrow-pill">Process</span>
           <h1 className="ras-hero-title mt-6 text-[1.875rem] leading-[1.08] sm:text-5xl lg:text-[3.75rem] lg:leading-[1.05]">
             How <span className="ras-hero-title-accent">Remote Air Service</span>{" "}
             works

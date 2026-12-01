@@ -4,6 +4,16 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.19] — 2026-12-01
+
+### Changed (UI quality — platform restraint)
+
+- Removed decorative corner brackets, hero glows, gold hover glows, and purposeless accent bars across dashboard modules.
+- Text-first sidebar nav (no icon-per-item); lean client/pilot/admin home heroes and stats without filler icons.
+- Lucide notification bell; Captain’s Club stats without emoji; placeholders and activity feeds cleaned of decorative chrome.
+
+---
+
 ## [0.28.18] — 2026-12-01
 
 ### Changed (dashboard shell icons)

@@ -82,14 +82,14 @@
 .dashboard-app .client-dashboard-welcome-glow,
 .dashboard-app .admin-ops-hero-glow,
 .dashboard-app .pilot-dashboard-hero-glow {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse 55% 95% at 92% 50%,
-    rgba(216, 179, 57, 0.14),
-    transparent 68%
-  );
+  display: none;
+}
+
+/* Kill decorative corner brackets across all dashboard modules */
+.dashboard-app [class*="bracket-card"]::before,
+.dashboard-app [class*="bracket-card"]::after {
+  content: none !important;
+  display: none !important;
 }
 
 /* ——— Typography hierarchy (marketing-aligned) ——— */

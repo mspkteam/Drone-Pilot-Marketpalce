@@ -10,10 +10,7 @@ export function SafetyHero() {
       />
       <div className="public-container relative py-16 sm:py-24 lg:py-[7rem]">
         <div className="max-w-[56rem]">
-          <span className={brandClasses.eyebrowPill}>
-            <span className="ras-eyebrow-pill-dot" aria-hidden />
-            Safety
-          </span>
+          <span className={brandClasses.eyebrowPill}>Safety</span>
           <h1 className={`${brandClasses.heroTitle} mt-6 text-[1.875rem] leading-[1.05] sm:text-5xl lg:text-[3.75rem] lg:leading-[1.05]`}>
             Safety and Verification
             <span className="ras-hero-title-split">

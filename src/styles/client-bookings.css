@@ -1,0 +1,224 @@
+/* Client Bookings — list (aligned with client disputes / dashboard theme) */
+
+.client-bookings-shell.dashboard-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  gap: 0;
+}
+
+.client-bookings-page {
+  width: 100%;
+  min-width: 0;
+}
+
+.client-bookings-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.client-bookings-heading {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.client-bookings-title {
+  margin: 0;
+  font-size: 1.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--color-text);
+}
+
+.client-bookings-subtitle {
+  margin: 0.5rem 0 0;
+  max-width: 40rem;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}
+
+.client-bookings-header-link {
+  flex-shrink: 0;
+  margin-top: 0.35rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-gold);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.client-bookings-header-link:hover {
+  color: var(--color-gold-soft);
+}
+
+.client-bookings-filters-wrap {
+  min-width: 0;
+  margin-bottom: 1.25rem;
+}
+
+.client-bookings-filters {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.client-bookings-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.client-bookings-filter {
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  padding: 0.5rem 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--color-text-soft);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.client-bookings-filter:hover {
+  color: var(--color-text-warm);
+}
+
+.client-bookings-filter--active {
+  color: var(--color-gold);
+  box-shadow: inset 0 -2px 0 var(--color-gold);
+}
+
+.client-bookings-filters-divider {
+  height: 1px;
+  width: 100%;
+  margin-top: 0;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.client-bookings-banner {
+  margin: 0 0 1rem;
+  border-radius: 0.625rem;
+  border: 1px solid rgba(216, 179, 57, 0.3);
+  background: rgba(216, 179, 57, 0.1);
+  padding: 0.75rem 1rem;
+  font-size: 0.8125rem;
+  color: var(--color-gold);
+}
+
+.client-bookings-banner--error {
+  border-color: rgba(180, 70, 70, 0.35);
+  background: rgba(120, 40, 40, 0.2);
+  color: var(--color-danger-soft);
+}
+
+.client-bookings-muted {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}
+
+.client-bookings-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  border: 1px solid rgba(49, 45, 40, 0.6);
+  border-radius: 0.75rem;
+  background: #181613;
+  padding: 1.75rem 1.375rem;
+  box-shadow:
+    0 10px 30px -20px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.client-bookings-empty-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.client-bookings-link {
+  display: inline-block;
+  margin-top: 0.35rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-gold);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.client-bookings-link:hover {
+  color: var(--color-gold-soft);
+}
+
+.client-bookings-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.client-bookings-card {
+  display: block;
+  border: 1px solid rgba(49, 45, 40, 0.6);
+  border-radius: 0.75rem;
+  background: #181613;
+  padding: 1.25rem 1.375rem;
+  text-decoration: none;
+  box-shadow:
+    0 10px 30px -20px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 1px rgba(255, 255, 255, 0.04);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.client-bookings-card:hover {
+  border-color: rgba(216, 179, 57, 0.4);
+  background: rgba(24, 22, 19, 0.95);
+}
+
+.client-bookings-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.client-bookings-card-title {
+  min-width: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--color-text);
+}
+
+.client-bookings-card-pilot {
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--color-text-soft);
+}
+
+.client-bookings-card-meta {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--color-text-dim);
+}

@@ -20,7 +20,7 @@ export type AdminActionQueueItem = {
   actionLabel: string;
   href: string;
   tone: AdminActionQueueTone;
-  icon: "shield" | "alert" | "user-plus" | "wallet";
+  icon: "shield" | "alert" | "user-plus" | "wallet" | "briefcase" | "users" | "clipboard";
 };
 
 export type AdminRecentSignup = {

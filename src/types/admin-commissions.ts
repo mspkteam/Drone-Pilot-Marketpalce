@@ -16,6 +16,8 @@ export type AdminCommissionLedgerRowDto = {
   provider?: string;
   paymentStatus?: string;
   releaseNote?: string | null;
+  /** ISO timestamp when the pilot requested admin release. */
+  payoutRequestedAt?: string | null;
   createdAt: string;
 };
 

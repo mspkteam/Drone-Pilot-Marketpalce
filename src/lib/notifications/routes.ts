@@ -75,6 +75,9 @@ export function getNotificationHref(
       return welcomeHref(payload, role);
 
     case "payment_update":
+      if (payload?.payouts === true && area === "admin") {
+        return "/dashboard/admin/payments";
+      }
       if (payload?.payouts === true && area === "pilot") {
         return "/dashboard/pilot/payouts";
       }

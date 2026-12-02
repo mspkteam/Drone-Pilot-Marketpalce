@@ -9,8 +9,11 @@ import type {
 } from "@/types/admin-operations";
 import {
   AlertTriangle,
+  Briefcase,
+  ClipboardList,
   ShieldCheck,
   UserPlus,
+  Users,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -24,6 +27,9 @@ const QUEUE_ICONS: Record<AdminActionQueueItem["icon"], LucideIcon> = {
   "user-plus": UserPlus,
   wallet: Wallet,
   shield: ShieldCheck,
+  briefcase: Briefcase,
+  users: Users,
+  clipboard: ClipboardList,
 };
 
 export function AdminOperationsDashboard({ data }: AdminOperationsDashboardProps) {

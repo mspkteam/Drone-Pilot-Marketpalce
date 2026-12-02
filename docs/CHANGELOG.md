@@ -4,6 +4,20 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.32] — 2026-12-02
+
+### Added
+
+- Admin Critical action queue now shows live counts for disputes, payout requests, verifications, job approvals, pilot/client applications, and wing requests.
+- Pilots can request release of held completed escrow amounts under **Payouts** (`Payment.payoutRequestedAt`); admins are notified.
+- Admin **Run Payouts** lets officers select which eligible payouts to release (pilot-requested rows pre-selected).
+
+### Changed
+
+- Escrow release clears payout request markers; selection mode skips the bulk auto-release pass so only chosen payments are touched.
+
+---
+
 ## [0.28.31] — 2026-12-02
 
 ### Changed (UI)

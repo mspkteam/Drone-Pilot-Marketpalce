@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { PilotPayoutRequestPanel } from "@/components/dashboard/pilot/payouts/PilotPayoutRequestPanel";
 import { StripeConnectOnboarding } from "@/components/stripe/StripeConnectOnboarding";
 
 type PayoutStatus =
@@ -179,10 +180,10 @@ export function PilotPayoutSetupView() {
       <header className="pilot-payouts-header">
         <div>
           <p className="pilot-payouts-eyebrow">BUSINESS / PAYOUTS</p>
-          <h1 className="pilot-payouts-title">Payout setup</h1>
+          <h1 className="pilot-payouts-title">Payouts</h1>
           <p className="pilot-payouts-subtitle">
-            Job earnings pay out through <strong>Stripe</strong> only (platform keeps
-            15% commission). Setup stays on this page — no redirect to Stripe.
+            Connect Stripe, then request release of held earnings. Admins select which
+            requested amounts to run (platform keeps 15% commission).
           </p>
         </div>
         <Link href="/dashboard/pilot/payments" className="pilot-payouts-btn-outline">
@@ -323,6 +324,8 @@ export function PilotPayoutSetupView() {
           />
         </section>
       ) : null}
+
+      <PilotPayoutRequestPanel />
 
       {status === "complete" && !showEmbed ? (
         <section className="pilot-payouts-panel" aria-label="Tax and identity">

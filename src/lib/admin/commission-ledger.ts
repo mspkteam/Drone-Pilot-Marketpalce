@@ -129,6 +129,7 @@ export async function getAdminCommissionsData(): Promise<AdminCommissionsRespons
       provider: payment.provider,
       paymentStatus: payment.status,
       releaseNote: payment.releaseNote,
+      payoutRequestedAt: payment.payoutRequestedAt?.toISOString() ?? null,
       createdAt: payment.createdAt.toISOString(),
     };
   });

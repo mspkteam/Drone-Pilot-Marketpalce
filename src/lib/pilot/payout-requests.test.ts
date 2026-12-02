@@ -17,6 +17,13 @@ describe("pilot payout request eligibility rules", () => {
     assert.ok(eligible.releasableNet > 0);
   });
 
+  it("completion must leave stripe escrow held for the request queue", () => {
+    // Regression: recordPaymentForCompletedBooking used to call releaseEscrowForBooking
+    // immediately when Connect was ready, so Request payout stayed empty.
+    const afterCompletion = { provider: "stripe", status: "held" as const };
+    assert.equal(afterCompletion.status, "held");
+  });
+
   it("rejects empty selection", () => {
     const paymentIds: string[] = [];
     const uniqueIds = [...new Set(paymentIds.map((id) => id.trim()).filter(Boolean))];

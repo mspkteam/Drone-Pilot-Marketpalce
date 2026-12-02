@@ -20,7 +20,7 @@ describe("smtp config", () => {
     process.env.SMTP_SECURE = "true";
     process.env.SMTP_USER = "support@remoteairservice.com";
     process.env.SMTP_PASSWORD = "secret";
-    process.env.EMAIL_FROM = "Remote Air Service <support@remoteairservice.com>";
+    process.env.EMAIL_FROM = "Drone Pilot Platform <support@remoteairservice.com>";
 
     const config = getSmtpConfig();
     assert.ok(config);

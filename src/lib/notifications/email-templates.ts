@@ -1,5 +1,8 @@
 import type { NotificationType } from "@/types/notification";
 
+/** Product name shown in transactional email copy (subjects, footer, alts). */
+export const EMAIL_BRAND_NAME = "Drone Pilot Platform";
+
 const GOLD = "#d8b339";
 const BG = "#0c0b09";
 const SURFACE = "#16140f";
@@ -169,7 +172,7 @@ export const EMAIL_TEMPLATE_CATALOG: ReadonlyArray<{
   {
     id: "waitlist_confirm",
     eyebrow: "Waitlist",
-    ctaLabel: "Visit Remote Air Service",
+    ctaLabel: `Visit ${EMAIL_BRAND_NAME}`,
     description: "Waitlist signup confirmation.",
   },
   {
@@ -185,6 +188,13 @@ export function getEmailAppBaseUrl(): string {
     process.env.AUTH_URL?.trim() ||
     process.env.NEXT_PUBLIC_APP_URL?.trim() ||
     (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "");
+  if (env) return env.replace(/\/$/, "");
+  return "https://www.remoteairservice.com";
+}
+
+/** Public marketing site for brand footer (not the app deploy host). */
+export function getEmailMarketingSiteUrl(): string {
+  const env = process.env.NEXT_PUBLIC_MARKETING_URL?.trim();
   if (env) return env.replace(/\/$/, "");
   return "https://www.remoteairservice.com";
 }
@@ -232,10 +242,12 @@ function badgeColor(tone: RasEmailContent["badgeTone"]): string {
 /** Branded HTML transactional email (dark aviation). */
 export function renderRasEmailHtml(content: RasEmailContent): string {
   const base = getEmailAppBaseUrl();
-  const logoUrl = `${base}/marketing/logo.png`;
+  const marketingSite = getEmailMarketingSiteUrl();
+  // Serve logo from the app host so Gmail can fetch it; use 256px seal (not the 51px favicon).
+  const logoUrl = `${base}/marketing/logo-email.png`;
   const cta = absoluteHref(content.ctaHref, base);
   const ctaLabel = escapeHtml(content.ctaLabel ?? "Open dashboard");
-  const eyebrow = escapeHtml(content.eyebrow ?? "Remote Air Service");
+  const eyebrow = escapeHtml(content.eyebrow ?? EMAIL_BRAND_NAME);
   const title = escapeHtml(content.title);
   const year = new Date().getFullYear();
   const badge = content.badge?.trim();
@@ -272,7 +284,7 @@ export function renderRasEmailHtml(content: RasEmailContent): string {
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${SURFACE};border:1px solid ${BORDER};border-radius:12px;overflow:hidden;">
           <tr>
             <td style="padding:22px 28px 12px;border-bottom:1px solid ${BORDER};">
-              <img src="${escapeHtml(logoUrl)}" alt="Remote Air Service" width="140" style="display:block;height:auto;max-width:140px;" />
+              <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(EMAIL_BRAND_NAME)}" width="72" height="72" style="display:block;width:72px;height:72px;border:0;outline:none;" />
               <p style="margin:14px 0 0;font-size:11px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:${GOLD};">${eyebrow}</p>
             </td>
           </tr>
@@ -287,11 +299,11 @@ export function renderRasEmailHtml(content: RasEmailContent): string {
           <tr>
             <td style="padding:16px 28px 22px;border-top:1px solid ${BORDER};">
               <p style="margin:0;font-size:12px;line-height:1.5;color:${MUTED};">
-                You’re receiving this because of activity on your Remote Air Service account.
+                You’re receiving this because of activity on your ${escapeHtml(EMAIL_BRAND_NAME)} account.
                 Manage notification preferences in your dashboard.
               </p>
               <p style="margin:10px 0 0;font-size:11px;color:#6f6a63;">
-                © ${year} Remote Air Service · <a href="${escapeHtml(base)}" style="color:${GOLD};text-decoration:none;">remoteairservice.com</a>
+                © ${year} ${escapeHtml(EMAIL_BRAND_NAME)} · <a href="${escapeHtml(marketingSite)}" style="color:${GOLD};text-decoration:none;">www.remoteairservice.com</a>
               </p>
             </td>
           </tr>
@@ -313,7 +325,7 @@ export function renderRasEmailText(content: RasEmailContent): string {
   if (cta) {
     lines.push("", `${content.ctaLabel ?? "Open"}: ${cta}`);
   }
-  lines.push("", "— Remote Air Service");
+  lines.push("", `— ${EMAIL_BRAND_NAME}`);
   return lines.join("\n");
 }
 
@@ -353,7 +365,7 @@ export function buildNotificationEmail(input: {
   payload?: Record<string, unknown> | null;
 }): RasEmailContent {
   const meta = NOTIFICATION_TEMPLATES[input.type] ?? {
-    eyebrow: "Remote Air Service",
+    eyebrow: EMAIL_BRAND_NAME,
     ctaLabel: "View in dashboard",
     badgeTone: "gold" as const,
   };
@@ -399,7 +411,7 @@ export function buildNotificationEmail(input: {
 /** Auth: confirm email. */
 export function buildEmailVerifyTemplate(verifyUrl: string): RasEmailContent {
   return {
-    subject: "Confirm your Remote Air Service email",
+    subject: `Confirm your ${EMAIL_BRAND_NAME} email`,
     title: "Confirm your email",
     body: "Welcome aboard. Confirm your email to continue creating your profile.\n\nThis link expires in 48 hours. If you did not create an account, you can ignore this message.",
     ctaHref: verifyUrl,
@@ -413,7 +425,7 @@ export function buildEmailVerifyTemplate(verifyUrl: string): RasEmailContent {
 /** Auth: password reset. */
 export function buildPasswordResetTemplate(resetUrl: string): RasEmailContent {
   return {
-    subject: "Reset your Remote Air Service password",
+    subject: `Reset your ${EMAIL_BRAND_NAME} password`,
     title: "Reset your password",
     body: "We received a request to reset your password. This link expires in 1 hour.\n\nIf you did not request a reset, ignore this message — your password will stay the same.",
     ctaHref: resetUrl,
@@ -427,11 +439,11 @@ export function buildPasswordResetTemplate(resetUrl: string): RasEmailContent {
 /** Marketing waitlist confirmation. */
 export function buildWaitlistConfirmTemplate(roleInterest: string): RasEmailContent {
   return {
-    subject: "You're on the Remote Air Service waitlist",
+    subject: `You're on the ${EMAIL_BRAND_NAME} waitlist`,
     title: "You're on the list",
     body: `Thanks for joining. We'll notify you when we expand in your area.\n\nInterest: ${roleInterest}`,
     ctaHref: "/",
-    ctaLabel: "Visit Remote Air Service",
+    ctaLabel: `Visit ${EMAIL_BRAND_NAME}`,
     eyebrow: "Waitlist",
     badge: "Confirmed",
     badgeTone: "success",

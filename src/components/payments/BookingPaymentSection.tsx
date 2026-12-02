@@ -241,7 +241,7 @@ function PilotPaymentNextSteps({
           {disputed
             ? "Funds are paused while a dispute is open. Payout resumes after resolution."
             : bookingStatus === "completed"
-              ? "Job is complete and funds are held. If your payout account is ready, money transfers automatically — or an admin can run pending payouts. If Connect is incomplete, finish setup first."
+              ? "Job is complete and funds are held in escrow. Request release under Payouts, then an admin runs selected payouts to your Stripe account."
               : "Client payment is in escrow. You are paid after the client approves delivery (or after the 14-day auto-release)."}
         </p>
         {!disputed ? (

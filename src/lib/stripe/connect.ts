@@ -233,12 +233,11 @@ export async function syncConnectAccount(
         userId: profile.userId,
         type: "payment_update",
         title: "Payouts enabled",
-        body: "Your payout account is verified. Held job payments will now be released.",
+        body: "Your payout account is verified. Request release of held earnings under Payouts — an admin will run selected payouts.",
         payload: { payouts: true },
         forceEmail: true,
       });
-      const { releaseHeldPaymentsForPilot } = await import("@/lib/stripe/escrow");
-      await releaseHeldPaymentsForPilot(profile.id);
+      // Do not auto-transfer held escrow here. Pilots request; admins release.
     }
   }
   return status;

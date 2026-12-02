@@ -41,7 +41,8 @@ function configFromUrl(url: string): SmtpConfig | null {
 
 export function getSmtpConfig(): SmtpConfig | null {
   const from =
-    process.env.EMAIL_FROM?.trim() || "Remote Air Service <support@remoteairservice.com>";
+    process.env.EMAIL_FROM?.trim() ||
+    "Drone Pilot Platform <support@remoteairservice.com>";
 
   const url = process.env.SMTP_URL?.trim();
   if (url) {

@@ -312,7 +312,7 @@ export async function releaseEscrowForBooking(
         userId: pilot.userId,
         type: "payment_update",
         title: "Set up payouts to get paid",
-        body: `Your payment for "${payment.booking.job.title}" is ready but held. Complete payout setup to receive it.`,
+        body: `Your payment for "${payment.booking.job.title}" is held. Complete payout setup, then request release under Payouts.`,
         payload: { ...bookingLink(bookingId), payouts: true },
         forceEmail: true,
       });
@@ -405,7 +405,57 @@ export async function releaseEscrowForBooking(
   return { released: true, transferId: transfer.id };
 }
 
-/** After a pilot finishes Connect onboarding, release completed-booking payments. */
+/**
+ * After job completion: tell the pilot funds are held and can be requested under Payouts.
+ * Does not transfer — release is pilot request + admin Run Payouts (or day-14 auto-release).
+ */
+export async function notifyPilotHeldEscrowReady(bookingId: string) {
+  const payment = await prisma.payment.findUnique({
+    where: { bookingId },
+    include: {
+      booking: {
+        select: {
+          status: true,
+          job: { select: { title: true } },
+          pilotProfile: {
+            select: {
+              userId: true,
+              stripeConnectAccountId: true,
+              stripeConnectStatus: true,
+            },
+          },
+        },
+      },
+    },
+  });
+  if (!payment || payment.provider !== "stripe" || payment.status !== "held") {
+    return;
+  }
+  if (payment.booking.status !== "completed") return;
+
+  const pilot = payment.booking.pilotProfile;
+  const connectReady =
+    Boolean(pilot.stripeConnectAccountId) &&
+    pilot.stripeConnectStatus === "complete";
+  const title = payment.booking.job.title;
+
+  await sendNotification({
+    userId: pilot.userId,
+    type: "payment_update",
+    title: "Earnings ready to request",
+    body: connectReady
+      ? `Escrow for "${title}" is held. Request release under Payouts so an admin can send it to your Stripe account.`
+      : `Escrow for "${title}" is held. Complete payout setup, then request release under Payouts.`,
+    payload: { ...bookingLink(bookingId), payouts: true },
+    forceEmail: true,
+  });
+}
+
+/**
+ * @deprecated Prefer notify + admin Run Payouts. Kept for rare ops scripts only.
+ * After Connect completes, previously auto-released held jobs — that skipped the
+ * pilot request queue, so callers should not use this in product flows.
+ */
 export async function releaseHeldPaymentsForPilot(pilotProfileId: string) {
   const rows = await prisma.payment.findMany({
     where: {
@@ -417,9 +467,9 @@ export async function releaseHeldPaymentsForPilot(pilotProfileId: string) {
   });
   for (const row of rows) {
     try {
-      await releaseEscrowForBooking(row.bookingId);
+      await notifyPilotHeldEscrowReady(row.bookingId);
     } catch (err) {
-      console.error("[stripe/escrow] release failed", row.bookingId, err);
+      console.error("[stripe/escrow] held notify failed", row.bookingId, err);
     }
   }
 }
@@ -801,7 +851,7 @@ export async function processDueEscrowReleases(now = new Date()) {
           },
         });
         const { updateBookingStatusForAdmin } = await import("@/lib/admin/bookings");
-        // Completing already calls recordPaymentForCompletedBooking → releaseEscrowForBooking.
+        // Completing records/holds escrow; day-14 path still transfers below.
         await updateBookingStatusForAdmin(row.bookingId, "completed");
       }
 

@@ -4,6 +4,17 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.35] — 2026-12-02
+
+### Fixed
+
+- **Pilot Request payout empty after completed jobs:** completion no longer auto-transfers when Connect is ready. Escrow stays `held` so pilots can request release; admins still release via Run Payouts (day-14 auto-release unchanged).
+- **Transactional email branding:** sharp seal logo (`logo-email.png`) and footer link to `www.remoteairservice.com` (no longer points at the deploy host while showing the marketing domain).
+
+### Changed
+
+- Email templates brand name is **Drone Pilot Platform** (subjects, footer, logo alt, SMTP From display name).
+
 ## [0.28.34] — 2026-12-02
 
 ### Added

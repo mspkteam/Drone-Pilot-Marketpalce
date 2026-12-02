@@ -27,8 +27,12 @@ describe("email templates catalog", () => {
     });
     assert.equal(content.eyebrow, "Payments");
     assert.equal(content.badge, "Membership");
-    assert.match(renderRasEmailHtml(content), /Membership active/);
-    assert.match(renderRasEmailHtml(content), /Open membership/);
+    const html = renderRasEmailHtml(content);
+    assert.match(html, /Membership active/);
+    assert.match(html, /Open membership/);
+    assert.match(html, /logo-email\.png/);
+    assert.match(html, /href="https:\/\/www\.remoteairservice\.com"/);
+    assert.match(html, /Drone Pilot Platform/);
   });
 
   it("builds auth verify and reset templates", () => {

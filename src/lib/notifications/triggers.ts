@@ -21,7 +21,7 @@ export function triggerWelcome(userId: string, role: string) {
     await sendNotification({
       userId,
       type: "welcome",
-      title: "Welcome to Remote Air Service",
+      title: "Welcome to Drone Pilot Platform",
       body: `Your ${role} account is ready. Complete your profile to get started.`,
       payload: { role },
       forceEmail: true,

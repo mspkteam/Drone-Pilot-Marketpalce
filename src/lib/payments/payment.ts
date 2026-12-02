@@ -93,12 +93,13 @@ export async function recordPaymentForCompletedBooking(bookingId: string) {
     where: { bookingId },
   });
   if (existing) {
-    if (existing.provider === "stripe") {
+    if (existing.provider === "stripe" && existing.status === "held") {
       try {
-        const { releaseEscrowForBooking } = await import("@/lib/stripe/escrow");
-        await releaseEscrowForBooking(bookingId);
+        // Keep funds held until pilot requests + admin Run Payouts (or day-14 timer).
+        const { notifyPilotHeldEscrowReady } = await import("@/lib/stripe/escrow");
+        await notifyPilotHeldEscrowReady(bookingId);
       } catch (err) {
-        console.error("[payments] escrow release failed:", err);
+        console.error("[payments] held-escrow notify failed:", err);
       }
     }
     return existing;

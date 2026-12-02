@@ -44,9 +44,9 @@ Work through each path on a **small** amount (e.g. $25–$50) so Stripe stays ti
 2. Client opens booking → **Pay now** → confirm password (or authenticator code if 2FA is on) → Checkout with `4242…` (job amount + **6%** fee).  
 3. Booking payment shows **In escrow** (`held`). Confirm PI in Stripe Payments.  
 4. Pilot: start work → submit delivery.  
-5. Client: **Approve** delivery (or Admin completes).  
-6. Pilot Connect must be **complete**. Funds Transfer to pilot; payment → **Paid out** / `succeeded`.  
-7. Optional: Pilot **Request payout** → Admin **Run payouts** (select that row) if testing request/select instead of immediate release.
+5. Client: **Approve** delivery (or Admin completes). Payment stays **`held`** (not auto-paid).  
+6. Pilot → **Payouts** → **Request payout** for that job (Connect must be complete for admin to transfer).  
+7. Admin → Commissions → **Run payouts** (select the requested row) → Transfer; payment → **Paid out** / `succeeded`.
 
 **Pass when:** Stripe shows PaymentIntent succeeded + Transfer; client Billing and pilot Earnings match.
 

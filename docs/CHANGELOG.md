@@ -4,6 +4,14 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.31] — 2026-12-02
+
+### Changed (UI)
+
+- Rebuilt Pilot / Client approvals to Job Approval quality: stats cards, searchable panel, counted status tabs, identity rows with avatar/meta/actions.
+
+---
+
 ## [0.28.30] — 2026-12-02
 
 ### Fixed (UI)

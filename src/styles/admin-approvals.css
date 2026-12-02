@@ -1,0 +1,518 @@
+/* Pilot / Client profile approval queues — Job Approval–level structure */
+
+.admin-approvals-shell.dashboard-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  gap: 0;
+}
+
+.admin-approvals-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .admin-approvals-page {
+    gap: 1.75rem;
+  }
+}
+
+.admin-approvals-hero {
+  border: 1px solid var(--dashboard-card-border);
+  border-radius: var(--radius-card);
+  background: var(--color-card-warm);
+  padding: 1.5rem 1.5rem 1.375rem;
+  box-shadow: var(--shadow-card);
+}
+
+@media (min-width: 768px) {
+  .admin-approvals-hero {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 1.75rem;
+  }
+}
+
+.admin-approvals-eyebrow {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+}
+
+.admin-approvals-title {
+  margin: 0.5rem 0 0;
+  font-size: clamp(1.75rem, 2.4vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  text-transform: none;
+  color: var(--color-text-heading);
+}
+
+.admin-approvals-desc {
+  margin: 0.625rem 0 0;
+  max-width: 40rem;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}
+
+.admin-approvals-hero-link {
+  flex-shrink: 0;
+  margin-top: 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-gold);
+  text-decoration: none;
+}
+
+@media (min-width: 768px) {
+  .admin-approvals-hero-link {
+    margin-top: 0;
+  }
+}
+
+.admin-approvals-hero-link:hover {
+  color: var(--color-gold-soft);
+}
+
+.admin-approvals-stats {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 900px) {
+  .admin-approvals-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+.admin-approvals-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  width: 100%;
+  border: 1px solid var(--dashboard-card-border);
+  border-radius: var(--radius-card);
+  background: var(--color-card-warm);
+  padding: 1rem 1.125rem;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.admin-approvals-stat:hover {
+  border-color: rgba(216, 179, 57, 0.4);
+}
+
+.admin-approvals-stat--active {
+  border-color: rgba(216, 179, 57, 0.55);
+  background: rgba(216, 179, 57, 0.08);
+}
+
+.admin-approvals-stat-label {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-soft);
+}
+
+.admin-approvals-stat-value {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--color-text);
+}
+
+.admin-approvals-stat--pending .admin-approvals-stat-value,
+.admin-approvals-stat--needs .admin-approvals-stat-value {
+  color: var(--color-gold);
+}
+
+.admin-approvals-stat-hint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-text-dim);
+}
+
+.admin-approvals-panel {
+  overflow: hidden;
+  border: 1px solid var(--dashboard-card-border);
+  border-radius: var(--radius-card);
+  background: var(--color-card-warm);
+  box-shadow: var(--shadow-card);
+}
+
+.admin-approvals-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  border-bottom: 1px solid var(--dashboard-card-border);
+  background: var(--color-card-warm-alt, rgba(255, 255, 255, 0.02));
+  padding: 1.25rem 1.25rem 1.125rem;
+}
+
+@media (min-width: 768px) {
+  .admin-approvals-toolbar {
+    padding: 1.5rem 1.5rem 1.25rem;
+  }
+}
+
+.admin-approvals-toolbar-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.admin-approvals-panel-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: var(--color-text);
+}
+
+.admin-approvals-panel-sub {
+  margin: 0.35rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-soft);
+}
+
+.admin-approvals-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.admin-approvals-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.25rem;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--dashboard-card-border);
+  border-radius: 0.375rem;
+  background: #2a2a28;
+  color: var(--color-text-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.admin-approvals-tab:hover {
+  border-color: rgba(216, 179, 57, 0.35);
+  color: var(--color-text);
+}
+
+.admin-approvals-tab--active {
+  border-color: rgba(216, 179, 57, 0.55);
+  background: rgba(216, 179, 57, 0.12);
+  color: var(--color-gold);
+}
+
+.admin-approvals-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.35rem;
+  border-radius: 0.25rem;
+  background: rgba(216, 179, 57, 0.18);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.admin-approvals-search {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid var(--dashboard-card-border);
+  border-radius: 0.375rem;
+  background-color: #2a2a28;
+  padding: 0 1rem 0 2.5rem;
+  font-size: 0.875rem;
+  color: var(--color-text);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Ccircle cx='7' cy='7' r='4.5' stroke='%238A847A' stroke-width='1.25'/%3E%3Cpath d='M10.5 10.5L13 13' stroke='%238A847A' stroke-width='1.25' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 0.75rem center;
+}
+
+.admin-approvals-search::placeholder {
+  color: var(--color-text-soft);
+}
+
+.admin-approvals-search:focus {
+  outline: none;
+  border-color: rgba(216, 179, 57, 0.45);
+  box-shadow: 0 0 0 2px rgba(216, 179, 57, 0.12);
+}
+
+.admin-approvals-body {
+  padding: 0.25rem 0;
+}
+
+.admin-approvals-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-approvals-row {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem 1.25rem;
+  border-bottom: 1px solid var(--color-border-divider);
+}
+
+@media (min-width: 900px) {
+  .admin-approvals-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 1.25rem 1.5rem;
+  }
+}
+
+.admin-approvals-row:last-child {
+  border-bottom: 0;
+}
+
+.admin-approvals-identity {
+  display: flex;
+  gap: 0.875rem;
+  min-width: 0;
+}
+
+.admin-approvals-avatar {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(216, 179, 57, 0.28);
+  background: rgba(216, 179, 57, 0.1);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-gold);
+}
+
+.admin-approvals-identity-copy {
+  min-width: 0;
+}
+
+.admin-approvals-name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.admin-approvals-email {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-soft);
+  word-break: break-word;
+}
+
+.admin-approvals-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  margin: 0.65rem 0 0;
+}
+
+.admin-approvals-meta-item {
+  font-size: 0.75rem;
+  color: var(--color-text-dim);
+}
+
+.admin-approvals-meta-item strong {
+  font-weight: 600;
+  color: var(--color-text-soft);
+}
+
+.admin-approvals-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+@media (min-width: 900px) {
+  .admin-approvals-side {
+    align-items: flex-end;
+  }
+}
+
+.admin-approvals-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  border: 1px solid transparent;
+}
+
+.admin-approvals-badge--pending,
+.admin-approvals-badge--needs,
+.admin-approvals-badge--draft,
+.admin-approvals-badge--pending_review {
+  color: var(--color-gold);
+  border-color: rgba(216, 179, 57, 0.35);
+  background: rgba(216, 179, 57, 0.1);
+}
+
+.admin-approvals-badge--approved,
+.admin-approvals-badge--active {
+  color: #7dcea0;
+  border-color: rgba(125, 206, 160, 0.35);
+  background: rgba(125, 206, 160, 0.1);
+}
+
+.admin-approvals-badge--rejected,
+.admin-approvals-badge--suspended {
+  color: #e07a7a;
+  border-color: rgba(224, 122, 122, 0.35);
+  background: rgba(224, 122, 122, 0.1);
+}
+
+.admin-approvals-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-approvals-link {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-gold);
+  text-decoration: none;
+}
+
+.admin-approvals-link:hover {
+  color: var(--color-gold-soft);
+}
+
+.admin-approvals-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  padding: 0 0.9rem;
+  border-radius: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.admin-approvals-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.admin-approvals-btn--primary {
+  border: 1px solid transparent;
+  background: var(--color-gold);
+  color: #111;
+}
+
+.admin-approvals-btn--primary:hover:not(:disabled) {
+  background: var(--color-gold-soft);
+}
+
+.admin-approvals-btn--ghost {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: var(--color-text-soft);
+}
+
+.admin-approvals-btn--ghost:hover:not(:disabled) {
+  border-color: rgba(216, 179, 57, 0.45);
+  color: var(--color-gold);
+}
+
+.admin-approvals-empty {
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+}
+
+.admin-approvals-empty-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.admin-approvals-empty-copy {
+  margin: 0.4rem 0 0;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.admin-approvals-alert {
+  margin: 0 1.25rem 1rem;
+  border: 1px solid rgba(224, 122, 122, 0.35);
+  border-radius: 0.5rem;
+  background: rgba(224, 122, 122, 0.08);
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  color: #e07a7a;
+}
+
+.admin-approvals-muted {
+  margin: 0;
+  padding: 1.5rem;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.admin-approvals-page .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

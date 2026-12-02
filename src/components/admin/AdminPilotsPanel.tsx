@@ -70,21 +70,33 @@ export function AdminPilotsPanel() {
   }
 
   return (
-    <div className="admin-queue-page">
-      <div className="admin-queue-filters">
-        {FILTERS.map((f) => (
+    <div>
+      <div className="admin-queue-filters-wrap">
+        <div className="admin-queue-filters" role="tablist" aria-label="Pilot status">
+          {FILTERS.map((f) => (
+            <button
+              key={f.value}
+              type="button"
+              role="tab"
+              aria-selected={filter === f.value}
+              onClick={() => setFilter(f.value)}
+              className={cn(
+                "admin-queue-filter",
+                filter === f.value && "admin-queue-filter--active",
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
           <button
-            key={f.value}
             type="button"
-            onClick={() => setFilter(f.value)}
-            className={cn("filter-pill", filter === f.value && "filter-pill-active")}
+            className="admin-queue-refresh"
+            onClick={() => void load()}
           >
-            {f.label}
+            Refresh
           </button>
-        ))}
-        <Button type="button" variant="ghost" size="sm" onClick={() => void load()}>
-          Refresh
-        </Button>
+        </div>
+        <div className="admin-queue-filters-divider" aria-hidden />
       </div>
 
       {error ? (

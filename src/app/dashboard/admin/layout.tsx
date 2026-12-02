@@ -1,7 +1,9 @@
 import { auth } from "@/auth";
+import { Admin2faEnrollmentGate } from "@/components/admin/security/Admin2faEnrollmentGate";
 import { ModeratorRouteGuard } from "@/components/admin/ModeratorRouteGuard";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { ModeratorPermissionsProvider } from "@/contexts/ModeratorPermissionsContext";
+import { getAdmin2faStatus } from "@/lib/auth/admin-2fa";
 import { buildDashboardUser } from "@/lib/dashboard/shell-user";
 import { getMilestoneShellProps } from "@/lib/milestone-shell-props";
 import {
@@ -21,6 +23,7 @@ export default async function AdminDashboardLayout({
   const session = await auth();
   const role = (session?.user?.role ?? "guest") as UserRole;
   const userId = session?.user?.id ?? null;
+  const twoFa = userId ? await getAdmin2faStatus(userId) : null;
   const permissionConfig =
     usesStaffPermissionMap(role) && userId
       ? await getModeratorPermissionsFromDb(userId)
@@ -59,7 +62,9 @@ export default async function AdminDashboardLayout({
         {...milestone}
       >
         <ModeratorRouteGuard role={role} userId={userId} config={permissionConfig}>
-          {children}
+          <Admin2faEnrollmentGate mustEnroll={twoFa?.mustEnroll === true}>
+            {children}
+          </Admin2faEnrollmentGate>
         </ModeratorRouteGuard>
       </DashboardShell>
     </ModeratorPermissionsProvider>

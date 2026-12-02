@@ -484,7 +484,9 @@ export function AdminConfigurationPortal({ canManage }: AdminConfigurationPortal
           <p className="admin-config-security-hint">
             These controls are live. Auto-suspend locks accounts after 5 failed
             sign-ins for 24 hours. IP allowlist restricts Super Admin access when
-            enabled (one IP or hostname per line).
+            enabled (one IP or hostname per line). Require admin 2FA forces
+            moderators/admins/super admins to enroll an authenticator before using
+            the admin dashboard (each admin sets up codes under Security → 2FA).
           </p>
           <ul className="admin-config-security-list">
             {data?.security.map((setting) => (

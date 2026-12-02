@@ -37,6 +37,11 @@ export function ModeratorRouteGuard({
     return <ModeratorAccessRestricted />;
   }
 
+  // Personal 2FA setup — every admin role must reach this when enforced.
+  if (pathname.startsWith("/dashboard/admin/security")) {
+    return children;
+  }
+
   const allowed = canAccessAdminPathWithPermissions(
     role,
     pathname,

@@ -801,14 +801,35 @@ export async function processDueEscrowReleases(now = new Date()) {
           },
         });
         const { updateBookingStatusForAdmin } = await import("@/lib/admin/bookings");
+        // Completing already calls recordPaymentForCompletedBooking → releaseEscrowForBooking.
         await updateBookingStatusForAdmin(row.bookingId, "completed");
       }
+
+      const current = await prisma.payment.findUnique({
+        where: { bookingId: row.bookingId },
+        select: { status: true },
+      });
+      if (current?.status === "succeeded") {
+        released += 1;
+        continue;
+      }
+
       const result = await releaseEscrowForBooking(row.bookingId);
       if (result.released) released += 1;
       else skipped += 1;
     } catch (err) {
-      skipped += 1;
-      console.error("[stripe/escrow] auto-release failed", row.bookingId, err);
+      const after = await prisma.payment
+        .findUnique({
+          where: { bookingId: row.bookingId },
+          select: { status: true },
+        })
+        .catch(() => null);
+      if (after?.status === "succeeded") {
+        released += 1;
+      } else {
+        skipped += 1;
+        console.error("[stripe/escrow] auto-release failed", row.bookingId, err);
+      }
     }
   }
   return { checked: rows.length, released, skipped };

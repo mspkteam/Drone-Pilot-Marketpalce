@@ -157,6 +157,12 @@ export function defaultSecurity(): ConfigSecuritySetting[] {
       integrated: true,
       detail: "",
     },
+    {
+      id: "require-admin-2fa",
+      label: "Require authenticator 2FA for admin roles",
+      enabled: false,
+      integrated: true,
+    },
   ];
 }
 

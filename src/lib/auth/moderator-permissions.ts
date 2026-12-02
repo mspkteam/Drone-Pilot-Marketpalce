@@ -456,6 +456,7 @@ export function canAccessAdminPathWithPermissions(
   if (!isAdminRole(role)) return false;
   if (role === "super_admin") return true;
   if (pathname.startsWith("/dashboard/admin/permissions")) return false;
+  if (pathname.startsWith("/dashboard/admin/security")) return true;
 
   const moduleKey = getModuleKeyForAdminPath(pathname);
   if (!moduleKey) return true;

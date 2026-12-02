@@ -24,6 +24,12 @@ model User {
   /// Admin note when account is held for review / ToS (not shown to the user).
   moderationNote             String?
   emailVerifiedAt            DateTime?
+  /// AES-GCM encrypted TOTP secret (admin 2FA). Null until enroll starts.
+  totpSecretEnc              String?
+  /// Set when authenticator 2FA is fully enabled for this user.
+  totpEnabledAt              DateTime?
+  /// JSON array of bcrypt-hashed one-time backup codes.
+  totpBackupCodesJson        String?
   /// Unique recruiting invite code for this member (pilots/clients).
   inviteCode                 String?                  @unique
   /// Stacked membership discount % earned from successful invites (max 50).

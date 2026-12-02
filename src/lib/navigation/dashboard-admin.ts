@@ -75,6 +75,11 @@ export const adminNavGroups: readonly DashboardNavGroup[] = [
         icon: "permissions",
       },
       { label: "Settings", href: "/dashboard/admin/settings", icon: "settings" },
+      {
+        label: "Security",
+        href: "/dashboard/admin/security",
+        icon: "permissions",
+      },
     ],
   },
 ] as const;

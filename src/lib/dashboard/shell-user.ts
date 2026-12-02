@@ -1,7 +1,7 @@
 import type { DashboardRankCardData, DashboardShellUser } from "@/types/dashboard-nav";
 import { parseClientProfilePreferences } from "@/lib/client/preferences";
 import { HOME_PILOT_RANKS } from "@/lib/marketing/home-content";
-import { TIER_CODE_TO_PRICING_PLAN_CODE } from "@/lib/marketing/pricing-pilot-context";
+import { TIER_CODE_TO_PRICING_PLAN_CODE } from "@/lib/membership/pricing-tier-codes";
 
 type SessionUser = {
   email?: string | null;

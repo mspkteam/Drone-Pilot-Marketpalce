@@ -49,9 +49,8 @@ export function AdminRunPayoutsModal({
         if (cancelled) return;
         const rows = data.payouts ?? [];
         setPayouts(rows);
-        const preferred = rows.filter((row) => row.payoutRequestedAt);
-        const seed = preferred.length > 0 ? preferred : rows;
-        setSelected(new Set(seed.map((row) => row.paymentId)));
+        const requested = rows.filter((row) => row.payoutRequestedAt);
+        setSelected(new Set(requested.map((row) => row.paymentId)));
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -84,10 +83,6 @@ export function AdminRunPayoutsModal({
       else next.add(id);
       return next;
     });
-  }
-
-  function selectAll() {
-    setSelected(new Set(payouts.map((row) => row.paymentId)));
   }
 
   function selectRequested() {
@@ -126,9 +121,9 @@ export function AdminRunPayoutsModal({
         </div>
         <div className="admin-commissions-modal-body">
           <p>
-            Choose which held escrow rows to release after the fixed{" "}
-            {Math.round(DEFAULT_COMMISSION_RATE * 100)}% platform commission.
-            Pilot-requested rows are pre-selected when present.
+            Release only payouts the pilot has requested. Platform keeps{" "}
+            {Math.round(DEFAULT_COMMISSION_RATE * 100)}% commission. Held jobs
+            without a request stay in escrow until the pilot asks.
           </p>
 
           {loading ? (
@@ -151,8 +146,8 @@ export function AdminRunPayoutsModal({
               className="admin-commissions-banner admin-commissions-banner--info"
               role="status"
             >
-              No releasable escrow right now. Eligible = Stripe held + booking
-              completed + no dispute.
+              No held completed escrow right now. Pilots request release under
+              Payouts after the job is completed.
             </p>
           ) : null}
 
@@ -162,18 +157,10 @@ export function AdminRunPayoutsModal({
                 <button
                   type="button"
                   className="admin-commissions-ledger-btn"
-                  disabled={busy}
-                  onClick={selectAll}
-                >
-                  Select all
-                </button>
-                <button
-                  type="button"
-                  className="admin-commissions-ledger-btn"
                   disabled={busy || !payouts.some((row) => row.payoutRequestedAt)}
                   onClick={selectRequested}
                 >
-                  Pilot requested
+                  Select requested
                 </button>
                 <button
                   type="button"
@@ -191,6 +178,7 @@ export function AdminRunPayoutsModal({
               <ul className="admin-commissions-payout-list" aria-label="Eligible payouts">
                 {payouts.map((row) => {
                   const id = `payout-${row.paymentId}`;
+                  const requested = Boolean(row.payoutRequestedAt);
                   const checked = selected.has(row.paymentId);
                   return (
                     <li key={row.paymentId}>
@@ -198,14 +186,16 @@ export function AdminRunPayoutsModal({
                         htmlFor={id}
                         className={`admin-commissions-payout-row${
                           checked ? " admin-commissions-payout-row--selected" : ""
-                        }`}
+                        }${!requested ? " admin-commissions-payout-row--disabled" : ""}`}
                       >
                         <input
                           id={id}
                           type="checkbox"
                           checked={checked}
-                          disabled={busy}
-                          onChange={() => toggle(row.paymentId)}
+                          disabled={busy || !requested}
+                          onChange={() => {
+                            if (requested) toggle(row.paymentId);
+                          }}
                         />
                         <span className="admin-commissions-payout-copy">
                           <span className="admin-commissions-payout-title">
@@ -213,7 +203,9 @@ export function AdminRunPayoutsModal({
                           </span>
                           <span className="admin-commissions-payout-meta">
                             {row.pilotName} · {row.clientName}
-                            {row.payoutRequestedAt ? " · Requested by pilot" : ""}
+                            {requested
+                              ? " · Requested by pilot"
+                              : " · Awaiting pilot request"}
                             {!row.connectReady ? " · Connect incomplete" : ""}
                           </span>
                         </span>

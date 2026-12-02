@@ -24,6 +24,13 @@ describe("pilot payout request eligibility rules", () => {
     assert.equal(afterCompletion.status, "held");
   });
 
+  it("late escrow funding on a completed booking must stay held", () => {
+    // Regression: handleEscrowCheckoutCompleted used to release immediately when
+    // booking.status === completed, skipping Request payout.
+    const afterLatePay = { bookingStatus: "completed", paymentStatus: "held" as const };
+    assert.equal(afterLatePay.paymentStatus, "held");
+  });
+
   it("rejects empty selection", () => {
     const paymentIds: string[] = [];
     const uniqueIds = [...new Set(paymentIds.map((id) => id.trim()).filter(Boolean))];

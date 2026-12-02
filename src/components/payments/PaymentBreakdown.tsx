@@ -91,8 +91,8 @@ export function PaymentBreakdown({ payment, viewerRole }: PaymentBreakdownProps)
       />
       <p className="ras-help">
         {viewerRole === "pilot"
-          ? "Your payout is job amount minus platform commission. After delivery is approved (or the 14-day auto-release), you can request held amounts under Payouts; an admin selects which to release once Stripe Connect is complete."
-          : "Amounts update when Checkout completes and the Stripe webhook confirms the charge. Escrow releases on delivery approval or the 14-day auto-release."}
+          ? "Your payout is job amount minus platform commission. After delivery is approved, request held amounts under Payouts — an admin releases only what you request (Stripe Connect must be complete)."
+          : "Amounts update when Checkout completes and the Stripe webhook confirms the charge. Escrow stays held until the pilot requests payout and an admin releases it."}
       </p>
     </div>
   );

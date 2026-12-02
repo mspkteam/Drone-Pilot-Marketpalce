@@ -8,7 +8,7 @@ export type InvoicePlatformProfile = {
 /** Platform identity printed on client invoice PDFs (env-overridable). */
 export function getInvoicePlatformProfile(): InvoicePlatformProfile {
   const legalName =
-    process.env.INVOICE_LEGAL_NAME?.trim() || "Remote Air Service";
+    process.env.INVOICE_LEGAL_NAME?.trim() || "Drone Pilot Platform";
   const addressRaw =
     process.env.INVOICE_LEGAL_ADDRESS?.trim() ||
     "Remote aviation marketplace";

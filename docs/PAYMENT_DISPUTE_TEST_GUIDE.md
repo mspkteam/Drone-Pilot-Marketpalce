@@ -61,7 +61,7 @@ Work through each path on a **small** amount (e.g. $25–$50) so Stripe stays ti
 
 1. Fund escrow → `held`.  
 2. Client or pilot: **Open Dispute** (reason ≥ 10 characters).  
-3. Payment → `held_dispute` (auto-release / admin select payout skips it).  
+3. Payment → `held_dispute` (day-14 / admin Run Payouts skips it).  
 4. Admin: review → **Resolve**:  
    - **Full refund** → Stripe refunds **job amount only** (6% fee kept).  
    - **Full payout** → Transfer pilot net.  
@@ -102,9 +102,11 @@ Reference (already verified):
 https://dashboard.stripe.com/test/payments/pi_3UiAx1PgQAqk2Gg417YWAdlT  
 https://dashboard.stripe.com/test/disputes/du_1UiAxMPgQAqk2Gg4dheusjbn  
 
-### 7. Day 7 / 12 reminders + day 14 auto-release
+### 7. Day 7 / 12 reminders + day 14 auto-approve (no auto-payout)
 
 Do **not** change production timers to minutes. Cron: `/api/cron/release-payments` (needs `CRON_SECRET` on Vercel; daily ~07:00 UTC).
+
+**Funds are never transferred automatically.** Day 14 only auto-approves delivery; pilot must **Request payout**, then admin **Run payouts**.
 
 **Manual / eng-assisted UAT:** backdate `BookingDelivery.submittedAt` then hit cron (or eng runs `processEscrowApprovalReminders` / `processDueEscrowReleases`):
 
@@ -113,9 +115,9 @@ Do **not** change production timers to minutes. Cron: `/api/cron/release-payment
 | 7 days | Client “approve delivery” reminder; `escrowReminder7SentAt` set |
 | 12 days | Final reminder; `escrowReminder12SentAt` set |
 | Re-run | No duplicate reminders |
-| 14 days + Connect incomplete | Still `held` |
-| 14 days + Connect complete | Auto-approve + Transfer → `succeeded` |
-| Any `held_dispute` | Auto-release **skips** |
+| 14 days | Delivery auto-approved + booking completed; payment stays **`held`** |
+| After day 14 | Pilot requests → admin Run payouts → Transfer → `succeeded` |
+| Any `held_dispute` | Skipped |
 
 Smoke cron (eng):  
 `curl -H "Authorization: Bearer $CRON_SECRET" https://drone-pilot-marketpalce.vercel.app/api/cron/release-payments` → `200`.

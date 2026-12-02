@@ -228,7 +228,7 @@ function PilotPaymentNextSteps({
         <Link href="/dashboard/pilot/payments" className="underline">
           Earnings
         </Link>
-        . You can also request held amounts under Payouts so an admin can select them for release.
+        .
       </p>
     );
   }
@@ -241,13 +241,13 @@ function PilotPaymentNextSteps({
           {disputed
             ? "Funds are paused while a dispute is open. Payout resumes after resolution."
             : bookingStatus === "completed"
-              ? "Job is complete and funds are held in escrow. Request release under Payouts, then an admin runs selected payouts to your Stripe account."
-              : "Client payment is in escrow. You are paid after the client approves delivery (or after the 14-day auto-release)."}
+              ? "Job is complete and funds are held in escrow. Open Payouts to request release — an admin then runs selected payouts to your Stripe account."
+              : "Client payment is in escrow. After delivery is approved, request payout under Payouts."}
         </p>
         {!disputed ? (
           <p>
             <Link href="/dashboard/pilot/payouts" className="underline font-semibold">
-              Open payout setup
+              {bookingStatus === "completed" ? "Request payout" : "Open payout setup"}
             </Link>
             {" · "}
             <Link href="/dashboard/pilot/payments" className="underline">

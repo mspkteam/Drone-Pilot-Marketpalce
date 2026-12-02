@@ -6,7 +6,8 @@ import {
 } from "@/lib/stripe/escrow";
 
 /**
- * Day-7/12 client approval reminders, then 14-day auto-release of held escrow.
+ * Day-7/12 client approval reminders, then day-14 auto-approve delivery
+ * (funds stay held until the pilot requests payout).
  * Protect with CRON_SECRET (Authorization: Bearer <secret>).
  */
 export async function GET(request: Request) {

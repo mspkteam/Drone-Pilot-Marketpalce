@@ -32,9 +32,9 @@ export async function GET() {
 }
 
 /**
- * Manual admin run of eligible pilot payouts (held escrow → Connect transfer).
- * Body `{ paymentIds: string[] }` releases only the selected rows.
- * Empty / omitted paymentIds keeps legacy “run all eligible + due auto-releases”.
+ * Manual admin run of pilot-requested payouts (held escrow → Connect transfer).
+ * Body `{ paymentIds: string[] }` releases only selected rows that the pilot requested.
+ * Never auto-releases — pilots must request first.
  */
 export async function POST(request: Request) {
   const authResult = await requireAdminPermission("commissions", "runPayouts");
@@ -62,9 +62,7 @@ export async function POST(request: Request) {
 
   try {
     const result = await processAdminPendingPayouts(
-      paymentIds !== undefined
-        ? { paymentIds, includeAutoRelease: false }
-        : {},
+      paymentIds !== undefined ? { paymentIds } : {},
     );
     if (!result.stripeConfigured) {
       return NextResponse.json(
@@ -78,25 +76,24 @@ export async function POST(request: Request) {
 
     let message: string;
     if (result.released > 0) {
-      message = `Released ${result.released} payout(s) after platform commission. Checked ${result.checked}; skipped ${result.skipped}.`;
+      message = `Released ${result.released} pilot-requested payout(s) after platform commission. Checked ${result.checked}; skipped ${result.skipped}.`;
     } else if (result.checked > 0) {
       message = `Checked ${result.checked} payment(s); none released (${result.skipped} skipped — often incomplete Connect onboarding).`;
       if (result.notes.length) message += ` ${result.notes[0]}`;
     } else {
       const d = result.diagnostics;
       const parts: string[] = [];
+      if (d.heldAwaitingPilotRequest)
+        parts.push(`${d.heldAwaitingPilotRequest} awaiting pilot request`);
       if (d.stripePendingUnpaid) parts.push(`${d.stripePendingUnpaid} unpaid Stripe`);
       if (d.stripeHeldIncompleteBooking)
         parts.push(`${d.stripeHeldIncompleteBooking} held but booking not completed`);
       if (d.heldDispute) parts.push(`${d.heldDispute} in dispute`);
-      if (d.internalLedger) parts.push(`${d.internalLedger} internal ledger`);
       message =
-        paymentIds !== undefined
-          ? result.notes[0] ??
-            "No selected payouts were releasable. Eligible = Stripe held + booking completed + no dispute + pilot Connect ready."
-          : parts.length > 0
-            ? `No releasable escrow right now (${parts.join("; ")}). Eligible = Stripe held + booking completed + no dispute + pilot Connect ready.`
-            : "No eligible pending payouts right now.";
+        result.notes[0] ??
+        (parts.length > 0
+          ? `No releasable payouts (${parts.join("; ")}). Eligible = pilot requested + Stripe held + completed + Connect ready.`
+          : "No pilot-requested payouts ready to release.");
     }
 
     return NextResponse.json({ ok: true, message, ...result });

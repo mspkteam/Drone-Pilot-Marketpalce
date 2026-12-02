@@ -25,7 +25,7 @@ Set these in the Vercel project **Settings → Environment Variables** (Producti
 | `AUTH_SECRET` | **Yes** | Random string (32+ chars). Generate: `openssl rand -base64 32` |
 | `AUTH_URL` | **Yes** | Your Vercel URL, e.g. `https://your-project.vercel.app` |
 | `BLOB_READ_WRITE_TOKEN` | **Yes** (for uploads) | From Vercel Blob store `drone-pilot-marketpalce-blob` (Storage → Blob). Persists public admin media **and** app-gated files (support, verifications, deliveries, issued PDFs) on Vercel. |
-| `BLOB_ACCESS_MODE` | No | Omit or `public` (default) for the current public store. Set `private` only if the token is for a **private** Blob store. Store access is fixed at creation and cannot be changed. |
+| `BLOB_ACCESS_MODE` | **Yes (Production)** | Must be `public` or `private` and match the Blob store type. Current store is public → set `public`. Writes fail closed if unset in Production. |
 
 **Do not set** `SMTP_URL` or any Stripe keys. Emails log to the build/runtime console only; payments use internal demo pay.
 

@@ -88,6 +88,8 @@ describe("platform auth & surface hardening", () => {
     const src = read("src/middleware.ts");
     assert.match(src, /\/dashboard\/:path\*/);
     assert.match(src, /marketingPathGuard|isPublicMarketingPathAllowed/);
+    assert.match(src, /middlewareMissingAuthSecret|AUTH_SECRET/);
+    assert.match(src, /isProductionRuntime|VERCEL_ENV/);
   });
 
   it("upload routes require authentication", () => {

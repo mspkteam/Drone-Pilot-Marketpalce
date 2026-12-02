@@ -13,19 +13,44 @@ export type WritePrivateAssetInput = {
 
 export type BlobStoreAccess = "public" | "private";
 
+function isProductionRuntime(): boolean {
+  return (
+    process.env.VERCEL_ENV === "production" ||
+    process.env.NODE_ENV === "production"
+  );
+}
+
 /**
  * Blob store access mode. Vercel Blob stores are created as public or private
  * and cannot be switched afterward.
  *
- * Default `public` matches the existing `drone-pilot-marketpalce-blob` store.
- * Set `BLOB_ACCESS_MODE=private` only if the token points at a private store.
+ * - Explicit `BLOB_ACCESS_MODE=public|private` always wins.
+ * - Non-production may omit the var (defaults to `public` for local/dev).
+ * - Production writes must set the var explicitly (see `requireBlobStoreAccessForWrite`).
  *
  * App routes still gate downloads (support, verifications, deliveries, PDFs);
  * with a public store the blob URL itself is fetchable if known.
  */
 export function getBlobStoreAccess(): BlobStoreAccess {
   const mode = process.env.BLOB_ACCESS_MODE?.trim().toLowerCase();
-  return mode === "private" ? "private" : "public";
+  if (mode === "private") return "private";
+  if (mode === "public") return "public";
+  return "public";
+}
+
+/**
+ * Production must declare Blob ACL explicitly so sensitive uploads are not
+ * silently written with an unreviewed public default.
+ */
+export function requireBlobStoreAccessForWrite(): BlobStoreAccess {
+  const mode = process.env.BLOB_ACCESS_MODE?.trim().toLowerCase();
+  if (mode === "private" || mode === "public") return mode;
+  if (isProductionRuntime()) {
+    throw new Error(
+      'BLOB_ACCESS_MODE must be set to "public" or "private" in production (must match your Vercel Blob store type).',
+    );
+  }
+  return "public";
 }
 
 function blobToken(): string {
@@ -65,7 +90,7 @@ export async function writePrivateAsset(
   if (isBlobStorageConfigured()) {
     try {
       await put(pathname, input.buffer, {
-        access: getBlobStoreAccess(),
+        access: requireBlobStoreAccessForWrite(),
         addRandomSuffix: false,
         allowOverwrite: true,
         token: blobToken(),

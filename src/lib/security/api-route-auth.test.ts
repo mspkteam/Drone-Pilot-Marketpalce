@@ -15,9 +15,12 @@ const PUBLIC_API_SUFFIXES = [
   "auth/verify-email/route.ts",
   "waitlist/route.ts",
   "contact/route.ts",
+  // Public liveness probe (no secrets; dependency flags only).
+  "health/route.ts",
   // Secret / signature protected (Bearer CRON_SECRET or Stripe signature).
   "cron/purge-deactivated/route.ts",
   "cron/release-payments/route.ts",
+  "cron/job-unlock-notifications/route.ts",
   "stripe/webhook/route.ts",
 ] as const;
 

@@ -1,6 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  PaymentStepUpDialog,
+  type PaymentStepUpPayload,
+} from "@/components/payments/PaymentStepUpDialog";
 import { StripeCheckoutPanel } from "@/components/stripe/StripeEmbeddedCheckout";
 import {
   formatInvoiceAmount,
@@ -44,6 +48,7 @@ export function ClientBillingPayments() {
   const [stripeReady, setStripeReady] = useState(false);
   const [cards, setCards] = useState<SavedCard[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  const [stepUpBookingId, setStepUpBookingId] = useState<string | null>(null);
   const checkout = useEmbeddedCheckout();
 
   const loadMethods = useCallback(() => {
@@ -83,16 +88,24 @@ export function ClientBillingPayments() {
     }
   }
 
-  async function payBooking(bookingId: string) {
+  async function payBookingWithStepUp(
+    bookingId: string,
+    payload: PaymentStepUpPayload,
+  ) {
     setBusy(bookingId);
     setError(null);
     try {
-      const res = await fetch(`/api/client/bookings/${bookingId}/payment`, { method: "POST" });
+      const res = await fetch(`/api/client/bookings/${bookingId}/payment`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
       const data = await res.json();
       if (!res.ok || !checkout.openFromResponse(data)) {
         setError(data.error ?? "Could not start payment.");
         return;
       }
+      setStepUpBookingId(null);
     } catch {
       setError("Could not start payment.");
     } finally {
@@ -166,6 +179,15 @@ export function ClientBillingPayments() {
           checkout.close();
           void loadPayments();
           loadMethods();
+        }}
+      />
+      <PaymentStepUpDialog
+        open={stepUpBookingId !== null}
+        busy={busy === stepUpBookingId}
+        onClose={() => setStepUpBookingId(null)}
+        onConfirm={(payload) => {
+          if (!stepUpBookingId) return;
+          void payBookingWithStepUp(stepUpBookingId, payload);
         }}
       />
       <header className="client-billing-header">
@@ -281,7 +303,7 @@ export function ClientBillingPayments() {
                       type="button"
                       className="client-billing-btn-outline"
                       disabled={busy === payments[index].bookingId}
-                      onClick={() => void payBooking(payments[index].bookingId)}
+                      onClick={() => setStepUpBookingId(payments[index].bookingId)}
                     >
                       Pay now
                     </button>

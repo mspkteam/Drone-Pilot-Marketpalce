@@ -137,7 +137,7 @@ export function LoginForm() {
       <h1 className="ras-panel-heading mt-2">Log in</h1>
       <p className="ras-help">
         {needsTotp
-          ? "Two-factor authentication is enabled for this admin account."
+          ? "Two-factor authentication is enabled for this account. Enter your authenticator code."
           : "Access your pilot, client, or admin dashboard."}
       </p>
 

@@ -7,6 +7,10 @@ import {
   EstimatedPaymentBreakdown,
   PaymentBreakdown,
 } from "@/components/payments/PaymentBreakdown";
+import {
+  PaymentStepUpDialog,
+  type PaymentStepUpPayload,
+} from "@/components/payments/PaymentStepUpDialog";
 import { StripeCheckoutPanel } from "@/components/stripe/StripeEmbeddedCheckout";
 import { useCheckoutReturnPoll } from "@/hooks/useCheckoutReturnPoll";
 import { useEmbeddedCheckout } from "@/hooks/useEmbeddedCheckout";
@@ -34,6 +38,7 @@ export function BookingPaymentSection({
   const [summary, setSummary] = useState<ChangeOrderSummaryDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [paying, setPaying] = useState(false);
+  const [stepUpOpen, setStepUpOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const checkout = useEmbeddedCheckout();
 
@@ -85,19 +90,22 @@ export function BookingPaymentSection({
     },
   });
 
-  async function payNow() {
+  async function payNowWithStepUp(payload: PaymentStepUpPayload) {
     if (actor !== "client") return;
     setPaying(true);
     setActionError(null);
     try {
       const res = await fetch(`${apiBase}/${bookingId}/payment`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok || !checkout.openFromResponse(data)) {
         setActionError(data.error ?? "Could not start payment.");
         return;
       }
+      setStepUpOpen(false);
     } catch {
       setActionError("Could not start payment.");
     } finally {
@@ -117,6 +125,12 @@ export function BookingPaymentSection({
 
   return (
     <div className="space-y-4">
+      <PaymentStepUpDialog
+        open={stepUpOpen}
+        busy={paying}
+        onClose={() => setStepUpOpen(false)}
+        onConfirm={(payload) => void payNowWithStepUp(payload)}
+      />
       <StripeCheckoutPanel
         clientSecret={checkout.clientSecret}
         publishableKey={checkout.publishableKey}
@@ -158,7 +172,10 @@ export function BookingPaymentSection({
               type="button"
               className="ras-btn"
               disabled={paying}
-              onClick={() => void payNow()}
+              onClick={() => {
+                setActionError(null);
+                setStepUpOpen(true);
+              }}
             >
               {paying ? "Loading payment…" : "Pay now (job + 6% fee)"}
             </button>

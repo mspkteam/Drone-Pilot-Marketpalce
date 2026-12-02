@@ -4,6 +4,17 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.34] — 2026-12-02
+
+### Added
+
+- **Client/pilot authenticator 2FA:** enroll/disable from Account settings (`/api/account/2fa`). Login asks for TOTP when enabled (any role).
+- **Pay-now step-up:** escrow Pay now and change-order Accept require password re-entry, or authenticator code when 2FA is on (`requirePaymentStepUp`).
+
+### Changed
+
+- Admin security 2FA UI reuses the shared account panel (admin API path unchanged).
+
 ## [0.28.33] — 2026-12-02
 
 ### Added

@@ -165,7 +165,12 @@ export async function getInvoiceForClientPayment(
         select: {
           id: true,
           job: { select: { id: true, title: true } },
-          pilotProfile: { select: { displayName: true } },
+          pilotProfile: {
+            select: {
+              displayName: true,
+              user: { select: { email: true } },
+            },
+          },
           clientProfile: {
             select: {
               contactName: true,
@@ -207,7 +212,9 @@ export async function getInvoiceForClientPayment(
       booking: {
         id: payment.booking.id,
         job: payment.booking.job,
-        pilotProfile: payment.booking.pilotProfile,
+        pilotProfile: {
+          displayName: payment.booking.pilotProfile.displayName,
+        },
         clientProfile: {
           contactName: payment.booking.clientProfile.contactName,
           companyName: payment.booking.clientProfile.companyName,
@@ -217,9 +224,14 @@ export async function getInvoiceForClientPayment(
     "client",
   );
 
+  const pilotLabel =
+    payment.booking.pilotProfile.displayName?.trim() ||
+    payment.booking.pilotProfile.user.email?.trim() ||
+    "Pilot";
+
   return {
     ...listItem,
-    pilotLabel: payment.booking.pilotProfile.displayName,
+    pilotLabel,
     billTo: {
       name:
         prefs.legalName?.trim() ||

@@ -239,9 +239,9 @@ export async function handleEscrowCheckoutCompleted(
     });
   }
 
-  // Booking may already be completed (paid late) — release right away.
+  // Booking may already be completed (paid late) — keep held for pilot request + admin Run Payouts.
   if (payment.booking.status === "completed") {
-    await releaseEscrowForBooking(payment.bookingId);
+    await notifyPilotHeldEscrowReady(payment.bookingId);
   }
 }
 
@@ -786,7 +786,7 @@ export async function processEscrowApprovalReminders(now = new Date()) {
         userId,
         type: "payment_update",
         title: "Reminder: approve delivery",
-        body: `Delivery for "${title}" is waiting for your review. Funds auto-release in ${Math.max(1, Math.ceil(AUTO_RELEASE_DAYS - ageDays))} day(s) if you take no action.`,
+        body: `Delivery for "${title}" is waiting for your review. If you take no action, delivery is auto-approved in ${Math.max(1, Math.ceil(AUTO_RELEASE_DAYS - ageDays))} day(s) — the pilot then requests payout.`,
         payload,
         forceEmail: true,
       });
@@ -802,7 +802,7 @@ export async function processEscrowApprovalReminders(now = new Date()) {
         userId,
         type: "payment_update",
         title: "Final reminder: approve delivery",
-        body: `Only a few days left to review "${title}" before escrow auto-releases to the pilot.`,
+        body: `Only a few days left to review "${title}". After that, delivery is auto-approved and the pilot can request payout.`,
         payload,
         forceEmail: true,
       });
@@ -817,11 +817,14 @@ export async function processEscrowApprovalReminders(now = new Date()) {
 }
 
 /**
- * Cron helper: complete + release bookings whose delivery has been waiting
- * for client review longer than AUTO_RELEASE_DAYS. Skips disputed payments.
+ * Cron helper: after AUTO_RELEASE_DAYS without client review, auto-approve
+ * delivery and complete the booking. Funds stay held — pilot must request
+ * payout; admin Run Payouts transfers. Never auto-releases Stripe escrow.
  */
 export async function processDueEscrowReleases(now = new Date()) {
-  if (!isStripeConfigured()) return { checked: 0, released: 0, skipped: 0 };
+  if (!isStripeConfigured()) {
+    return { checked: 0, released: 0, skipped: 0, autoApproved: 0 };
+  }
   const cutoff = new Date(now.getTime() - AUTO_RELEASE_DAYS * 24 * 60 * 60 * 1000);
 
   const rows = await prisma.payment.findMany({
@@ -837,7 +840,7 @@ export async function processDueEscrowReleases(now = new Date()) {
     include: { booking: { select: { id: true, status: true } } },
   });
 
-  let released = 0;
+  let autoApproved = 0;
   let skipped = 0;
   for (const row of rows) {
     try {
@@ -851,38 +854,21 @@ export async function processDueEscrowReleases(now = new Date()) {
           },
         });
         const { updateBookingStatusForAdmin } = await import("@/lib/admin/bookings");
-        // Completing records/holds escrow; day-14 path still transfers below.
         await updateBookingStatusForAdmin(row.bookingId, "completed");
+        autoApproved += 1;
       }
-
-      const current = await prisma.payment.findUnique({
-        where: { bookingId: row.bookingId },
-        select: { status: true },
-      });
-      if (current?.status === "succeeded") {
-        released += 1;
-        continue;
-      }
-
-      const result = await releaseEscrowForBooking(row.bookingId);
-      if (result.released) released += 1;
-      else skipped += 1;
+      // Keep escrow held; notify pilot to request payout (no Stripe transfer).
+      await notifyPilotHeldEscrowReady(row.bookingId);
     } catch (err) {
-      const after = await prisma.payment
-        .findUnique({
-          where: { bookingId: row.bookingId },
-          select: { status: true },
-        })
-        .catch(() => null);
-      if (after?.status === "succeeded") {
-        released += 1;
-      } else {
-        skipped += 1;
-        console.error("[stripe/escrow] auto-release failed", row.bookingId, err);
-      }
+      skipped += 1;
+      console.error(
+        "[stripe/escrow] day-14 auto-approve failed",
+        row.bookingId,
+        err,
+      );
     }
   }
-  return { checked: rows.length, released, skipped };
+  return { checked: rows.length, released: 0, skipped, autoApproved };
 }
 
 export type AdminPendingPayoutResult = {
@@ -896,22 +882,22 @@ export type AdminPendingPayoutResult = {
 };
 
 /**
- * Admin “Run pending payouts”: release held escrow for completed bookings,
- * then (when not selecting specific payments) process due 14-day auto-releases.
- * Deducts the recorded platform commission via existing releaseEscrowForBooking.
+ * Admin “Run pending payouts”: transfer only pilot-requested held escrow.
+ * Never auto-releases. Day-14 cron only auto-approves delivery.
  */
 export type AdminPendingPayoutDiagnostics = {
   stripeHeldIncompleteBooking: number;
   stripePendingUnpaid: number;
   internalLedger: number;
   heldDispute: number;
+  heldAwaitingPilotRequest: number;
 };
 
 export type ProcessAdminPendingPayoutsOptions = {
   now?: Date;
-  /** When set, only these payment IDs are considered (selection mode). */
+  /** When set, only these payment IDs are considered (must also be pilot-requested). */
   paymentIds?: string[];
-  /** Skip the due auto-release pass (default true when paymentIds are provided). */
+  /** @deprecated Ignored — escrow is never auto-released. */
   includeAutoRelease?: boolean;
 };
 
@@ -920,12 +906,9 @@ export async function processAdminPendingPayouts(
 ): Promise<AdminPendingPayoutResult & { diagnostics: AdminPendingPayoutDiagnostics }> {
   const opts: ProcessAdminPendingPayoutsOptions =
     options instanceof Date ? { now: options } : options;
-  const now = opts.now ?? new Date();
   const selectedIds = opts.paymentIds
     ? [...new Set(opts.paymentIds.map((id) => id.trim()).filter(Boolean))]
     : null;
-  const includeAutoRelease =
-    opts.includeAutoRelease ?? selectedIds === null;
 
   const notes: string[] = [];
   const emptyDiagnostics: AdminPendingPayoutDiagnostics = {
@@ -933,6 +916,7 @@ export async function processAdminPendingPayouts(
     stripePendingUnpaid: 0,
     internalLedger: 0,
     heldDispute: 0,
+    heldAwaitingPilotRequest: 0,
   };
 
   if (!isStripeConfigured()) {
@@ -961,41 +945,56 @@ export async function processAdminPendingPayouts(
     };
   }
 
-  const [completedHeld, stripeHeldOpen, stripePending, internalRows, disputed] =
-    await Promise.all([
-      prisma.payment.findMany({
-        where: {
-          ...(selectedIds ? { id: { in: selectedIds } } : {}),
-          provider: "stripe",
-          status: "held",
-          booking: {
-            status: "completed",
-            dispute: null,
-          },
+  const [
+    completedHeld,
+    stripeHeldOpen,
+    stripePending,
+    internalRows,
+    disputed,
+    awaitingRequest,
+  ] = await Promise.all([
+    prisma.payment.findMany({
+      where: {
+        ...(selectedIds ? { id: { in: selectedIds } } : {}),
+        provider: "stripe",
+        status: "held",
+        payoutRequestedAt: { not: null },
+        booking: {
+          status: "completed",
+          dispute: null,
         },
-        select: { id: true, bookingId: true },
-      }),
-      prisma.payment.count({
-        where: {
-          provider: "stripe",
-          status: "held",
-          booking: { status: { not: "completed" } },
-        },
-      }),
-      prisma.payment.count({
-        where: { provider: "stripe", status: "pending" },
-      }),
-      prisma.payment.count({
-        where: { provider: "internal" },
-      }),
-      prisma.payment.count({
-        where: { status: "held_dispute" },
-      }),
-    ]);
+      },
+      select: { id: true, bookingId: true },
+    }),
+    prisma.payment.count({
+      where: {
+        provider: "stripe",
+        status: "held",
+        booking: { status: { not: "completed" } },
+      },
+    }),
+    prisma.payment.count({
+      where: { provider: "stripe", status: "pending" },
+    }),
+    prisma.payment.count({
+      where: { provider: "internal" },
+    }),
+    prisma.payment.count({
+      where: { status: "held_dispute" },
+    }),
+    prisma.payment.count({
+      where: {
+        provider: "stripe",
+        status: "held",
+        payoutRequestedAt: null,
+        booking: { status: "completed", dispute: null },
+      },
+    }),
+  ]);
 
   if (selectedIds && completedHeld.length !== selectedIds.length) {
     notes.push(
-      "Some selected payments were skipped — only Stripe held escrow on completed, undisputed bookings can be released.",
+      "Some selected payments were skipped — only pilot-requested, held escrow on completed undisputed bookings can be released.",
     );
   }
 
@@ -1004,6 +1003,7 @@ export async function processAdminPendingPayouts(
     stripePendingUnpaid: stripePending,
     internalLedger: internalRows,
     heldDispute: disputed,
+    heldAwaitingPilotRequest: awaitingRequest,
   };
 
   let completedReleased = 0;
@@ -1025,23 +1025,23 @@ export async function processAdminPendingPayouts(
     }
   }
 
-  const autoRelease = includeAutoRelease
-    ? await processDueEscrowReleases(now)
-    : { checked: 0, released: 0, skipped: 0 };
+  const autoRelease = { checked: 0, released: 0, skipped: 0 };
 
-  if (completedHeld.length === 0 && autoRelease.checked === 0) {
+  if (completedHeld.length === 0) {
     notes.push(
       selectedIds
-        ? "None of the selected payments were releasable right now."
-        : "No Stripe payments are held on completed bookings. Run Payouts only releases escrow after the client funds checkout and the booking is completed.",
+        ? "None of the selected payments were releasable. Pilots must request payout first."
+        : awaitingRequest > 0
+          ? `${awaitingRequest} held completed payment(s) await a pilot payout request before Run Payouts can transfer.`
+          : "No pilot-requested payouts ready to release.",
     );
   }
 
   return {
     stripeConfigured: true,
-    checked: completedHeld.length + autoRelease.checked,
-    released: completedReleased + autoRelease.released,
-    skipped: completedSkipped + autoRelease.skipped,
+    checked: completedHeld.length,
+    released: completedReleased,
+    skipped: completedSkipped,
     autoRelease,
     completedHeld: {
       checked: completedHeld.length,

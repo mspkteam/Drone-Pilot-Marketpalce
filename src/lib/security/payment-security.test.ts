@@ -56,6 +56,36 @@ describe("payment route security", () => {
     assert.match(bookingPay, /setStepUpOpen\(true\)/);
   });
 
+  it("escrow funding keeps completed bookings held for pilot request", () => {
+    const src = read("src/lib/stripe/escrow.ts");
+    const checkoutHandler = src.slice(
+      src.indexOf("export async function handleEscrowCheckoutCompleted"),
+      src.indexOf("export async function markEscrowDisputed"),
+    );
+    assert.match(checkoutHandler, /notifyPilotHeldEscrowReady/);
+    assert.doesNotMatch(checkoutHandler, /releaseEscrowForBooking/);
+  });
+
+  it("day-14 cron never transfers escrow (auto-approve only)", () => {
+    const src = read("src/lib/stripe/escrow.ts");
+    const due = src.slice(
+      src.indexOf("export async function processDueEscrowReleases"),
+      src.indexOf("export type AdminPendingPayoutResult"),
+    );
+    assert.match(due, /notifyPilotHeldEscrowReady/);
+    assert.doesNotMatch(due, /await releaseEscrowForBooking/);
+    assert.match(due, /released: 0/);
+  });
+
+  it("admin Run Payouts only releases pilot-requested held escrow", () => {
+    const src = read("src/lib/stripe/escrow.ts");
+    const admin = src.slice(
+      src.indexOf("export async function processAdminPendingPayouts"),
+      src.indexOf("Dispute resolution for Stripe-held funds"),
+    );
+    assert.match(admin, /payoutRequestedAt: \{ not: null \}/);
+  });
+
   it("admin payments require commissions module permission", () => {
     const src = read("src/app/api/admin/payments/route.ts");
     assert.match(src, /requireAdminModuleView\(["']commissions["']\)/);

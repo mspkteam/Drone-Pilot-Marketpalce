@@ -5,7 +5,10 @@ function releasableNet(amountNet: number, changeOrderReleasedNet: number): numbe
   return Math.max(0, Number((amountNet - changeOrderReleasedNet).toFixed(2)));
 }
 
-/** Stripe held + completed + no dispute — what Run Payouts can select. */
+/**
+ * Held completed escrow for Run Payouts.
+ * Includes not-yet-requested rows for visibility; only pilot-requested rows are releasable.
+ */
 export async function listAdminEligiblePayouts(): Promise<AdminEligiblePayoutItemDto[]> {
   const rows = await prisma.payment.findMany({
     where: {

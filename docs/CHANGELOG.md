@@ -4,6 +4,19 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.37] — 2026-12-02
+
+### Changed
+
+- **No automatic escrow payouts.** Transfers only after the pilot requests payout and an admin runs selected payouts. Day-14 cron auto-approves delivery only (funds stay `held`). Admin Run Payouts ignores non-requested rows.
+
+## [0.28.36] — 2026-12-02
+
+### Fixed
+
+- **Invoice PDF:** platform commission amount no longer clips off the page (PDFKit cursor after right-aligned totals); pilot name falls back to email; default legal name **Drone Pilot Platform**.
+- **Late escrow funding:** paying after delivery approval no longer auto-transfers — funds stay `held` for Request payout + admin Run Payouts.
+
 ## [0.28.35] — 2026-12-02
 
 ### Fixed

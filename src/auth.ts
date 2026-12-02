@@ -10,6 +10,10 @@ import {
   getLoginLockoutMessage,
   recordFailedLogin,
 } from "@/lib/auth/login-lockout";
+import {
+  adminNeedsTotpChallenge,
+  verifyAdminTotpOrBackup,
+} from "@/lib/auth/admin-2fa";
 import { isDeliverableEmailAddress } from "@/lib/notifications/email";
 import type { UserRole } from "@/types/roles";
 
@@ -21,6 +25,14 @@ class AccountLockedError extends CredentialsSignin {
   code = "account_locked";
 }
 
+class TwoFactorRequiredError extends CredentialsSignin {
+  code = "totp_required";
+}
+
+class TwoFactorInvalidError extends CredentialsSignin {
+  code = "totp_invalid";
+}
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
   ...authConfig,
   providers: [
@@ -29,6 +41,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
+        totp: { label: "Authenticator code", type: "text" },
       },
       async authorize(credentials) {
         try {
@@ -76,6 +89,24 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             if (!restored.ok) return null;
           } else if (user.status !== "active") {
             return null;
+          }
+
+          if (
+            await adminNeedsTotpChallenge({
+              id: user.id,
+              role: user.role,
+              totpEnabledAt: user.totpEnabledAt,
+            })
+          ) {
+            const totp = String(credentials?.totp ?? "").trim();
+            if (!totp) {
+              throw new TwoFactorRequiredError();
+            }
+            const check = await verifyAdminTotpOrBackup(user.id, totp);
+            if (!check.ok) {
+              await recordFailedLogin(parsed.email);
+              throw new TwoFactorInvalidError();
+            }
           }
 
           await clearFailedLogins(parsed.email);

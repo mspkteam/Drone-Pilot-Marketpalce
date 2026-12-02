@@ -11,6 +11,11 @@ import type { UserRole } from "@/types/roles";
 
 const inputCls = "ras-input mt-1";
 
+function errorCode(result: { error?: string | null; code?: string } | undefined) {
+  if (!result) return "";
+  return String(result.code ?? result.error ?? "").toLowerCase();
+}
+
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -18,6 +23,8 @@ export function LoginForm() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [totp, setTotp] = useState("");
+  const [needsTotp, setNeedsTotp] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [needsVerify, setNeedsVerify] = useState(false);
@@ -37,6 +44,16 @@ export function LoginForm() {
     }
   }, [searchParams]);
 
+  async function finishLogin() {
+    const session = await getSession();
+    const role = session?.user?.role as UserRole | undefined;
+    const destination = role
+      ? resolvePostLoginRedirect(role, callbackUrl)
+      : "/login";
+    router.push(destination);
+    router.refresh();
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -47,44 +64,49 @@ export function LoginForm() {
     const result = await signIn("credentials", {
       email,
       password,
+      ...(needsTotp ? { totp } : {}),
       redirect: false,
     });
 
     setLoading(false);
 
     if (result?.error) {
-      const code = (result as { code?: string }).code ?? result.error;
-      if (
-        code === "email_not_verified" ||
-        String(result.error).toLowerCase().includes("email_not_verified")
-      ) {
+      const code = errorCode(result as { error?: string; code?: string });
+      if (code.includes("totp_required")) {
+        setNeedsTotp(true);
+        setError(null);
+        setResendMsg("Enter the 6-digit code from your authenticator app.");
+        return;
+      }
+      if (code.includes("totp_invalid")) {
+        setNeedsTotp(true);
+        setError("Invalid authenticator or backup code.");
+        return;
+      }
+      if (code.includes("email_not_verified")) {
         setNeedsVerify(true);
+        setNeedsTotp(false);
         setError(
           "Confirm your email before logging in. Check your inbox for the verification link.",
         );
         return;
       }
-      if (
-        code === "account_locked" ||
-        String(result.error).toLowerCase().includes("account_locked")
-      ) {
+      if (code.includes("account_locked")) {
+        setNeedsTotp(false);
         setError(
           "This account is temporarily locked after too many failed sign-in attempts. Try again later or contact support.",
         );
         return;
       }
-      setError("Invalid email or password.");
+      setError(
+        needsTotp
+          ? "Invalid authenticator or backup code."
+          : "Invalid email or password.",
+      );
       return;
     }
 
-    const session = await getSession();
-    const role = session?.user?.role as UserRole | undefined;
-    const destination = role
-      ? resolvePostLoginRedirect(role, callbackUrl)
-      : "/login";
-
-    router.push(destination);
-    router.refresh();
+    await finishLogin();
   }
 
   async function handleResend() {
@@ -114,7 +136,9 @@ export function LoginForm() {
       <p className="ras-panel-title">Account</p>
       <h1 className="ras-panel-heading mt-2">Log in</h1>
       <p className="ras-help">
-        Access your pilot, client, or admin dashboard.
+        {needsTotp
+          ? "Two-factor authentication is enabled for this admin account."
+          : "Access your pilot, client, or admin dashboard."}
       </p>
 
       <form method="post" onSubmit={handleSubmit} className="mt-8 space-y-4">
@@ -129,42 +153,87 @@ export function LoginForm() {
           </p>
         ) : null}
 
-        <div className="ras-field">
-          <label htmlFor="email" className="block text-sm font-medium text-[var(--color-text)]">
-            Email
-          </label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className={inputCls}
-          />
-        </div>
+        {!needsTotp ? (
+          <>
+            <div className="ras-field">
+              <label
+                htmlFor="email"
+                className="block text-sm font-medium text-[var(--color-text)]"
+              >
+                Email
+              </label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className={inputCls}
+              />
+            </div>
 
-        <PasswordField
-          id="password"
-          name="password"
-          label="Password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={setPassword}
-          labelClassName="block text-sm font-medium text-[var(--color-text)]"
-          inputClassName={inputCls}
-        />
+            <PasswordField
+              id="password"
+              name="password"
+              label="Password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={setPassword}
+              labelClassName="block text-sm font-medium text-[var(--color-text)]"
+              inputClassName={inputCls}
+            />
 
-        <p className="text-right text-sm">
-          <Link href="/forgot-password" className="ras-link">
-            Forgot password?
-          </Link>
-        </p>
+            <p className="text-right text-sm">
+              <Link href="/forgot-password" className="ras-link">
+                Forgot password?
+              </Link>
+            </p>
+          </>
+        ) : (
+          <div className="ras-field">
+            <label
+              htmlFor="totp"
+              className="block text-sm font-medium text-[var(--color-text)]"
+            >
+              Authenticator code
+            </label>
+            <input
+              id="totp"
+              name="totp"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              required
+              value={totp}
+              onChange={(e) => setTotp(e.target.value)}
+              className={inputCls}
+              placeholder="6-digit code or backup code"
+              autoFocus
+            />
+            <button
+              type="button"
+              className="ras-link mt-2 text-sm"
+              onClick={() => {
+                setNeedsTotp(false);
+                setTotp("");
+                setError(null);
+                setResendMsg(null);
+              }}
+            >
+              Back to email and password
+            </button>
+          </div>
+        )}
 
         <Button type="submit" className="w-full" disabled={loading}>
-          {loading ? "Signing in…" : "Log in"}
+          {loading
+            ? "Signing in…"
+            : needsTotp
+              ? "Verify and continue"
+              : "Log in"}
         </Button>
 
         {needsVerify ? (
@@ -180,16 +249,18 @@ export function LoginForm() {
         ) : null}
       </form>
 
-      <p className="mt-6 text-center text-sm ras-muted">
-        No account?{" "}
-        <Link href="/waitlist" className="ras-link">
-          Join the waitlist
-        </Link>
-        {" · "}
-        <Link href="/register" className="ras-link">
-          Register
-        </Link>
-      </p>
+      {!needsTotp ? (
+        <p className="mt-6 text-center text-sm ras-muted">
+          No account?{" "}
+          <Link href="/waitlist" className="ras-link">
+            Join the waitlist
+          </Link>
+          {" · "}
+          <Link href="/register" className="ras-link">
+            Register
+          </Link>
+        </p>
+      ) : null}
     </div>
   );
 }

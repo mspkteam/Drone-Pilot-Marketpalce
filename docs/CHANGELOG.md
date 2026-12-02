@@ -4,6 +4,19 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.33] — 2026-12-02
+
+### Added
+
+- **Admin TOTP 2FA (M273/M274):** authenticator enroll/disable at `/dashboard/admin/security`, login second step when enabled, platform toggle **Require authenticator 2FA for admin roles** (default off). Secrets encrypted with `AUTH_SECRET`; backup codes supported.
+- QA payment runbook refresh in `docs/PAYMENT_DISPUTE_TEST_GUIDE.md` (Stripe test links + full scenario checklist).
+
+### Changed
+
+- Escrow day-14 auto-release counts a payment as released when completion already transferred funds (avoids false `skipped=1`).
+
+---
+
 ## [0.28.32] — 2026-12-02
 
 ### Added

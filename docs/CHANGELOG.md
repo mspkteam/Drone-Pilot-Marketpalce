@@ -4,6 +4,16 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.29] — 2026-12-02
+
+### Fixed (security hardening)
+
+- Production middleware **fail-closed**: `/dashboard` returns 503 if `AUTH_SECRET` / `NEXTAUTH_SECRET` is missing (no longer skips session gate).
+- Production Blob writes require explicit `BLOB_ACCESS_MODE=public|private` (must match store type); local still defaults to public.
+- Security auth-route allowlist includes `/api/health` and job-unlock cron.
+
+---
+
 ## [0.28.28] — 2026-12-01
 
 ### Fixed

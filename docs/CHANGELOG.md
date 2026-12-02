@@ -4,6 +4,14 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.30] — 2026-12-02
+
+### Fixed (UI)
+
+- Pilot / Client approvals: removed heavy uppercase hero chrome; sentence-case titles; underline status filters matching other admin queues.
+
+---
+
 ## [0.28.29] — 2026-12-02
 
 ### Fixed (security hardening)

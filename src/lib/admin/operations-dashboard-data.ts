@@ -1,12 +1,11 @@
-import { listDisputesForAdmin } from "@/lib/disputes/dispute";
 import { prisma } from "@/lib/db";
 import {
   canAccessModule,
   getModuleKeyForAdminPath,
 } from "@/lib/auth/moderator-permissions";
+import { buildCriticalActionQueueItems } from "@/lib/admin/critical-action-queue";
 import { isEmailDeliveryConfigured } from "@/lib/notifications/smtp-config";
 import { isStripeConfigured } from "@/lib/stripe/client";
-import { getVerificationTypeLabel } from "@/lib/verification/status";
 import type {
   AdminActionQueueItem,
   AdminGrowthSeriesPoint,
@@ -19,7 +18,7 @@ import type {
 import type { ModeratorPermissionConfig } from "@/types/moderator-permissions";
 import type { UserRole } from "@/types/roles";
 
-const APP_VERSION = process.env.npm_package_version ?? "0.28.28";
+const APP_VERSION = process.env.npm_package_version ?? "0.28.32";
 /** Soft latency warning threshold for the admin DB probe (ms). */
 const LATENCY_DEGRADED_MS = 800;
 /** Hard latency alert threshold for the admin DB probe (ms). */
@@ -137,101 +136,42 @@ async function getGrowthSeries(): Promise<AdminGrowthSeriesPoint[]> {
 }
 
 async function buildActionQueue(): Promise<AdminActionQueueItem[]> {
-  const items: AdminActionQueueItem[] = [];
-
-  const [pendingVerification, openDisputes, pendingPilot] = await Promise.all([
-    prisma.verification.findFirst({
-      where: { status: "pending" },
-      orderBy: { submittedAt: "asc" },
-      include: {
-        pilotProfile: {
-          select: { displayName: true },
-        },
+  const [
+    pendingVerifications,
+    pendingPilots,
+    pendingClients,
+    pendingJobs,
+    openDisputes,
+    payoutRequests,
+    pendingWingRequests,
+  ] = await Promise.all([
+    prisma.verification.count({ where: { status: "pending" } }),
+    prisma.pilotProfile.count({ where: { status: "pending_review" } }),
+    prisma.clientProfile.count({ where: { status: "pending_review" } }),
+    prisma.job.count({ where: { status: "pending_approval" } }),
+    prisma.dispute.count({
+      where: { status: { in: ["open", "under_review"] } },
+    }),
+    prisma.payment.count({
+      where: {
+        provider: "stripe",
+        status: "held",
+        payoutRequestedAt: { not: null },
+        booking: { status: "completed", dispute: null },
       },
     }),
-    listDisputesForAdmin("open"),
-    prisma.pilotProfile.findFirst({
-      where: { status: "pending_review" },
-      orderBy: { createdAt: "asc" },
-      select: {
-        id: true,
-        displayName: true,
-        userId: true,
-        subscriptions: {
-          where: { status: "active" },
-          take: 1,
-          include: { subscriptionPlan: { select: { name: true } } },
-        },
-      },
-    }),
+    prisma.aviatorWingRequest.count({ where: { status: "pending" } }),
   ]);
 
-  if (pendingVerification) {
-    const typeLabel = getVerificationTypeLabel(
-      pendingVerification.type as Parameters<typeof getVerificationTypeLabel>[0],
-    );
-    items.push({
-      id: `verification-${pendingVerification.id}`,
-      typeLabel: "OFFICER VERIFICATION",
-      text: `${pendingVerification.pilotProfile.displayName} · ${typeLabel} pending`,
-      actionLabel: "REVIEW",
-      href: "/dashboard/admin/verifications",
-      tone: "gold",
-      icon: "shield",
-    });
-  }
-
-  const flaggedDispute = openDisputes[0];
-  if (flaggedDispute) {
-    items.push({
-      id: `dispute-flag-${flaggedDispute.id}`,
-      typeLabel: "FLAGGED MISSION",
-      text: `${flaggedDispute.booking.job.title} · ${flaggedDispute.reason}`,
-      actionLabel: "INVESTIGATE",
-      href: `/dashboard/admin/disputes/${flaggedDispute.id}`,
-      tone: "red",
-      icon: "alert",
-    });
-  }
-
-  if (pendingPilot) {
-    const tierName =
-      pendingPilot.subscriptions[0]?.subscriptionPlan.name ?? "Profile pending review";
-    items.push({
-      id: `pilot-${pendingPilot.id}`,
-      typeLabel: "PILOT APPLICATION",
-      text: `${pendingPilot.displayName} · ${tierName}`,
-      actionLabel: "APPROVE",
-      href: `/dashboard/admin/users/${pendingPilot.userId}`,
-      tone: "gold",
-      icon: "user-plus",
-    });
-  }
-
-  const paymentDispute = openDisputes[1] ?? openDisputes[0];
-  if (paymentDispute && paymentDispute.id !== flaggedDispute?.id) {
-    items.push({
-      id: `dispute-payment-${paymentDispute.id}`,
-      typeLabel: "SYSTEM ALERT",
-      text: `Payment dispute — ${paymentDispute.booking.job.title}`,
-      actionLabel: "OPEN",
-      href: `/dashboard/admin/disputes/${paymentDispute.id}`,
-      tone: "red",
-      icon: "wallet",
-    });
-  } else if (paymentDispute && items.length < 4) {
-    items.push({
-      id: `dispute-open-${paymentDispute.id}`,
-      typeLabel: "SYSTEM ALERT",
-      text: `Payment dispute — ${paymentDispute.booking.client.companyName ?? paymentDispute.booking.client.contactName}`,
-      actionLabel: "OPEN",
-      href: `/dashboard/admin/disputes/${paymentDispute.id}`,
-      tone: "red",
-      icon: "wallet",
-    });
-  }
-
-  return items.slice(0, 4);
+  return buildCriticalActionQueueItems({
+    pendingVerifications,
+    pendingPilots,
+    pendingClients,
+    pendingJobs,
+    openDisputes,
+    payoutRequests,
+    pendingWingRequests,
+  });
 }
 
 async function getRecentSignups(): Promise<AdminRecentSignup[]> {

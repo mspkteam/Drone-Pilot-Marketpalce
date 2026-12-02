@@ -1,13 +1,26 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 import { DEFAULT_COMMISSION_RATE } from "@/lib/commission/constants";
+import type { AdminEligiblePayoutItemDto } from "@/types/pilot-payout";
 
 type AdminRunPayoutsModalProps = {
   onClose: () => void;
-  onConfirm: () => void | Promise<void>;
+  onConfirm: (paymentIds: string[]) => void | Promise<void>;
   pendingMessage: string | null;
   busy?: boolean;
 };
+
+function money(amount: number, currency: string): string {
+  try {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency,
+    }).format(amount);
+  } catch {
+    return `$${amount.toFixed(2)}`;
+  }
+}
 
 export function AdminRunPayoutsModal({
   onClose,
@@ -15,6 +28,82 @@ export function AdminRunPayoutsModal({
   pendingMessage,
   busy = false,
 }: AdminRunPayoutsModalProps) {
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [payouts, setPayouts] = useState<AdminEligiblePayoutItemDto[]>([]);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setLoadError(null);
+    fetch("/api/admin/payments/release")
+      .then(async (res) => {
+        const data = (await res.json()) as {
+          payouts?: AdminEligiblePayoutItemDto[];
+          error?: string;
+        };
+        if (!res.ok) {
+          throw new Error(data.error ?? "Could not load eligible payouts.");
+        }
+        if (cancelled) return;
+        const rows = data.payouts ?? [];
+        setPayouts(rows);
+        const preferred = rows.filter((row) => row.payoutRequestedAt);
+        const seed = preferred.length > 0 ? preferred : rows;
+        setSelected(new Set(seed.map((row) => row.paymentId)));
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setLoadError(
+          err instanceof Error ? err.message : "Could not load eligible payouts.",
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const selectedRows = useMemo(
+    () => payouts.filter((row) => selected.has(row.paymentId)),
+    [payouts, selected],
+  );
+  const selectedTotal = selectedRows.reduce(
+    (sum, row) => sum + row.releasableNet,
+    0,
+  );
+  const currency = payouts[0]?.currency ?? "USD";
+
+  function toggle(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function selectAll() {
+    setSelected(new Set(payouts.map((row) => row.paymentId)));
+  }
+
+  function selectRequested() {
+    setSelected(
+      new Set(
+        payouts
+          .filter((row) => row.payoutRequestedAt)
+          .map((row) => row.paymentId),
+      ),
+    );
+  }
+
+  function clearSelection() {
+    setSelected(new Set());
+  }
+
   return (
     <div
       className="admin-commissions-modal-backdrop"
@@ -24,7 +113,7 @@ export function AdminRunPayoutsModal({
       }}
     >
       <div
-        className="admin-commissions-modal"
+        className="admin-commissions-modal admin-commissions-modal--wide"
         role="dialog"
         aria-modal="true"
         aria-labelledby="admin-run-payouts-title"
@@ -32,16 +121,113 @@ export function AdminRunPayoutsModal({
       >
         <div className="admin-commissions-modal-head">
           <h2 id="admin-run-payouts-title" className="admin-commissions-modal-title">
-            Run pending payouts?
+            Run selected payouts
           </h2>
         </div>
         <div className="admin-commissions-modal-body">
           <p>
-            This will process eligible pilot payouts after the fixed{" "}
-            {Math.round(DEFAULT_COMMISSION_RATE * 100)}% platform commission has
-            been deducted. Completes held escrow for finished bookings and due
-            auto-releases.
+            Choose which held escrow rows to release after the fixed{" "}
+            {Math.round(DEFAULT_COMMISSION_RATE * 100)}% platform commission.
+            Pilot-requested rows are pre-selected when present.
           </p>
+
+          {loading ? (
+            <p className="admin-commissions-loading" role="status">
+              Loading eligible payouts…
+            </p>
+          ) : null}
+
+          {loadError ? (
+            <p
+              className="admin-commissions-banner admin-commissions-banner--error"
+              role="alert"
+            >
+              {loadError}
+            </p>
+          ) : null}
+
+          {!loading && !loadError && payouts.length === 0 ? (
+            <p
+              className="admin-commissions-banner admin-commissions-banner--info"
+              role="status"
+            >
+              No releasable escrow right now. Eligible = Stripe held + booking
+              completed + no dispute.
+            </p>
+          ) : null}
+
+          {!loading && payouts.length > 0 ? (
+            <>
+              <div className="admin-commissions-payout-toolbar">
+                <button
+                  type="button"
+                  className="admin-commissions-ledger-btn"
+                  disabled={busy}
+                  onClick={selectAll}
+                >
+                  Select all
+                </button>
+                <button
+                  type="button"
+                  className="admin-commissions-ledger-btn"
+                  disabled={busy || !payouts.some((row) => row.payoutRequestedAt)}
+                  onClick={selectRequested}
+                >
+                  Pilot requested
+                </button>
+                <button
+                  type="button"
+                  className="admin-commissions-ledger-btn"
+                  disabled={busy || selected.size === 0}
+                  onClick={clearSelection}
+                >
+                  Clear
+                </button>
+                <span className="admin-commissions-payout-toolbar-sum">
+                  {selected.size} selected · {money(selectedTotal, currency)}
+                </span>
+              </div>
+
+              <ul className="admin-commissions-payout-list" aria-label="Eligible payouts">
+                {payouts.map((row) => {
+                  const id = `payout-${row.paymentId}`;
+                  const checked = selected.has(row.paymentId);
+                  return (
+                    <li key={row.paymentId}>
+                      <label
+                        htmlFor={id}
+                        className={`admin-commissions-payout-row${
+                          checked ? " admin-commissions-payout-row--selected" : ""
+                        }`}
+                      >
+                        <input
+                          id={id}
+                          type="checkbox"
+                          checked={checked}
+                          disabled={busy}
+                          onChange={() => toggle(row.paymentId)}
+                        />
+                        <span className="admin-commissions-payout-copy">
+                          <span className="admin-commissions-payout-title">
+                            {row.missionTitle}
+                          </span>
+                          <span className="admin-commissions-payout-meta">
+                            {row.pilotName} · {row.clientName}
+                            {row.payoutRequestedAt ? " · Requested by pilot" : ""}
+                            {!row.connectReady ? " · Connect incomplete" : ""}
+                          </span>
+                        </span>
+                        <span className="admin-commissions-payout-amount">
+                          {money(row.releasableNet, row.currency)}
+                        </span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          ) : null}
+
           {pendingMessage ? (
             <p
               className="admin-commissions-banner admin-commissions-banner--info"
@@ -64,12 +250,12 @@ export function AdminRunPayoutsModal({
           <button
             type="button"
             className="admin-commissions-btn-run"
-            disabled={busy}
+            disabled={busy || loading || selected.size === 0}
             onClick={() => {
-              void onConfirm();
+              void onConfirm([...selected]);
             }}
           >
-            {busy ? "Running…" : "Confirm Run"}
+            {busy ? "Running…" : `Release ${selected.size || ""}`.trim()}
           </button>
         </div>
       </div>

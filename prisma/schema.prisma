@@ -618,6 +618,8 @@ model Payment {
   stripeTransferId  String?
   /// Why auto-release was skipped (no connect account, dispute, ...).
   releaseNote       String?
+  /// Pilot asked admin to release this held escrow (manual Run Payouts queue).
+  payoutRequestedAt DateTime?
   /// Pilot net already paid out via change-order Transfers (cents of dollars).
   changeOrderReleasedNet Float   @default(0)
   /// Day-7 / day-12 client approval reminder markers (14-day auto-release window).
@@ -631,6 +633,7 @@ model Payment {
 
   @@index([payerUserId])
   @@index([payeeUserId])
+  @@index([payoutRequestedAt])
 }
 
 model Commission {

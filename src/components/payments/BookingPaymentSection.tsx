@@ -211,7 +211,7 @@ function PilotPaymentNextSteps({
         <Link href="/dashboard/pilot/payments" className="underline">
           Earnings
         </Link>
-        . There is no separate “request payout” button — release is automatic.
+        . You can also request held amounts under Payouts so an admin can select them for release.
       </p>
     );
   }

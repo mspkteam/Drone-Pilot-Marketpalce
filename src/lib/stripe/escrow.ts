@@ -336,6 +336,7 @@ export async function releaseEscrowForBooking(
         status: "succeeded",
         releasedAt: new Date(),
         releaseNote: null,
+        payoutRequestedAt: null,
       },
     });
     return { released: true, transferId: payment.stripeTransferId ?? "already_paid" };
@@ -368,6 +369,7 @@ export async function releaseEscrowForBooking(
         releasedAt: new Date(),
         stripeTransferId: transfer.id,
         releaseNote: null,
+        payoutRequestedAt: null,
       },
     });
     await tx.commission.upsert({
@@ -824,8 +826,8 @@ export type AdminPendingPayoutResult = {
 
 /**
  * Admin “Run pending payouts”: release held escrow for completed bookings,
- * then process due 14-day auto-releases. Deducts the recorded platform commission
- * (default 15%) via existing releaseEscrowForBooking net transfer.
+ * then (when not selecting specific payments) process due 14-day auto-releases.
+ * Deducts the recorded platform commission via existing releaseEscrowForBooking.
  */
 export type AdminPendingPayoutDiagnostics = {
   stripeHeldIncompleteBooking: number;
@@ -834,9 +836,26 @@ export type AdminPendingPayoutDiagnostics = {
   heldDispute: number;
 };
 
+export type ProcessAdminPendingPayoutsOptions = {
+  now?: Date;
+  /** When set, only these payment IDs are considered (selection mode). */
+  paymentIds?: string[];
+  /** Skip the due auto-release pass (default true when paymentIds are provided). */
+  includeAutoRelease?: boolean;
+};
+
 export async function processAdminPendingPayouts(
-  now = new Date(),
+  options: ProcessAdminPendingPayoutsOptions | Date = {},
 ): Promise<AdminPendingPayoutResult & { diagnostics: AdminPendingPayoutDiagnostics }> {
+  const opts: ProcessAdminPendingPayoutsOptions =
+    options instanceof Date ? { now: options } : options;
+  const now = opts.now ?? new Date();
+  const selectedIds = opts.paymentIds
+    ? [...new Set(opts.paymentIds.map((id) => id.trim()).filter(Boolean))]
+    : null;
+  const includeAutoRelease =
+    opts.includeAutoRelease ?? selectedIds === null;
+
   const notes: string[] = [];
   const emptyDiagnostics: AdminPendingPayoutDiagnostics = {
     stripeHeldIncompleteBooking: 0,
@@ -858,10 +877,24 @@ export async function processAdminPendingPayouts(
     };
   }
 
+  if (selectedIds && selectedIds.length === 0) {
+    return {
+      stripeConfigured: true,
+      checked: 0,
+      released: 0,
+      skipped: 0,
+      autoRelease: { checked: 0, released: 0, skipped: 0 },
+      completedHeld: { checked: 0, released: 0, skipped: 0 },
+      notes: ["No payouts selected."],
+      diagnostics: emptyDiagnostics,
+    };
+  }
+
   const [completedHeld, stripeHeldOpen, stripePending, internalRows, disputed] =
     await Promise.all([
       prisma.payment.findMany({
         where: {
+          ...(selectedIds ? { id: { in: selectedIds } } : {}),
           provider: "stripe",
           status: "held",
           booking: {
@@ -869,7 +902,7 @@ export async function processAdminPendingPayouts(
             dispute: null,
           },
         },
-        select: { bookingId: true },
+        select: { id: true, bookingId: true },
       }),
       prisma.payment.count({
         where: {
@@ -888,6 +921,12 @@ export async function processAdminPendingPayouts(
         where: { status: "held_dispute" },
       }),
     ]);
+
+  if (selectedIds && completedHeld.length !== selectedIds.length) {
+    notes.push(
+      "Some selected payments were skipped — only Stripe held escrow on completed, undisputed bookings can be released.",
+    );
+  }
 
   const diagnostics: AdminPendingPayoutDiagnostics = {
     stripeHeldIncompleteBooking: stripeHeldOpen,
@@ -915,11 +954,15 @@ export async function processAdminPendingPayouts(
     }
   }
 
-  const autoRelease = await processDueEscrowReleases(now);
+  const autoRelease = includeAutoRelease
+    ? await processDueEscrowReleases(now)
+    : { checked: 0, released: 0, skipped: 0 };
 
   if (completedHeld.length === 0 && autoRelease.checked === 0) {
     notes.push(
-      "No Stripe payments are held on completed bookings. Run Payouts only releases escrow after the client funds checkout and the booking is completed.",
+      selectedIds
+        ? "None of the selected payments were releasable right now."
+        : "No Stripe payments are held on completed bookings. Run Payouts only releases escrow after the client funds checkout and the booking is completed.",
     );
   }
 

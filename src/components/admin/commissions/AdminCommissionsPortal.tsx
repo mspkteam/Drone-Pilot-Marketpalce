@@ -159,12 +159,20 @@ export function AdminCommissionsPortal() {
     downloadCommissionLedgerCsv(filteredRows);
   }
 
-  async function handleRunPayoutsConfirm() {
+  async function handleRunPayoutsConfirm(paymentIds: string[]) {
     if (runningPayouts) return;
+    if (paymentIds.length === 0) {
+      setPayoutNotice("Select at least one payout to release.");
+      return;
+    }
     setRunningPayouts(true);
     setPayoutNotice(null);
     try {
-      const res = await fetch("/api/admin/payments/release", { method: "POST" });
+      const res = await fetch("/api/admin/payments/release", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paymentIds }),
+      });
       const data = (await res.json()) as {
         message?: string;
         error?: string;
@@ -465,6 +473,9 @@ export function AdminCommissionsPortal() {
                       </td>
                       <td>
                         <span className={statusClass(row.status)}>{row.status}</span>
+                        {row.payoutRequestedAt ? (
+                          <span className="admin-commissions-request-tag">REQUESTED</span>
+                        ) : null}
                       </td>
                     </tr>
                   ))}
@@ -477,7 +488,10 @@ export function AdminCommissionsPortal() {
                 <article key={row.id} className="admin-commissions-mobile-row">
                   <div className="admin-commissions-mobile-top">
                     <span className="admin-commissions-cell-mission">{row.missionId}</span>
-                    <span className={statusClass(row.status)}>{row.status}</span>
+                    <span className={statusClass(row.status)}>
+                      {row.status}
+                      {row.payoutRequestedAt ? " · REQUESTED" : ""}
+                    </span>
                   </div>
                   <div className="admin-commissions-mobile-grid">
                     <div>

@@ -41,7 +41,7 @@ Work through each path on a **small** amount (e.g. $25–$50) so Stripe stays ti
 ### 1. Happy path — escrow → payout
 
 1. Client posts a job → Admin approves → Pilot bids → Client accepts → booking created.  
-2. Client opens booking → **Pay now** → Checkout with `4242…` (job amount + **6%** fee).  
+2. Client opens booking → **Pay now** → confirm password (or authenticator code if 2FA is on) → Checkout with `4242…` (job amount + **6%** fee).  
 3. Booking payment shows **In escrow** (`held`). Confirm PI in Stripe Payments.  
 4. Pilot: start work → submit delivery.  
 5. Client: **Approve** delivery (or Admin completes).  
@@ -73,7 +73,7 @@ Work through each path on a **small** amount (e.g. $25–$50) so Stripe stays ti
 
 1. Escrow `held`, booking in progress.  
 2. Pilot proposes higher amount (≤ +20%).  
-3. Client **Accept** → second Checkout for **delta + 6%**.  
+3. Client **Accept** → password / authenticator step-up → second Checkout for **delta + 6%**.  
 4. Pay with `4242…`.  
 
 **Pass when:** change order `charged`; ledger/gross updated; pilot delta Transfer when Connect complete.
@@ -133,6 +133,8 @@ npm run security:check
 | `POST /api/stripe/webhook` unsigned | `400` |
 | `GET /api/cron/release-payments` no Bearer | `401` (secret set) |
 | Client payment APIs logged out | `401` |
+| `POST …/payment` without password/TOTP | `401` `step_up_required` |
+| Client/Pilot settings → enable authenticator | Login asks for TOTP; Pay now asks for TOTP |
 
 ---
 

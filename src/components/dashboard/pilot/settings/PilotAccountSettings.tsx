@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
+import { AccountTwoFactorPanel } from "@/components/account/AccountTwoFactorPanel";
 import { PilotDeactivateModal } from "./PilotDeactivateModal";
 import { PilotSettingsCheckbox } from "./PilotSettingsCheckbox";
 import { PasswordField } from "@/components/ui/PasswordField";
@@ -521,6 +522,9 @@ export function PilotAccountSettings() {
                 {changingPassword ? "Updating…" : "Update password"}
               </button>
             </form>
+            <div className="mt-6">
+              <AccountTwoFactorPanel title="Authenticator app (2FA)" />
+            </div>
           </section>
 
           <section

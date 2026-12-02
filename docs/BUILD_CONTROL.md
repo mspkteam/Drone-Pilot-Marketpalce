@@ -263,7 +263,7 @@ Master build control table for tracking modules, status, and sprint alignment. U
 | M270 | Platform Settings Persistence Backend | Persist fees, security, and integration config | Not Started | P1 | — | Phase 39 | — | Preview/read-only today |
 | M271 | Settings Audit Log | Immutable log for platform configuration changes | Not Started | P2 | — | Phase 39 | — | — |
 | M272 | Email Template Editor / Persistence | Editable transactional templates with variables | Not Started | P2 | — | Phase 39 | — | Read-only preview modal |
-| M273 | Security Settings Backend | 2FA, auto-suspend, IP allowlist (SSO = M277) | Done | P1 | — | Phase 39 | — | Auto-suspend + IP allowlist live; admin TOTP 2FA + require-admin-2fa toggle |
+| M273 | Security Settings Backend | 2FA, auto-suspend, IP allowlist (SSO = M277) | Done | P1 | — | Phase 39 | — | Auto-suspend + IP allowlist; TOTP for admin/client/pilot; Pay-now step-up |
 | M274 | Admin 2FA Enforcement | Require 2FA for admin roles | Done | P1 | — | M273 | — | Platform toggle; enroll at /dashboard/admin/security; login TOTP step |
 | M275 | Failed Login Auto-Suspend Workflow | Lock accounts after N failed attempts | Not Started | P2 | — | M273 | — | — |
 | M276 | Super Admin IP Allowlist | Restrict super admin access by IP | Not Started | P2 | — | M273 | — | — |

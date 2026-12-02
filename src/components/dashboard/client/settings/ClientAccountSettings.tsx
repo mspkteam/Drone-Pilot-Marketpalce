@@ -13,6 +13,7 @@ import {
   notificationPreferencesFromProfile,
   type ClientNotificationPreferences,
 } from "@/lib/client/settings-notifications";
+import { AccountTwoFactorPanel } from "@/components/account/AccountTwoFactorPanel";
 import { CountrySelect } from "@/components/ui/CountrySelect";
 import { PasswordField } from "@/components/ui/PasswordField";
 import { DEFAULT_COUNTRY } from "@/lib/geo/countries";
@@ -513,6 +514,10 @@ export function ClientAccountSettings() {
             {changingPassword ? "Updating…" : "Update password"}
           </button>
         </form>
+      </section>
+
+      <section className="client-settings-card">
+        <AccountTwoFactorPanel title="Authenticator app (2FA)" />
       </section>
     </div>
   );

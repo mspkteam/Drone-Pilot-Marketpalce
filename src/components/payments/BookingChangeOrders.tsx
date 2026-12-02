@@ -1,6 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import {
+  PaymentStepUpDialog,
+  type PaymentStepUpPayload,
+} from "@/components/payments/PaymentStepUpDialog";
 import { StripeCheckoutPanel } from "@/components/stripe/StripeEmbeddedCheckout";
 import { useEmbeddedCheckout } from "@/hooks/useEmbeddedCheckout";
 import { calculateServiceFee } from "@/lib/commission/constants";
@@ -25,6 +29,7 @@ export function BookingChangeOrders({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [acceptStepUpOpen, setAcceptStepUpOpen] = useState(false);
   const checkout = useEmbeddedCheckout();
 
   const active = bookingStatus === "confirmed" || bookingStatus === "in_progress";
@@ -44,17 +49,28 @@ export function BookingChangeOrders({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data.error ?? "Request failed.");
-        return;
+        return false;
       }
       if (checkout.openFromResponse(data)) {
-        return;
+        return true;
       }
       setAmount("");
       setNote("");
       onChanged();
+      return true;
     } finally {
       setBusy(false);
     }
+  }
+
+  async function acceptWithStepUp(payload: PaymentStepUpPayload) {
+    if (!open) return;
+    const ok = await call(
+      `${base}/${bookingId}/change-orders/${open.id}`,
+      "PATCH",
+      { action: "accept", ...payload },
+    );
+    if (ok) setAcceptStepUpOpen(false);
   }
 
   const previewDelta = Number(amount) - summary.currentAmount;
@@ -74,6 +90,12 @@ export function BookingChangeOrders({
           checkout.close();
           onChanged();
         }}
+      />
+      <PaymentStepUpDialog
+        open={acceptStepUpOpen}
+        busy={busy}
+        onClose={() => setAcceptStepUpOpen(false)}
+        onConfirm={(payload) => void acceptWithStepUp(payload)}
       />
       <h3 className="ras-panel-title">Change orders</h3>
       <p className="ras-help">
@@ -95,11 +117,7 @@ export function BookingChangeOrders({
                 type="button"
                 className="ras-btn"
                 disabled={busy}
-                onClick={() =>
-                  call(`${base}/${bookingId}/change-orders/${open.id}`, "PATCH", {
-                    action: "accept",
-                  })
-                }
+                onClick={() => setAcceptStepUpOpen(true)}
               >
                 Accept
               </button>

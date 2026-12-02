@@ -11,9 +11,9 @@ import {
   recordFailedLogin,
 } from "@/lib/auth/login-lockout";
 import {
-  adminNeedsTotpChallenge,
-  verifyAdminTotpOrBackup,
-} from "@/lib/auth/admin-2fa";
+  userNeedsTotpChallenge,
+  verifyUserTotpOrBackup,
+} from "@/lib/auth/user-2fa";
 import { isDeliverableEmailAddress } from "@/lib/notifications/email";
 import type { UserRole } from "@/types/roles";
 
@@ -91,18 +91,12 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             return null;
           }
 
-          if (
-            await adminNeedsTotpChallenge({
-              id: user.id,
-              role: user.role,
-              totpEnabledAt: user.totpEnabledAt,
-            })
-          ) {
+          if (userNeedsTotpChallenge({ totpEnabledAt: user.totpEnabledAt })) {
             const totp = String(credentials?.totp ?? "").trim();
             if (!totp) {
               throw new TwoFactorRequiredError();
             }
-            const check = await verifyAdminTotpOrBackup(user.id, totp);
+            const check = await verifyUserTotpOrBackup(user.id, totp);
             if (!check.ok) {
               await recordFailedLogin(parsed.email);
               throw new TwoFactorInvalidError();

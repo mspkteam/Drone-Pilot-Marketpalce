@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireClientSession } from "@/lib/auth/require-client";
+import { requirePaymentStepUp } from "@/lib/auth/user-2fa";
 import { requireOnboardedClient } from "@/lib/client/require-onboarded";
 import { getBookingForClient } from "@/lib/bookings/booking";
 import { getPaymentForBooking } from "@/lib/payments/payment";
@@ -49,6 +50,26 @@ export async function POST(request: Request, context: RouteContext) {
 
   if (!isStripeConfigured()) {
     return NextResponse.json({ error: "Stripe is not configured." }, { status: 503 });
+  }
+
+  const body = (await request.json().catch(() => null)) as {
+    password?: string;
+    totp?: string;
+  } | null;
+
+  const stepUp = await requirePaymentStepUp(authResult.userId, {
+    password: body?.password,
+    totp: body?.totp,
+  });
+  if (!stepUp.ok) {
+    return NextResponse.json(
+      {
+        error: stepUp.error,
+        code: stepUp.code,
+        mode: stepUp.mode,
+      },
+      { status: stepUp.status },
+    );
   }
 
   const { id } = await context.params;

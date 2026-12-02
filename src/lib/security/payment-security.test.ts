@@ -11,10 +11,11 @@ function read(rel: string) {
 }
 
 describe("payment route security", () => {
-  it("client booking payment requires session + ownership", () => {
+  it("client booking payment requires session + ownership + step-up", () => {
     const src = read("src/app/api/client/bookings/[id]/payment/route.ts");
     assert.match(src, /requireClientSession/);
     assert.match(src, /getBookingForClient/);
+    assert.match(src, /requirePaymentStepUp/);
     assert.match(src, /createEscrowCheckout/);
   });
 
@@ -31,14 +32,28 @@ describe("payment route security", () => {
     assert.match(src, /getInvoiceForClientPayment/);
   });
 
-  it("change-order accept passes the client user into Stripe Checkout", () => {
+  it("change-order accept requires step-up and passes client into Stripe Checkout", () => {
     const route = read(
       "src/app/api/client/bookings/[id]/change-orders/[changeOrderId]/route.ts",
     );
     const lib = read("src/lib/bookings/change-orders.ts");
     assert.match(route, /requireClientSession/);
+    assert.match(route, /requirePaymentStepUp/);
     assert.match(route, /clientUserId/);
     assert.match(lib, /createChangeOrderCheckout/);
+  });
+
+  it("Pay now UI opens step-up before posting payment credentials", () => {
+    const bookingPay = read("src/components/payments/BookingPaymentSection.tsx");
+    const billing = read(
+      "src/components/dashboard/client/billing/ClientBillingPayments.tsx",
+    );
+    const changeOrders = read("src/components/payments/BookingChangeOrders.tsx");
+    assert.match(bookingPay, /PaymentStepUpDialog/);
+    assert.match(billing, /PaymentStepUpDialog/);
+    assert.match(changeOrders, /PaymentStepUpDialog/);
+    assert.match(bookingPay, /PaymentStepUpPayload/);
+    assert.match(bookingPay, /setStepUpOpen\(true\)/);
   });
 
   it("admin payments require commissions module permission", () => {

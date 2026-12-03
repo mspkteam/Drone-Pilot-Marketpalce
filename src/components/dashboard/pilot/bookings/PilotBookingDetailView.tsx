@@ -82,12 +82,18 @@ export function PilotBookingDetailView({ booking }: PilotBookingDetailViewProps)
           <BookingStatusBadge status={booking.status} />
         </div>
         <p className="pilot-booking-meta">
-          {contractId}
-          <span aria-hidden> · </span>
-          {clientName}
-          <span aria-hidden> · </span>
-          {booking.job.locationLabel}
-          <span aria-hidden> · </span>
+          <span>{contractId}</span>
+          <span className="pilot-booking-meta-sep" aria-hidden>
+            ·
+          </span>
+          <span>{clientName}</span>
+          <span className="pilot-booking-meta-sep" aria-hidden>
+            ·
+          </span>
+          <span>{booking.job.locationLabel}</span>
+          <span className="pilot-booking-meta-sep" aria-hidden>
+            ·
+          </span>
           <span className="pilot-booking-value">{value}</span>
         </p>
       </header>
@@ -141,15 +147,17 @@ export function PilotBookingDetailView({ booking }: PilotBookingDetailViewProps)
           <h2 className="pilot-booking-card-title">Status actions</h2>
           <p className="pilot-booking-help">
             Start work when ready, then submit deliverables. The client approves
-            to complete the job — you cannot mark it complete yourself. Payout
-            releases automatically after approval (set up Stripe under Payouts).
+            to complete the job — you cannot mark it complete yourself. Request
+            payout under Payouts after approval.
           </p>
-          <BookingStatusActions
-            bookingId={booking.id}
-            status={booking.status}
-            actor="pilot"
-            apiBase="/api/pilot/bookings"
-          />
+          <div className="pilot-booking-status-actions">
+            <BookingStatusActions
+              bookingId={booking.id}
+              status={booking.status}
+              actor="pilot"
+              apiBase="/api/pilot/bookings"
+            />
+          </div>
         </section>
       </div>
 
@@ -159,18 +167,18 @@ export function PilotBookingDetailView({ booking }: PilotBookingDetailViewProps)
           bookingStatus={booking.status}
           actor="pilot"
         />
-        <BookingPaymentSection
-          bookingId={booking.id}
-          bookingStatus={booking.status}
-          actor="pilot"
-        />
-        <div id="dispute">
-          <BookingDisputeSection
+        <section className="pilot-booking-section" aria-label="Payment">
+          <BookingPaymentSection
             bookingId={booking.id}
             bookingStatus={booking.status}
             actor="pilot"
           />
-        </div>
+        </section>
+        <BookingDisputeSection
+          bookingId={booking.id}
+          bookingStatus={booking.status}
+          actor="pilot"
+        />
         <BookingReviewSection bookingId={booking.id} actor="pilot" />
       </div>
     </div>

@@ -1,23 +1,24 @@
 /**
- * Personnel Directory "Role" column — display titles only (not auth roles).
+ * Personnel Directory "Role" column.
  *
- * Auth roles remain: pilot | client | admin | moderator | super_admin.
- * These labels are computed for the Users table. Rename them here (or later
- * via Super Admin configuration) — keep filters in sync via PERSONNEL_ROLE_FILTERS.
+ * Priority for pilots:
+ * 1) Real org appointment (Flight/Squadron/Group Commander, XO, Staff Officer)
+ * 2) Instructor (purchased add-on) — never labeled "Squadron Lead"
+ * 3) Membership grade title / Pilot
  *
- * Mapping (after v0.27.97):
- * - Squadron Lead  → instructor add-on is active (not merely A-4 eligible)
- * - Elite Pilot    → membership grade A-5 … A-10
- * - Pilot          → other pilots (or their membership plan name when set)
- * - Enterprise Client → client with a company name
- * - Client         → client without a company name
+ * Auth login roles remain separate: pilot | client | moderator | admin | super_admin.
  */
+
+import {
+  providerOrgRoleLabel,
+  type ProviderOrgRole,
+} from "@/lib/admin/provider-org-roles";
 
 export const PERSONNEL_DISPLAY_ROLE_LABELS = {
   pilot: "Pilot",
   elitePilot: "Elite Pilot",
-  /** Active Remote Pilot Instructor add-on — NOT the same as A-4 eligibility alone. */
-  squadronLead: "Squadron Lead",
+  /** Active instructor add-on — real product role, not an org appointment. */
+  instructor: "Instructor",
   client: "Client",
   enterpriseClient: "Enterprise Client",
 } as const;
@@ -25,7 +26,7 @@ export const PERSONNEL_DISPLAY_ROLE_LABELS = {
 export type PersonnelDisplayRoleLabel =
   (typeof PERSONNEL_DISPLAY_ROLE_LABELS)[keyof typeof PERSONNEL_DISPLAY_ROLE_LABELS];
 
-/** Grades shown as Elite Pilot in the directory. */
+/** Grades shown as Elite Pilot filter bucket. */
 export const PERSONNEL_ELITE_TIER_CODES = new Set([
   "A5_FIRST_OFFICER",
   "A6_CAPTAIN",
@@ -40,22 +41,30 @@ export function mapPersonnelPilotRoleLabel(input: {
   /** Active membership plan display name (e.g. "A-4 Senior Flight Officer"). */
   planName?: string | null;
   instructorAddonActive?: boolean;
+  /** Highest-priority real org appointment, if any. */
+  orgRole?: ProviderOrgRole | null;
+  orgRoleUnitLabel?: string | null;
 }): { label: string; filter: string } {
   const labels = PERSONNEL_DISPLAY_ROLE_LABELS;
-
   const planName = input.planName?.trim();
+
+  if (input.orgRole) {
+    const orgLabel = providerOrgRoleLabel(input.orgRole);
+    const unit = input.orgRoleUnitLabel?.trim();
+    return {
+      label: unit ? `${orgLabel} · ${unit}` : orgLabel,
+      filter: orgLabel,
+    };
+  }
 
   if (input.instructorAddonActive) {
     return {
-      label: planName
-        ? `${labels.squadronLead} · ${planName}`
-        : labels.squadronLead,
-      filter: labels.squadronLead,
+      label: planName ? `${labels.instructor} · ${planName}` : labels.instructor,
+      filter: labels.instructor,
     };
   }
 
   if (input.tierCode && PERSONNEL_ELITE_TIER_CODES.has(input.tierCode)) {
-    // Prefer the real grade title (e.g. A-6 Captain) over the Elite Pilot bucket.
     return {
       label: planName || labels.elitePilot,
       filter: labels.elitePilot,
@@ -63,7 +72,6 @@ export function mapPersonnelPilotRoleLabel(input: {
   }
 
   if (planName) {
-    // Grade title is the accurate default; filter still buckets as Pilot.
     return { label: planName, filter: labels.pilot };
   }
 

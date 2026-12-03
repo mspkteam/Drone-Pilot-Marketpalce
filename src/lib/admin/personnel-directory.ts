@@ -10,6 +10,10 @@ import {
   mapPersonnelPilotRoleLabel,
 } from "@/lib/admin/personnel-role-labels";
 import {
+  pickPrimaryOrgAppointment,
+  toAppointmentDto,
+} from "@/lib/admin/provider-org-appointments";
+import {
   isManagementUserRole,
   type UserRole,
 } from "@/types/roles";
@@ -136,7 +140,13 @@ async function buildRowsFromDatabase(
 ): Promise<PersonnelRow[]> {
   const users = await prisma.user.findMany({
     where: {
-      role: { notIn: ["moderator", "admin", "super_admin"] },
+      OR: [
+        { role: { in: ["pilot", "client"] } },
+        // Org-appointed leaders keep a pilot profile after login elevation.
+        { pilotProfile: { isNot: null } },
+        { clientProfile: { isNot: null } },
+      ],
+      NOT: { role: "super_admin" },
     },
     orderBy: { createdAt: "desc" },
     include: {
@@ -148,6 +158,17 @@ async function buildRowsFromDatabase(
           locationCountry: true,
           locationRegion: true,
           instructorAddonActive: true,
+          orgAppointments: {
+            select: {
+              id: true,
+              role: true,
+              accessLevel: true,
+              unitLabel: true,
+              note: true,
+              assignedByUserId: true,
+              createdAt: true,
+            },
+          },
           wings: {
             select: {
               wingDefinition: { select: { title: true, code: true } },
@@ -177,7 +198,9 @@ async function buildRowsFromDatabase(
     },
   });
 
-  return users.map((user) => {
+  return users
+    .filter((user) => Boolean(user.pilotProfile || user.clientProfile))
+    .map((user) => {
     const role = user.role as UserRole;
     const pilot = user.pilotProfile;
     const client = user.clientProfile;
@@ -191,10 +214,16 @@ async function buildRowsFromDatabase(
     let roleFilter = "Client";
 
     if (pilot) {
+      const appointments = (pilot.orgAppointments ?? [])
+        .map(toAppointmentDto)
+        .filter((row): row is NonNullable<typeof row> => Boolean(row));
+      const primary = pickPrimaryOrgAppointment(appointments);
       const mapped = mapPersonnelPilotRoleLabel({
         tierCode: tier?.code ?? null,
         planName: tier?.name ?? null,
         instructorAddonActive: pilot.instructorAddonActive,
+        orgRole: primary?.role ?? null,
+        orgRoleUnitLabel: primary?.unitLabel ?? null,
       });
       roleLabel = mapped.label;
       roleFilter = mapped.filter;

@@ -179,6 +179,28 @@ model PilotProfile {
   reviewResetRequests              ReviewResetRequest[]
   reviewReconsiderationRequests    ReviewReconsiderationRequest[] @relation("PilotReconsiderationRequests")
   backgroundCheck                  PilotBackgroundCheck?
+  orgAppointments                  PilotOrgAppointment[]
+}
+
+/// Real provider org appointment (RAS v6 roles). Not a display-only label.
+model PilotOrgAppointment {
+  id               String       @id @default(cuid())
+  pilotProfileId   String
+  pilotProfile     PilotProfile @relation(fields: [pilotProfileId], references: [id], onDelete: Cascade)
+  /// ProviderOrgRole code, e.g. squadron_commander
+  role             String
+  /// none | moderator | admin — mirrored from role definition at assign time
+  accessLevel      String       @default("none")
+  /// Optional unit label until full Wing/Group/Squadron/Flight tree is wired (city/state/group name).
+  unitLabel        String?
+  assignedByUserId String?
+  note             String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@unique([pilotProfileId, role])
+  @@index([role])
+  @@index([pilotProfileId])
 }
 
 model Verification {

@@ -246,8 +246,25 @@ export async function syncConnectAccount(
 /** Refresh status for a pilot (used after embedded onboarding exit or page load). */
 export async function refreshPilotConnectStatus(userId: string) {
   const state = await getPilotConnectState(userId);
-  if (!state?.accountId) return state;
-  await syncConnectAccount(state.accountId);
+  if (!state) return null;
+
+  // No Connect account ⇒ always not_started (heal stale restricted/pending rows).
+  if (!state.accountId) {
+    if (state.status !== "not_started") {
+      await prisma.pilotProfile.update({
+        where: { id: state.pilotProfileId },
+        data: { stripeConnectStatus: "not_started" },
+      });
+      return { ...state, status: "not_started" as const };
+    }
+    return state;
+  }
+
+  try {
+    await syncConnectAccount(state.accountId);
+  } catch (err) {
+    console.error("[stripe/connect] refresh failed", state.accountId, err);
+  }
   return getPilotConnectState(userId);
 }
 

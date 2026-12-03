@@ -4,6 +4,15 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.42] — 2026-12-03
+
+### Fixed
+
+- **Pilot payouts Stripe status:** incomplete / never-started Connect accounts no longer show as Restricted; orphaned status without an account resets to Not started.
+- **Payouts buttons:** use shared `ras-btn-primary` / `ras-btn-outline` / `ras-btn-danger` for platform consistency.
+- **Client saved cards:** setup/pay Checkout now persists the card onto the user’s Stripe customer; list heals mismatched customer IDs so Billing/booking no longer show “No cards on file” when a card exists.
+- **Client billing buttons:** use shared `ras-btn-primary` / `ras-btn-outline`.
+
 ## [0.28.41] — 2026-12-03
 
 ### Added

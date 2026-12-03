@@ -48,14 +48,23 @@ export function resolveConnectStatus(account: {
   } | null;
 }): StripeConnectStatus {
   const req = account.requirements;
-  if (account.payouts_enabled && !req?.past_due?.length) {
+  const pastDue = req?.past_due?.length ?? 0;
+  const currentlyDue = req?.currently_due?.length ?? 0;
+  const disabledReason = req?.disabled_reason ?? null;
+
+  if (account.payouts_enabled && pastDue === 0) {
     return "complete";
   }
-  if (req?.disabled_reason && !req.disabled_reason.startsWith("requirements.")) {
+
+  // Hard disables only (fraud / ToS / listed). Incomplete onboarding often has
+  // requirements.past_due before the pilot has entered anything — that is needs_info.
+  if (disabledReason && !disabledReason.startsWith("requirements.")) {
     return "restricted";
   }
-  if (req?.past_due?.length) return "restricted";
-  if (!account.details_submitted) return "needs_info";
-  if (req?.currently_due?.length) return "needs_info";
+
+  if (!account.details_submitted || currentlyDue > 0 || pastDue > 0) {
+    return "needs_info";
+  }
+
   return "pending";
 }

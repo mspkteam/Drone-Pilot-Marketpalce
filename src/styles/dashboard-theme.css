@@ -501,6 +501,52 @@
   color: var(--color-gold-soft) !important;
 }
 
+/*
+ * Copy then a control. Help, status, and subtitle lines only set a top margin,
+ * so the button or action row under them was flush against the text on every
+ * dashboard (client, pilot, admin). One gap, applied everywhere that pattern exists.
+ */
+.dashboard-app :is(
+  p,
+  .ras-help,
+  [class$="-subtitle"],
+  [class$="-hint"],
+  [class$="-help"],
+  [class$="-text"],
+  [class$="-copy"],
+  [class$="-note"],
+  [class$="-blurb"],
+  [class$="-description"],
+  [class$="-status"],
+  [class$="-list-status"]
+) + :is(
+  button,
+  .ras-btn-primary,
+  .ras-btn-outline,
+  .ras-btn-danger,
+  a.ras-btn-primary,
+  a.ras-btn-outline,
+  a.ras-btn-danger,
+  form,
+  [class*="-actions"]
+),
+.dashboard-app :is(ul, ol) + :is(
+  button,
+  .ras-btn-primary,
+  .ras-btn-outline,
+  .ras-btn-danger
+) {
+  margin-top: 1rem;
+}
+
+/* Rows keep their own alignment. The gap above belongs to the row, not each button. */
+.dashboard-app :is([class*="-actions"], [class*="-row"], [class*="-toolbar"]) > :is(
+  button,
+  a
+) {
+  margin-top: 0;
+}
+
 .onboarding-gate {
   position: sticky;
   top: 0;

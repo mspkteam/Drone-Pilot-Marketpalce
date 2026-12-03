@@ -3,7 +3,7 @@ import { requireClientSession } from "@/lib/auth/require-client";
 import { requireOnboardedClient } from "@/lib/client/require-onboarded";
 import { isStripeConfigured } from "@/lib/stripe/client";
 import {
-  createClientSetupCheckout,
+  createClientCardSetupIntent,
   detachClientPaymentMethod,
   listClientPaymentMethods,
 } from "@/lib/stripe/checkout";
@@ -45,29 +45,21 @@ export async function GET() {
   }
 }
 
-/** Start a Stripe setup-mode Checkout to save a card. */
-export async function POST(request: Request) {
+/** Start an in-page Stripe form so the client can save a card. */
+export async function POST() {
   const auth = await authorize();
   if (!auth.ok) return auth.response;
   if (!isStripeConfigured()) {
     return NextResponse.json({ error: "Stripe is not configured." }, { status: 503 });
   }
   try {
-    const body = (await request.json().catch(() => null)) as {
-      returnPath?: string;
-    } | null;
-    const result = await createClientSetupCheckout({
-      userId: auth.userId,
-      request,
-      returnPath: body?.returnPath,
-    });
+    const result = await createClientCardSetupIntent(auth.userId);
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: result.status });
     }
     return NextResponse.json({
       clientSecret: result.clientSecret,
       publishableKey: result.publishableKey,
-      sessionId: result.sessionId,
     });
   } catch (err) {
     console.error("[client/billing/payment-methods]", err);

@@ -5,6 +5,7 @@ import {
   PaymentStepUpDialog,
   type PaymentStepUpPayload,
 } from "@/components/payments/PaymentStepUpDialog";
+import { ClientSaveCardForm } from "@/components/payments/ClientSaveCardForm";
 import { StripeCheckoutPanel } from "@/components/stripe/StripeEmbeddedCheckout";
 import {
   formatInvoiceAmount,
@@ -50,6 +51,7 @@ export function ClientBillingPayments() {
   const [cards, setCards] = useState<SavedCard[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [stepUpBookingId, setStepUpBookingId] = useState<string | null>(null);
+  const [addingCard, setAddingCard] = useState(false);
   const checkout = useEmbeddedCheckout();
 
   const loadMethods = useCallback(() => {
@@ -65,23 +67,6 @@ export function ClientBillingPayments() {
         setMethodsError("Saved cards could not be loaded. You can still add a card.");
       });
   }, []);
-
-  async function addCard() {
-    setBusy("add");
-    setError(null);
-    try {
-      const res = await fetch(METHODS_API, { method: "POST" });
-      const data = await res.json();
-      if (!res.ok || !checkout.openFromResponse(data)) {
-        setError(data.error ?? "Could not start card setup.");
-        return;
-      }
-    } catch {
-      setError("Could not start card setup.");
-    } finally {
-      setBusy(null);
-    }
-  }
 
   async function removeCard(id: string) {
     setBusy(id);
@@ -276,14 +261,31 @@ export function ClientBillingPayments() {
                 ))}
               </ul>
             )}
-            <button
-              type="button"
-              className="ras-btn-primary"
-              disabled={busy === "add"}
-              onClick={() => void addCard()}
-            >
-              {busy === "add" ? "Opening Stripe…" : "Add card"}
-            </button>
+            {addingCard ? (
+              <div className="mt-4 space-y-2">
+                <p className="client-billing-panel-subtitle">
+                  Enter the card below. Stripe stores it — RAS never keeps the number.
+                </p>
+                <ClientSaveCardForm
+                  onSaved={() => {
+                    setAddingCard(false);
+                    loadMethods();
+                  }}
+                  onCancel={() => setAddingCard(false)}
+                />
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="ras-btn-primary"
+                onClick={() => {
+                  setError(null);
+                  setAddingCard(true);
+                }}
+              >
+                {cards.length > 0 ? "Add another payment method" : "Add payment method"}
+              </button>
+            )}
           </>
         )}
       </section>

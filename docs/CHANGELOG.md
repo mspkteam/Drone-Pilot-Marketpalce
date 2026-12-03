@@ -4,6 +4,12 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.47] — 2026-12-03
+
+### Fixed
+
+- **Add payment method** and **Pay now** now ask for a card in USD. The form was offering bank and redirect methods, and Pay now stopped on a Stripe Link code sent to the client email.
+
 ## [0.28.46] — 2026-12-03
 
 ### Added

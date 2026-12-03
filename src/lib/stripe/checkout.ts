@@ -290,12 +290,15 @@ export async function createClientCardSetupIntent(userId: string): Promise<
   }
   try {
     const customer = await getOrCreateStripeCustomer(userId);
+    // Card only. Automatic methods also offer BLIK, Pix, and bank, which never
+    // show up in the saved-card list. `payment_method_types` is rejected on
+    // this API version; `allowed_payment_method_types` is the replacement.
     const intent = await getStripe().setupIntents.create({
       customer,
       usage: "off_session",
-      automatic_payment_methods: { enabled: true, allow_redirects: "never" },
       metadata: { userId, kind: "client_setup" },
-    });
+      allowed_payment_method_types: ["card"],
+    } as Stripe.SetupIntentCreateParams);
     if (!intent.client_secret) {
       return { ok: false, error: "Stripe did not return a card setup form.", status: 400 };
     }

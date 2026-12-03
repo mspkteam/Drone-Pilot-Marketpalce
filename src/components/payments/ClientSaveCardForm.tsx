@@ -118,7 +118,12 @@ function SaveCardFields({ onSaved, onCancel }: ClientSaveCardFormProps) {
 
   return (
     <form onSubmit={(event) => void save(event)} className="space-y-3">
-      <PaymentElement />
+      <PaymentElement
+        options={{
+          layout: "tabs",
+          wallets: { applePay: "never", googlePay: "never", link: "never" },
+        }}
+      />
       {error ? (
         <p className="text-sm text-red-400" role="alert">
           {error}

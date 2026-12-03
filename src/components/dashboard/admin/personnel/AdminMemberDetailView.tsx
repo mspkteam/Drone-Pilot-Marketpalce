@@ -102,16 +102,28 @@ export function AdminMemberDetailView({
 
   const isPilotMember = Boolean(pilotDetail);
   const isClientMember = Boolean(clientDetail) && !pilotDetail;
-  const eyebrow = isPilotMember
-    ? "PILOT PROFILE"
-    : isClientMember
-      ? "CLIENT PROFILE"
-      : member.roleLabel.toUpperCase();
-  const heroDesc = isPilotMember
-    ? "Review membership, moderate the profile, and assign wings or badges."
-    : isClientMember
-      ? "Manage client details, preferences, jobs, bookings, disputes, and messages."
-      : "Member account overview.";
+  /** Moderator/Admin org appointment = platform officer (not a marketplace pilot). */
+  const isPlatformOfficer =
+    Boolean(pilotDetail) &&
+    (account.role === "admin" || account.role === "moderator") &&
+    pilotDetail!.orgAppointments.some(
+      (row) =>
+        row.accessLevel === "admin" || row.accessLevel === "moderator",
+    );
+  const eyebrow = isPlatformOfficer
+    ? "STAFF PROFILE"
+    : isPilotMember
+      ? "PILOT PROFILE"
+      : isClientMember
+        ? "CLIENT PROFILE"
+        : member.roleLabel.toUpperCase();
+  const heroDesc = isPlatformOfficer
+    ? "Platform officer. Manage appointment and dashboard access. Grades apply to Pilot accounts only."
+    : isPilotMember
+      ? "Moderate the profile, manage membership and organizational roles, and assign wings or badges."
+      : isClientMember
+        ? "Manage client details, preferences, jobs, bookings, disputes, and messages."
+        : "Member account overview.";
 
   return (
     <div className="admin-member-detail">
@@ -170,8 +182,12 @@ export function AdminMemberDetailView({
             ) : null}
             <p className="admin-member-detail-desc">{heroDesc}</p>
             <div className="admin-member-detail-badges">
+              <span className="admin-member-chip">{member.roleLabel}</span>
+              <span className="admin-member-chip">
+                Access: {account.role.replace(/_/g, " ")}
+              </span>
               <span className="admin-member-chip">Login: {account.status}</span>
-              {pilotDetail ? (
+              {pilotDetail && !isPlatformOfficer ? (
                 <span className="admin-member-chip">
                   Profile: {pilotDetail.status}
                 </span>
@@ -201,6 +217,7 @@ export function AdminMemberDetailView({
           canEdit={canEdit}
           canAssignBadges={canAssignBadges}
           isSuperAdmin={isSuperAdmin}
+          elevatedStaff={isPlatformOfficer}
         />
       ) : null}
 

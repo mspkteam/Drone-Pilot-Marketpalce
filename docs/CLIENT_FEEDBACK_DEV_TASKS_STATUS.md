@@ -10,8 +10,8 @@
 | 1 | Pilot review reset | **Completed** (non-pay) | Lifetime once after approve; 5★ untouched; admin audit; fee note TBD | Confirm fee amount when payments enabled |
 | 2 | Voting (dispute squadron) | **Completed** | A-4+, party ban, one vote lock, tallies, admin/pilot UIs + unit tests | Confirm no separate elections product |
 | 3 | Shop catalog/cart/checkout | **Completed** (non-pay) | Qty/remove, shipping estimate, demo place order; catalog CRUD exists | Product assets / real catalog data |
-| 4 | Home vs Service Regions | **Partial** | Admin Operating Regions; pilot city/state + service-region chips on profile; not full dual-region search/eligibility yet | Formal Home vs Service model + search rules |
-| 5 | Roles / ranks / statuses | **Completed** (glossary) · **Next:** admin screens from their list | Glossary doc; display labels; Super Admin staff role change | Confirm their full role list is source of truth |
+| 4 | Home vs Service Regions | **Partial** · parked | Admin Operating Regions; pilot city/state + service-region chips; dual model + search not wired | See `docs/CLIENT_CONFIRM_REGIONS.md` |
+| 5 | Roles / ranks / statuses | **Done** (roles ≠ grades) | Role vs Grade split; elevated org officers = staff-only | Optional confirm in `docs/CLIENT_CONFIRM_PROVIDER_ROLES.md` |
 | 6 | Subscription plans | **Completed** (non-pay) | Admin plan edits sync to public `/pricing` | Stripe for paid lifecycle later |
 | 7 | Commission calc / split | **Completed** (calc only) | 15% + override path + unit tests; no processor | Stripe escrow/payouts later |
 | 8 | Stripe escrow hold | **Blocked** | Research only — not implemented | Recommended approach approval |

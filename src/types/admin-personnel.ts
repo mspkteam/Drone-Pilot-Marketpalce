@@ -5,10 +5,14 @@ export type PersonnelRow = {
   displayId: string;
   name: string;
   role: string;
+  /** Role only: Pilot | Instructor | org officer | Client — never a grade. */
   roleLabel: string;
   roleFilter: string;
+  /** Membership grade (A-1…A-10) for pilots; null for officers/clients. */
+  gradeLabel: string | null;
+  /** Moderator/Admin org appointment — platform officer, not marketplace pilot. */
+  isPlatformOfficer: boolean;
   region: string;
-  /** Earned wings count for pilots; "—" for non-pilot roles. */
   /** Wing titles joined with ·, or "None" / "—" */
   wingsLabel: string;
   statusLabel: string;

@@ -22,13 +22,14 @@ type AdminFleetPersonnelProps = {
 };
 
 function rowsToCsv(rows: PersonnelRow[]): string {
-  const header = "Name,ID,Role,Wings,Region,Status,Joined";
+  const header = "Name,ID,Role,Grade,Wings,Region,Status,Joined";
   const lines = rows.map((row) => {
     const escape = (value: string) => `"${value.replace(/"/g, '""')}"`;
     return [
       escape(row.name),
       escape(row.displayId),
       escape(row.roleLabel),
+      escape(row.gradeLabel ?? "—"),
       escape(row.wingsLabel),
       escape(row.region),
       escape(row.statusLabel),
@@ -93,7 +94,7 @@ export function AdminFleetPersonnel({
         roleFilter === "All roles"
           ? true
           : roleFilter === "All pilots"
-            ? row.role === "pilot"
+            ? row.role === "pilot" && !row.isPlatformOfficer
             : roleFilter === "All clients"
               ? row.role === "client"
               : row.roleFilter === roleFilter;
@@ -101,7 +102,13 @@ export function AdminFleetPersonnel({
         regionFilter === "Global" || row.region === regionFilter;
       if (!roleMatch || !regionMatch) return false;
       if (!query) return true;
-      return [row.name, row.displayId, row.roleLabel, row.region]
+      return [
+        row.name,
+        row.displayId,
+        row.roleLabel,
+        row.gradeLabel ?? "",
+        row.region,
+      ]
         .join(" ")
         .toLowerCase()
         .includes(query);
@@ -221,13 +228,12 @@ export function AdminFleetPersonnel({
             </h1>
             <p className="admin-personnel-hero-desc">
               {pilotRosterView
-                ? "Open a pilot profile to review, edit, approve, or assign wings and badges."
+                ? "Open a pilot to review grade, approve, or assign wings and badges."
                 : clientRosterView
                   ? "Open a client profile to review and edit account details, jobs, and status."
-                  : "Pilots and clients across all regions — open a profile to manage the full account."}{" "}
-              Role column shows org appointment, Instructor, grade, or client type — not fake labels
-              roles. Glossary:{" "}
-              <code>docs/ROLES_RANKS_STATUSES.md</code>.
+                  : "Pilots, clients, and platform officers — open a profile to manage the account."}{" "}
+              Role is Pilot / Instructor / officer / client. Grade is A-1–A-10 for
+              pilots only. Glossary: <code>docs/ROLES_RANKS_STATUSES.md</code>.
             </p>
           </div>
           <div className="admin-personnel-hero-actions">
@@ -369,6 +375,7 @@ export function AdminFleetPersonnel({
               <tr>
                 <th>NAME / ID</th>
                 <th>ROLE</th>
+                <th>GRADE</th>
                 <th>WINGS</th>
                 <th>STATUS</th>
                 <th>JOINED</th>
@@ -386,6 +393,9 @@ export function AdminFleetPersonnel({
                       <span className="admin-personnel-id">{row.displayId}</span>
                     </td>
                     <td className="admin-personnel-role">{row.roleLabel}</td>
+                    <td className="admin-personnel-grade">
+                      {row.gradeLabel ?? "—"}
+                    </td>
                     <td className="admin-personnel-wings">{row.wingsLabel}</td>
                     <td>
                       <StatusBadge row={row} />
@@ -413,7 +423,7 @@ export function AdminFleetPersonnel({
                 ))
               ) : (
                 <tr>
-                  <td colSpan={6} className="admin-personnel-empty">
+                  <td colSpan={7} className="admin-personnel-empty">
                     No personnel match the selected filters.
                   </td>
                 </tr>
@@ -437,6 +447,10 @@ export function AdminFleetPersonnel({
                   <div>
                     <dt>Role</dt>
                     <dd>{row.roleLabel}</dd>
+                  </div>
+                  <div>
+                    <dt>Grade</dt>
+                    <dd>{row.gradeLabel ?? "—"}</dd>
                   </div>
                   <div>
                     <dt>Wings</dt>

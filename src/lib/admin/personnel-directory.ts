@@ -13,6 +13,7 @@ import {
   pickPrimaryOrgAppointment,
   toAppointmentDto,
 } from "@/lib/admin/provider-org-appointments";
+import { isElevatedProviderAccess } from "@/lib/admin/provider-org-roles";
 import {
   isManagementUserRole,
   type UserRole,
@@ -212,12 +213,17 @@ async function buildRowsFromDatabase(
 
     let roleLabel = "Client";
     let roleFilter = "Client";
+    let gradeLabel: string | null = null;
+    let isPlatformOfficer = false;
 
     if (pilot) {
       const appointments = (pilot.orgAppointments ?? [])
         .map(toAppointmentDto)
         .filter((row): row is NonNullable<typeof row> => Boolean(row));
       const primary = pickPrimaryOrgAppointment(appointments);
+      isPlatformOfficer = appointments.some((row) =>
+        isElevatedProviderAccess(row.accessLevel),
+      );
       const mapped = mapPersonnelPilotRoleLabel({
         tierCode: tier?.code ?? null,
         planName: tier?.name ?? null,
@@ -227,10 +233,12 @@ async function buildRowsFromDatabase(
       });
       roleLabel = mapped.label;
       roleFilter = mapped.filter;
+      gradeLabel = mapped.gradeLabel;
     } else {
       const mapped = mapPersonnelClientRoleLabel(isEnterprise);
       roleLabel = mapped.label;
       roleFilter = mapped.filter;
+      gradeLabel = mapped.gradeLabel;
     }
 
     const name = (
@@ -260,15 +268,18 @@ async function buildRowsFromDatabase(
       role,
       roleLabel,
       roleFilter,
+      gradeLabel,
+      isPlatformOfficer,
       region,
-      wingsLabel: pilot
-        ? pilot.wings.length
-          ? pilot.wings
-              .map((w) => w.wingDefinition.title || w.wingDefinition.code)
-              .filter(Boolean)
-              .join(" · ")
-          : "None"
-        : "—",
+      wingsLabel:
+        !pilot || isPlatformOfficer
+          ? "—"
+          : pilot.wings.length
+            ? pilot.wings
+                .map((w) => w.wingDefinition.title || w.wingDefinition.code)
+                .filter(Boolean)
+                .join(" · ")
+            : "None",
       statusLabel: status.label,
       statusTone: status.tone,
       joinedAt: createdAt.toISOString(),

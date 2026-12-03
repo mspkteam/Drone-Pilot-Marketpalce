@@ -34,13 +34,19 @@ Affects: job visibility delay, propose eligibility (A-1 cannot propose), Captain
 
 ## 4. Provider organizational roles (real appointments)
 
-Stored on `PilotOrgAppointment`. Assigned from **Admin → Users → pilot profile → Organizational roles**.
+**Source of truth:** client provider-role comment (see `docs/CLIENT_CONFIRM_PROVIDER_ROLES.md`).
+
+**Roles ≠ grades:** Role = Pilot / Instructor / org officer / Client. Grade = A-1–A-10 on marketplace pilots only.
+
+Stored on `PilotOrgAppointment`. Assigned from **Admin → Users → member profile → Organizational roles**.
+
+Elevated appointments (Moderator/Admin access) are **platform officers**: staff profile in admin (org roles only), admin/moderator dashboard login, not the marketplace pilot dashboard.
 
 ### Basic product roles (not org appointments)
 
 | Role | How obtained |
 |------|----------------|
-| Pilot | Default signup |
+| Pilot | Default signup (A-1–A-6 unless appointed/upgraded otherwise) |
 | Instructor | Instructor add-on purchase (A-4–A-6) |
 
 ### Leadership
@@ -48,9 +54,9 @@ Stored on `PilotOrgAppointment`. Assigned from **Admin → Users → pilot profi
 | Role | Assigned by | Access |
 |------|-------------|--------|
 | Flight Commander | Super Admin | Moderator |
-| Flight XO | Admin or Super Admin | None (backup) |
+| Flight XO | Admin or Super Admin | None until promoted (FC backup, city-scoped) |
 | Squadron Commander | Super Admin | Admin (+ voting) |
-| Squadron XO | Admin or Super Admin | Moderator |
+| Squadron XO | Admin or Super Admin | Moderator (SC backup, city-scoped) |
 | Group Commander | Super Admin | Admin |
 | Group XO | Admin or Super Admin | Admin |
 

@@ -24,6 +24,8 @@ type AdminPilotMemberProfileProps = {
   canEdit: boolean;
   canAssignBadges?: boolean;
   isSuperAdmin?: boolean;
+  /** Platform officer (Moderator/Admin appointment) — org roles only, no pilot marketplace. */
+  elevatedStaff?: boolean;
 };
 
 function formatDate(iso: string | null | undefined): string {
@@ -57,6 +59,7 @@ export function AdminPilotMemberProfile({
   canEdit,
   canAssignBadges = false,
   isSuperAdmin = false,
+  elevatedStaff = false,
 }: AdminPilotMemberProfileProps) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -465,8 +468,140 @@ export function AdminPilotMemberProfile({
       ? pilot.commission.overridePercent
       : pilot.commission?.defaultPercent ?? null;
 
+  const profileHeading = "Pilot profile";
+  const editProfileLabel = "Edit pilot profile";
+
+  const orgRolesSection = (
+      <section
+        className="admin-member-section admin-ops-bracket-card"
+        aria-labelledby="org-roles-heading"
+      >
+        <h2 id="org-roles-heading" className="admin-member-section-title">
+          Organizational roles
+        </h2>
+        <p className="admin-personnel-edit-hint">
+          {elevatedStaff
+            ? "Platform officer appointment. Assigning or removing roles updates Moderator/Admin dashboard access. Grades apply to Pilot accounts only."
+            : "Assign Flight / Squadron / Group Commanders, XOs, or Staff Officers. Moderator or Admin access updates with the appointment."}
+        </p>
+        {pilot.orgAppointments.length === 0 ? (
+          <p className="admin-member-empty">No organizational appointments.</p>
+        ) : (
+          <ul className="admin-member-list admin-member-org-list">
+            {pilot.orgAppointments.map((appointment) => (
+              <li key={appointment.id} className="admin-member-org-item">
+                <div className="admin-member-org-item-copy">
+                  <p className="admin-member-org-item-title">
+                    {appointment.label}
+                    {appointment.unitLabel ? (
+                      <span className="admin-member-org-item-unit">
+                        {" "}
+                        · {appointment.unitLabel}
+                      </span>
+                    ) : null}
+                  </p>
+                  <p className="admin-member-org-item-meta">
+                    Access: {appointment.accessLevel}
+                    {appointment.note ? ` · ${appointment.note}` : ""}
+                  </p>
+                </div>
+                {canEdit ? (
+                  <button
+                    type="button"
+                    className="admin-personnel-action admin-personnel-action--danger"
+                    disabled={orgBusy}
+                    onClick={() => void handleRevokeOrgRole(appointment.id)}
+                  >
+                    Remove
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+        {canEdit ? (
+          <form
+            className="admin-pilot-wing-assign admin-member-org-assign"
+            onSubmit={handleAssignOrgRole}
+          >
+            <div className="admin-pilot-wing-assign-fields admin-member-org-assign-fields">
+              <label className="admin-personnel-edit-field">
+                <span>Role</span>
+                <select
+                  value={orgRole}
+                  onChange={(e) =>
+                    setOrgRole(e.target.value as ProviderOrgRole)
+                  }
+                  disabled={orgBusy}
+                  required
+                >
+                  {PROVIDER_ORG_ROLE_DEFINITIONS.map((entry) => (
+                    <option
+                      key={entry.role}
+                      value={entry.role}
+                      disabled={
+                        entry.assignableBy === "super_admin" && !isSuperAdmin
+                      }
+                    >
+                      {entry.label}
+                      {entry.assignableBy === "super_admin" && !isSuperAdmin
+                        ? " (Super Admin only)"
+                        : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="admin-personnel-edit-field">
+                <span>Unit</span>
+                <input
+                  type="text"
+                  value={orgUnitLabel}
+                  onChange={(e) => setOrgUnitLabel(e.target.value)}
+                  disabled={orgBusy}
+                  placeholder="City, squadron, or group"
+                />
+              </label>
+              <label className="admin-personnel-edit-field">
+                <span>Note</span>
+                <input
+                  type="text"
+                  value={orgNote}
+                  onChange={(e) => setOrgNote(e.target.value)}
+                  disabled={orgBusy}
+                  placeholder="Optional"
+                />
+              </label>
+            </div>
+            <button
+              type="submit"
+              className="admin-personnel-edit-save"
+              disabled={orgBusy || !orgRole}
+            >
+              {orgBusy ? "Saving…" : "Assign role"}
+            </button>
+          </form>
+        ) : null}
+        {error ? (
+          <p className="admin-personnel-edit-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        {message ? (
+          <p className="admin-pilot-profile-message" role="status">
+            {message}
+          </p>
+        ) : null}
+      </section>
+  );
+
+  if (elevatedStaff) {
+    return (
+      <div className="admin-member-pilot-stack">{orgRolesSection}</div>
+    );
+  }
+
   return (
-    <>
+    <div className="admin-member-pilot-stack">
       <section
         className="admin-member-section admin-ops-bracket-card admin-pilot-profile-actions"
         aria-label="Pilot moderation"
@@ -526,7 +661,7 @@ export function AdminPilotMemberProfile({
                 setEditing(true);
               }}
             >
-              Edit pilot profile
+              {editProfileLabel}
             </button>
           ) : null}
           {pilot.isPublic && isPublicPilotProfileEnabled() ? (
@@ -573,7 +708,10 @@ export function AdminPilotMemberProfile({
       </section>
 
       {editing ? (
-        <section className="admin-member-section admin-ops-bracket-card">
+        <section
+          className="admin-member-section admin-ops-bracket-card"
+          data-stack="profile"
+        >
           <h2 className="admin-member-section-title">Edit pilot profile</h2>
           <form className="admin-pilot-profile-form" onSubmit={handleSave}>
             <div className="admin-pilot-profile-form-grid">
@@ -716,8 +854,11 @@ export function AdminPilotMemberProfile({
           </form>
         </section>
       ) : (
-        <section className="admin-member-section admin-ops-bracket-card">
-          <h2 className="admin-member-section-title">Pilot profile</h2>
+        <section
+          className="admin-member-section admin-ops-bracket-card"
+          data-stack="profile"
+        >
+          <h2 className="admin-member-section-title">{profileHeading}</h2>
           <dl className="admin-member-grid">
             <Field label="Display name" value={pilot.displayName} />
             <Field label="License #" value={pilot.licenseNumber} />
@@ -773,7 +914,10 @@ export function AdminPilotMemberProfile({
         </section>
       )}
 
-      <div className="admin-member-split admin-member-membership-row">
+      <div
+        className="admin-member-split admin-member-membership-row"
+        data-stack="membership"
+      >
         <section className="admin-member-section admin-ops-bracket-card">
           <h2 className="admin-member-section-title">Membership</h2>
           {pilot.membership ? (
@@ -865,110 +1009,6 @@ export function AdminPilotMemberProfile({
           ) : null}
         </section>
 
-        <section className="admin-member-card" aria-labelledby="org-roles-heading">
-          <h2 id="org-roles-heading" className="admin-member-card-title">
-            Organizational roles
-          </h2>
-          <p className="admin-personnel-edit-hint">
-            Real provider appointments from the RAS role list (Flight / Squadron /
-            Group Commanders, XOs, Staff Officers). Not display labels. Assigning a
-            role that requires Moderator or Admin access updates the login role
-            while keeping this pilot profile.
-          </p>
-          {pilot.orgAppointments.length === 0 ? (
-            <p className="admin-member-empty">No organizational appointments.</p>
-          ) : (
-            <ul className="admin-member-list">
-              {pilot.orgAppointments.map((appointment) => (
-                <li key={appointment.id} className="admin-member-list-item">
-                  <div>
-                    <strong>{appointment.label}</strong>
-                    {appointment.unitLabel ? (
-                      <span> · {appointment.unitLabel}</span>
-                    ) : null}
-                    <p className="admin-personnel-edit-hint">
-                      Access: {appointment.accessLevel}
-                      {appointment.note ? ` · ${appointment.note}` : ""}
-                    </p>
-                  </div>
-                  {canEdit ? (
-                    <button
-                      type="button"
-                      className="admin-personnel-action admin-personnel-action--danger"
-                      disabled={orgBusy}
-                      onClick={() => void handleRevokeOrgRole(appointment.id)}
-                    >
-                      Remove
-                    </button>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          )}
-          {canEdit ? (
-            <form
-              className="admin-pilot-wing-assign"
-              onSubmit={handleAssignOrgRole}
-            >
-              <div className="admin-pilot-wing-assign-fields">
-                <label className="admin-personnel-edit-field">
-                  <span>Role</span>
-                  <select
-                    value={orgRole}
-                    onChange={(e) =>
-                      setOrgRole(e.target.value as ProviderOrgRole)
-                    }
-                    disabled={orgBusy}
-                    required
-                  >
-                    {PROVIDER_ORG_ROLE_DEFINITIONS.map((entry) => (
-                      <option
-                        key={entry.role}
-                        value={entry.role}
-                        disabled={
-                          entry.assignableBy === "super_admin" && !isSuperAdmin
-                        }
-                      >
-                        {entry.label}
-                        {entry.assignableBy === "super_admin" && !isSuperAdmin
-                          ? " (Super Admin only)"
-                          : ""}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="admin-personnel-edit-field">
-                  <span>Unit (city / squadron / group)</span>
-                  <input
-                    type="text"
-                    value={orgUnitLabel}
-                    onChange={(e) => setOrgUnitLabel(e.target.value)}
-                    disabled={orgBusy}
-                    placeholder="e.g. California Squadron"
-                  />
-                </label>
-                <label className="admin-personnel-edit-field">
-                  <span>Note</span>
-                  <input
-                    type="text"
-                    value={orgNote}
-                    onChange={(e) => setOrgNote(e.target.value)}
-                    disabled={orgBusy}
-                    placeholder="Optional"
-                  />
-                </label>
-              </div>
-              <button
-                type="submit"
-                className="admin-personnel-edit-save"
-                disabled={orgBusy || !orgRole}
-              >
-                {orgBusy ? "Saving…" : "Assign role"}
-              </button>
-            </form>
-          ) : null}
-        </section>
-
         <section
           className="admin-member-stats-panel"
           aria-label="Pilot activity"
@@ -990,6 +1030,8 @@ export function AdminPilotMemberProfile({
           ))}
         </section>
       </div>
+
+      {orgRolesSection}
 
       <div className="admin-member-split">
         <section className="admin-member-section admin-ops-bracket-card">
@@ -1129,6 +1171,6 @@ export function AdminPilotMemberProfile({
           )}
         </section>
       </div>
-    </>
+    </div>
   );
 }

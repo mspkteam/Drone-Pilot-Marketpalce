@@ -197,7 +197,7 @@ export function PilotPayoutRequestPanel() {
       <div className="pilot-payouts-actions">
         <button
           type="button"
-          className="pilot-payouts-btn-gold"
+          className="ras-btn-primary"
           disabled={busy || requestable.length === 0 || selectedTotal <= 0}
           onClick={() => void handleRequest()}
         >

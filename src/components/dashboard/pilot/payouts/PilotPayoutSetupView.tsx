@@ -34,7 +34,8 @@ const STATUS_META: Record<
   },
   restricted: {
     label: "Restricted",
-    description: "Payouts are paused until the issue on your payout account is resolved.",
+    description:
+      "Stripe has limited this payout account. Continue setup below if they still need information, or disconnect and connect again.",
   },
 };
 
@@ -186,7 +187,7 @@ export function PilotPayoutSetupView() {
             requested amounts to run (platform keeps 15% commission).
           </p>
         </div>
-        <Link href="/dashboard/pilot/payments" className="pilot-payouts-btn-outline">
+        <Link href="/dashboard/pilot/payments" className="ras-btn-outline">
           ← Earnings
         </Link>
       </header>
@@ -244,7 +245,7 @@ export function PilotPayoutSetupView() {
               </span>
               <button
                 type="button"
-                className="pilot-payouts-btn-outline"
+                className="ras-btn-outline"
                 onClick={() => void handleRefresh()}
                 disabled={busy || configured === false}
               >
@@ -252,7 +253,7 @@ export function PilotPayoutSetupView() {
               </button>
               <button
                 type="button"
-                className="pilot-payouts-btn-outline"
+                className="ras-btn-outline"
                 onClick={startStripeSetup}
                 disabled={busy || configured === false}
               >
@@ -260,7 +261,7 @@ export function PilotPayoutSetupView() {
               </button>
               <button
                 type="button"
-                className="pilot-payouts-btn-danger"
+                className="ras-btn-danger"
                 onClick={() => void handleDisconnect()}
                 disabled={busy}
               >
@@ -271,29 +272,31 @@ export function PilotPayoutSetupView() {
             <>
               <button
                 type="button"
-                className="pilot-payouts-btn-gold"
+                className="ras-btn-primary"
                 onClick={startStripeSetup}
                 disabled={configured === false || busy}
               >
                 {showEmbed ? "Reload Stripe setup" : "Set up with Stripe"}
               </button>
-              <button
-                type="button"
-                className="pilot-payouts-btn-outline"
-                onClick={() => void handleRefresh()}
-                disabled={busy || configured === false}
-              >
-                Refresh status
-              </button>
               {connected ? (
-                <button
-                  type="button"
-                  className="pilot-payouts-btn-danger"
-                  onClick={() => void handleDisconnect()}
-                  disabled={busy}
-                >
-                  Disconnect Stripe
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="ras-btn-outline"
+                    onClick={() => void handleRefresh()}
+                    disabled={busy || configured === false}
+                  >
+                    Refresh status
+                  </button>
+                  <button
+                    type="button"
+                    className="ras-btn-danger"
+                    onClick={() => void handleDisconnect()}
+                    disabled={busy}
+                  >
+                    Disconnect Stripe
+                  </button>
+                </>
               ) : null}
             </>
           )}

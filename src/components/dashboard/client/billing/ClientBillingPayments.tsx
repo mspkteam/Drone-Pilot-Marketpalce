@@ -177,8 +177,13 @@ export function ClientBillingPayments() {
         onClose={checkout.close}
         onComplete={() => {
           checkout.close();
-          void loadPayments();
-          loadMethods();
+          void (async () => {
+            for (let i = 0; i < 6; i += 1) {
+              const result = await refreshBilling();
+              if (result.cardsCount > 0) break;
+              await new Promise((r) => setTimeout(r, 800));
+            }
+          })();
         }}
       />
       <PaymentStepUpDialog
@@ -215,7 +220,7 @@ export function ClientBillingPayments() {
           <p>{error}</p>
           <button
             type="button"
-            className="client-billing-btn-outline"
+            className="ras-btn-outline"
             onClick={() => void loadPayments()}
           >
             Retry
@@ -249,7 +254,7 @@ export function ClientBillingPayments() {
                     </div>
                     <button
                       type="button"
-                      className="client-billing-btn-outline"
+                      className="ras-btn-outline"
                       disabled={busy === card.id}
                       onClick={() => void removeCard(card.id)}
                     >
@@ -261,7 +266,7 @@ export function ClientBillingPayments() {
             )}
             <button
               type="button"
-              className="client-billing-btn-outline"
+              className="ras-btn-primary"
               disabled={busy === "add"}
               onClick={() => void addCard()}
             >
@@ -301,7 +306,7 @@ export function ClientBillingPayments() {
                   ["pending", "failed"].includes(payments[index].status) ? (
                     <button
                       type="button"
-                      className="client-billing-btn-outline"
+                      className="ras-btn-primary"
                       disabled={busy === payments[index].bookingId}
                       onClick={() => setStepUpBookingId(payments[index].bookingId)}
                     >
@@ -317,7 +322,7 @@ export function ClientBillingPayments() {
                     </span>
                   )}
                   <a
-                    className="client-billing-btn-outline client-billing-pdf-btn"
+                    className="ras-btn-outline client-billing-pdf-btn"
                     href={`/api/client/payments/${invoice.paymentId}/invoice`}
                     download={`${invoice.invoiceId}.pdf`}
                   >

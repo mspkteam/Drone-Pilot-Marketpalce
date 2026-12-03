@@ -86,11 +86,17 @@ async function createSession(params: {
       mode,
       customer,
       ...(mode === "payment" ? { line_items: params.lineItems } : {}),
-      ...(mode === "setup" ? { currency: STRIPE_CURRENCY } : {}),
+      ...(mode === "setup"
+        ? {
+            currency: STRIPE_CURRENCY,
+            payment_method_types: ["card"],
+          }
+        : {}),
       metadata: { ...params.metadata, userId: params.userId },
       ...(mode === "payment"
         ? {
             payment_intent_data: {
+              setup_future_usage: "off_session",
               metadata: { ...params.metadata, userId: params.userId },
             },
           }
@@ -304,34 +310,149 @@ export type SavedCardDto = {
   expYear: number;
 };
 
-export async function listClientPaymentMethods(userId: string): Promise<SavedCardDto[]> {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { stripeCustomerId: true },
-  });
-  if (!user?.stripeCustomerId) return [];
-  const list = await getStripe().paymentMethods.list({
-    customer: user.stripeCustomerId,
-    type: "card",
-  });
-  return list.data.map((pm) => ({
+function toSavedCardDto(pm: Stripe.PaymentMethod): SavedCardDto {
+  return {
     id: pm.id,
     brand: pm.card?.brand ?? "card",
     last4: pm.card?.last4 ?? "????",
     expMonth: pm.card?.exp_month ?? 0,
     expYear: pm.card?.exp_year ?? 0,
-  }));
+  };
+}
+
+/**
+ * After setup or pay-and-save Checkout, ensure the PaymentMethod is on the
+ * user's Stripe Customer and User.stripeCustomerId matches the session customer.
+ * Fixes empty "No cards on file" when Stripe saved the card on a mismatched customer.
+ */
+export async function persistClientCardFromCheckoutSession(
+  session: Stripe.Checkout.Session,
+  userId: string,
+): Promise<SavedCardDto | null> {
+  const stripe = getStripe();
+  const sessionCustomerId =
+    typeof session.customer === "string"
+      ? session.customer
+      : (session.customer?.id ?? null);
+
+  // Prefer the customer Stripe actually used on this Checkout Session.
+  if (sessionCustomerId) {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { stripeCustomerId: true },
+    });
+    if (user && user.stripeCustomerId !== sessionCustomerId) {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { stripeCustomerId: sessionCustomerId },
+      });
+    }
+  }
+
+  const customerId = sessionCustomerId ?? (await getOrCreateStripeCustomer(userId));
+
+  let paymentMethodId: string | null = null;
+  if (session.mode === "setup") {
+    const setupIntentId =
+      typeof session.setup_intent === "string"
+        ? session.setup_intent
+        : (session.setup_intent?.id ?? null);
+    if (setupIntentId) {
+      const si = await stripe.setupIntents.retrieve(setupIntentId);
+      paymentMethodId =
+        typeof si.payment_method === "string"
+          ? si.payment_method
+          : (si.payment_method?.id ?? null);
+    }
+  } else if (session.mode === "payment") {
+    const paymentIntentId =
+      typeof session.payment_intent === "string"
+        ? session.payment_intent
+        : (session.payment_intent?.id ?? null);
+    if (paymentIntentId) {
+      const pi = await stripe.paymentIntents.retrieve(paymentIntentId);
+      paymentMethodId =
+        typeof pi.payment_method === "string"
+          ? pi.payment_method
+          : (pi.payment_method?.id ?? null);
+    }
+  }
+
+  if (!paymentMethodId) return null;
+
+  const pm = await stripe.paymentMethods.retrieve(paymentMethodId);
+  const owner = typeof pm.customer === "string" ? pm.customer : pm.customer?.id;
+  let effectiveCustomer = customerId;
+  if (!owner) {
+    await stripe.paymentMethods.attach(paymentMethodId, { customer: customerId });
+  } else if (owner !== customerId) {
+    // Card lives on another customer — point our user at that customer so list works.
+    effectiveCustomer = owner;
+    await prisma.user.update({
+      where: { id: userId },
+      data: { stripeCustomerId: owner },
+    });
+  }
+
+  try {
+    await stripe.customers.update(effectiveCustomer, {
+      invoice_settings: { default_payment_method: paymentMethodId },
+    });
+  } catch (err) {
+    console.error("[stripe/checkout] default payment method update failed", err);
+  }
+
+  const attached = await stripe.paymentMethods.retrieve(paymentMethodId);
+  if (attached.type !== "card") return null;
+  return toSavedCardDto(attached);
+}
+
+export async function listClientPaymentMethods(userId: string): Promise<SavedCardDto[]> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { email: true, stripeCustomerId: true },
+  });
+  if (!user) return [];
+
+  const stripe = getStripe();
+  const customerId = user.stripeCustomerId ?? (await getOrCreateStripeCustomer(userId));
+  const primary = await stripe.paymentMethods.list({
+    customer: customerId,
+    type: "card",
+  });
+  if (primary.data.length > 0) {
+    return primary.data.map(toSavedCardDto);
+  }
+
+  // Heal stale User.stripeCustomerId: card may already exist on another Customer
+  // for this user (email / metadata) from an earlier Checkout Session.
+  if (!user.email) return [];
+  const candidates = await stripe.customers.list({ email: user.email, limit: 10 });
+  for (const candidate of candidates.data) {
+    if (candidate.id === customerId) continue;
+    if (candidate.metadata?.userId && candidate.metadata.userId !== userId) {
+      continue;
+    }
+    const other = await stripe.paymentMethods.list({
+      customer: candidate.id,
+      type: "card",
+    });
+    if (other.data.length === 0) continue;
+    await prisma.user.update({
+      where: { id: userId },
+      data: { stripeCustomerId: candidate.id },
+    });
+    return other.data.map(toSavedCardDto);
+  }
+
+  return [];
 }
 
 export async function detachClientPaymentMethod(userId: string, paymentMethodId: string) {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { stripeCustomerId: true },
-  });
-  if (!user?.stripeCustomerId) return false;
+  const customerId = await getOrCreateStripeCustomer(userId);
   const pm = await getStripe().paymentMethods.retrieve(paymentMethodId);
   const owner = typeof pm.customer === "string" ? pm.customer : pm.customer?.id;
-  if (owner !== user.stripeCustomerId) return false;
+  if (owner !== customerId) return false;
   await getStripe().paymentMethods.detach(paymentMethodId);
   return true;
 }

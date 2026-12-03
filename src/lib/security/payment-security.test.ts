@@ -113,6 +113,15 @@ describe("stripe webhook + cron security", () => {
     assert.match(src, /handleEscrowPaymentIntentSucceeded/);
     assert.match(src, /payment_intent\.payment_failed/);
     assert.match(src, /async_payment_failed/);
+    assert.match(src, /persistClientCardFromCheckoutSession/);
+    assert.match(src, /case "client_setup"/);
+  });
+
+  it("client saved-card list heals mismatched Stripe customers", () => {
+    const src = read("src/lib/stripe/checkout.ts");
+    assert.match(src, /export async function persistClientCardFromCheckoutSession/);
+    assert.match(src, /customers\.list/);
+    assert.match(src, /stripeCustomerId: candidate\.id/);
   });
 
   it("escrow checkout saves the card and supports saved-card charge", () => {

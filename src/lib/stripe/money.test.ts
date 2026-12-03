@@ -33,6 +33,24 @@ test("connect status mapping", () => {
     resolveConnectStatus({ details_submitted: true, requirements: { currently_due: ["x"] } }),
     "needs_info",
   );
+  // Brand-new / incomplete accounts often have past_due + requirements.* — not Restricted.
+  assert.equal(
+    resolveConnectStatus({
+      details_submitted: false,
+      requirements: {
+        past_due: ["individual.ssn_last_4"],
+        disabled_reason: "requirements.past_due",
+      },
+    }),
+    "needs_info",
+  );
+  assert.equal(
+    resolveConnectStatus({
+      details_submitted: true,
+      requirements: { past_due: ["individual.verification.document"] },
+    }),
+    "needs_info",
+  );
   assert.equal(
     resolveConnectStatus({ details_submitted: true, requirements: { disabled_reason: "rejected.fraud" } }),
     "restricted",

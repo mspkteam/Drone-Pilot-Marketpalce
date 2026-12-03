@@ -5,6 +5,7 @@ import { setPilotInstructorAddon } from "@/lib/membership/instructor-addon";
 import { sendNotification } from "@/lib/notifications/notify";
 import { payUniformOrder } from "@/lib/shop/shop";
 import { setPilotMembershipTier } from "@/lib/subscriptions/subscription";
+import { persistClientCardFromCheckoutSession } from "@/lib/stripe/checkout";
 import { getStripe } from "@/lib/stripe/client";
 import { syncConnectAccount } from "@/lib/stripe/connect";
 import {
@@ -75,12 +76,19 @@ export async function confirmCheckoutSessionForUser(
   if (!sessionId.startsWith("cs_")) {
     return { ok: false, error: "Invalid checkout session.", status: 400 };
   }
-  const session = await getStripe().checkout.sessions.retrieve(sessionId);
+  const session = await getStripe().checkout.sessions.retrieve(sessionId, {
+    expand: ["setup_intent", "payment_intent"],
+  });
   if (session.metadata?.userId !== userId) {
     return { ok: false, error: "Checkout session does not belong to this account.", status: 403 };
   }
-  if (session.payment_status !== "paid" && session.status !== "complete") {
-    return { ok: false, error: "Checkout is not paid yet.", status: 409 };
+  const setupComplete =
+    session.mode === "setup" && session.status === "complete";
+  const paymentComplete =
+    session.mode !== "setup" &&
+    (session.payment_status === "paid" || session.status === "complete");
+  if (!setupComplete && !paymentComplete) {
+    return { ok: false, error: "Checkout is not complete yet.", status: 409 };
   }
   await handleCheckoutCompleted(session);
   return { ok: true };
@@ -173,11 +181,19 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     }
     case "escrow":
       await handleEscrowCheckoutCompleted(session, { notify: shouldNotify });
+      if (userId) {
+        await persistClientCardFromCheckoutSession(session, userId).catch((err) => {
+          console.error("[stripe/webhook] escrow card persist failed", err);
+        });
+      }
       return;
     case "change_order":
       await handleChangeOrderCheckoutCompleted(session, { notify: shouldNotify });
       return;
     case "client_setup":
+      if (userId) {
+        await persistClientCardFromCheckoutSession(session, userId);
+      }
       return;
     default:
       return;

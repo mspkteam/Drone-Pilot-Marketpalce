@@ -37,7 +37,11 @@ export async function GET() {
     return NextResponse.json({ configured: true, methods });
   } catch (err) {
     console.error("[client/billing/payment-methods]", err);
-    return NextResponse.json({ error: "Could not load payment methods." }, { status: 502 });
+    return NextResponse.json({
+      configured: true,
+      methods: [],
+      error: "Saved cards could not be loaded. You can still add a card.",
+    });
   }
 }
 

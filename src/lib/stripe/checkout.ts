@@ -409,11 +409,11 @@ async function listCardsOnCustomer(customerId: string): Promise<SavedCardDto[]> 
   return list.data.map(toSavedCardDto);
 }
 
-/** Attach cards from recent completed Checkout sessions that never got linked. */
+/** Attach cards from a few recent completed Checkout sessions that never got linked. */
 async function attachCardsFromRecentCheckouts(userId: string, customerId: string) {
   const sessions = await getStripe().checkout.sessions.list({
     customer: customerId,
-    limit: 8,
+    limit: 3,
   });
   for (const session of sessions.data) {
     if (session.status !== "complete") continue;
@@ -428,43 +428,48 @@ async function attachCardsFromRecentCheckouts(userId: string, customerId: string
 }
 
 export async function listClientPaymentMethods(userId: string): Promise<SavedCardDto[]> {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { email: true, stripeCustomerId: true },
-  });
-  if (!user) return [];
-
-  const customerId = user.stripeCustomerId ?? (await getOrCreateStripeCustomer(userId));
-  const primary = await listCardsOnCustomer(customerId);
-  if (primary.length > 0) return primary;
-
-  await attachCardsFromRecentCheckouts(userId, customerId);
-  const afterSync = await listCardsOnCustomer(customerId);
-  if (afterSync.length > 0) return afterSync;
-
-  // Heal stale User.stripeCustomerId: card may already exist on another Customer
-  // for this user (email / metadata) from an earlier Checkout Session.
-  if (!user.email) return [];
-  const candidates = await getStripe().customers.list({ email: user.email, limit: 8 });
-  for (const candidate of candidates.data) {
-    if (candidate.id === customerId) continue;
-    if (candidate.metadata?.userId && candidate.metadata.userId !== userId) {
-      continue;
-    }
-    let cards = await listCardsOnCustomer(candidate.id);
-    if (cards.length === 0) {
-      await attachCardsFromRecentCheckouts(userId, candidate.id);
-      cards = await listCardsOnCustomer(candidate.id);
-    }
-    if (cards.length === 0) continue;
-    await prisma.user.update({
+  try {
+    const user = await prisma.user.findUnique({
       where: { id: userId },
-      data: { stripeCustomerId: candidate.id },
+      select: { email: true, stripeCustomerId: true },
     });
-    return cards;
-  }
+    if (!user) return [];
 
-  return [];
+    const customerId = user.stripeCustomerId ?? (await getOrCreateStripeCustomer(userId));
+    const primary = await listCardsOnCustomer(customerId);
+    if (primary.length > 0) return primary;
+
+    try {
+      await attachCardsFromRecentCheckouts(userId, customerId);
+    } catch (err) {
+      console.error("[stripe/checkout] card sync failed", err);
+    }
+    const afterSync = await listCardsOnCustomer(customerId);
+    if (afterSync.length > 0) return afterSync;
+
+    // Heal stale User.stripeCustomerId: card may already exist on another Customer
+    // for this email from an earlier Checkout Session.
+    if (!user.email) return [];
+    const candidates = await getStripe().customers.list({ email: user.email, limit: 5 });
+    for (const candidate of candidates.data) {
+      if (candidate.id === customerId) continue;
+      if (candidate.metadata?.userId && candidate.metadata.userId !== userId) {
+        continue;
+      }
+      const cards = await listCardsOnCustomer(candidate.id);
+      if (cards.length === 0) continue;
+      await prisma.user.update({
+        where: { id: userId },
+        data: { stripeCustomerId: candidate.id },
+      });
+      return cards;
+    }
+
+    return [];
+  } catch (err) {
+    console.error("[stripe/checkout] list cards failed", err);
+    return [];
+  }
 }
 
 export async function detachClientPaymentMethod(userId: string, paymentMethodId: string) {

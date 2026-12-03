@@ -45,7 +45,8 @@ export function ClientBillingPayments() {
   const [payments, setPayments] = useState<PaymentListItemDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [stripeReady, setStripeReady] = useState(false);
+  const [stripeReady, setStripeReady] = useState<boolean | null>(null);
+  const [methodsError, setMethodsError] = useState<string | null>(null);
   const [cards, setCards] = useState<SavedCard[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [stepUpBookingId, setStepUpBookingId] = useState<string | null>(null);
@@ -55,10 +56,14 @@ export function ClientBillingPayments() {
     fetch(METHODS_API)
       .then((res) => res.json())
       .then((data) => {
-        setStripeReady(Boolean(data.configured));
+        setStripeReady(data.configured !== false);
         setCards(data.methods ?? []);
+        setMethodsError(typeof data.error === "string" ? data.error : null);
       })
-      .catch(() => setStripeReady(false));
+      .catch(() => {
+        setStripeReady(true);
+        setMethodsError("Saved cards could not be loaded. You can still add a card.");
+      });
   }, []);
 
   async function addCard() {
@@ -142,8 +147,9 @@ export function ClientBillingPayments() {
       loadPayments(),
     ]);
     if (methodsRes) {
-      setStripeReady(Boolean(methodsRes.configured));
+      setStripeReady(methodsRes.configured !== false);
       setCards(methodsRes.methods ?? []);
+      setMethodsError(typeof methodsRes.error === "string" ? methodsRes.error : null);
     }
     return { cardsCount: (methodsRes?.methods ?? []).length, payments: nextPayments };
   }, [loadPayments]);
@@ -232,13 +238,19 @@ export function ClientBillingPayments() {
         <div className="client-billing-panel-head">
           <h2 className="client-billing-panel-title">Saved payment methods</h2>
         </div>
-        {!stripeReady ? (
+        {stripeReady === null ? (
+          <p className="client-billing-list-status">Loading saved cards…</p>
+        ) : stripeReady === false ? (
           <p className="client-billing-list-status">
             Card payments are not enabled in this environment.
           </p>
         ) : (
           <>
-            {cards.length === 0 ? (
+            {methodsError ? (
+              <p className="client-billing-list-status" role="alert">
+                {methodsError}
+              </p>
+            ) : cards.length === 0 ? (
               <p className="client-billing-list-status">No cards on file.</p>
             ) : (
               <ul className="client-billing-invoice-list">
@@ -288,7 +300,7 @@ export function ClientBillingPayments() {
           <p className="client-billing-list-status">Loading invoices…</p>
         ) : invoices.length === 0 ? (
           <p className="client-billing-list-status">
-            No invoices yet. They appear after a booking is completed.
+            No payments yet. They appear when a booking has an amount due.
           </p>
         ) : (
           <ul className="client-billing-invoice-list">
@@ -321,14 +333,17 @@ export function ClientBillingPayments() {
                       {paymentStatusLabel(payments[index]?.status ?? "succeeded")}
                     </span>
                   )}
-                  <a
-                    className="ras-btn-outline client-billing-pdf-btn"
-                    href={`/api/client/payments/${invoice.paymentId}/invoice`}
-                    download={`${invoice.invoiceId}.pdf`}
-                  >
-                    <DownloadIcon />
-                    PDF
-                  </a>
+                  {["held", "held_dispute", "succeeded", "refunded"].includes(
+                    payments[index]?.status ?? "",
+                  ) ? (
+                    <a
+                      className="ras-btn-outline client-billing-pdf-btn"
+                      href={`/api/client/payments/${invoice.paymentId}/invoice`}
+                    >
+                      <DownloadIcon />
+                      PDF
+                    </a>
+                  ) : null}
                 </div>
               </li>
             ))}

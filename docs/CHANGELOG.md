@@ -4,6 +4,12 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.45] — 2026-12-03
+
+### Fixed
+
+- **Client billing page:** a Stripe card-lookup failure no longer hides Add card or marks card payments as disabled. Invoice PDF is only offered once a payment has actually been received.
+
 ## [0.28.44] — 2026-12-03
 
 ### Fixed

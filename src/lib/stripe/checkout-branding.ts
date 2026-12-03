@@ -42,7 +42,12 @@ export function embeddedCheckoutBaseParams(
     // Keep payer on-page when no bank redirect is required so onComplete fires.
     redirect_on_completion: "if_required",
     ...(options?.mode !== "setup" ? { submit_type: "pay" as const } : {}),
-  };
+    // Card only, in USD. Automatic methods were opening Stripe Link (a code
+    // emailed to the account) and a currency picker before the card form.
+    allowed_payment_method_types: ["card"],
+    wallet_options: { link: { display: "never" } },
+    adaptive_pricing: { enabled: false },
+  } as Stripe.Checkout.SessionCreateParams;
 }
 
 /** Map Stripe / unexpected errors into a safe API result. */

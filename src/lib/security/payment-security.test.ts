@@ -121,6 +121,7 @@ describe("stripe webhook + cron security", () => {
     const src = read("src/lib/stripe/checkout.ts");
     assert.match(src, /export async function persistClientCardFromCheckoutSession/);
     assert.match(src, /customers\.list/);
+    assert.match(src, /attachCardsFromRecentCheckouts/);
     assert.match(src, /stripeCustomerId: candidate\.id/);
   });
 

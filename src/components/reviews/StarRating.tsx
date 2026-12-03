@@ -48,8 +48,8 @@ export function StarRatingInput({
           disabled={disabled}
           onClick={() => onChange(star)}
           className={cn(
-            "rounded px-1 text-2xl transition-colors hover:text-gold",
-            star <= value ? "text-gold" : "text-muted-foreground",
+            "rounded px-1 text-2xl leading-none transition-colors",
+            star <= value ? "text-gold" : "text-[var(--color-text-soft)] hover:text-gold",
             disabled && "cursor-not-allowed opacity-50",
           )}
           aria-label={`${star} star${star === 1 ? "" : "s"}`}

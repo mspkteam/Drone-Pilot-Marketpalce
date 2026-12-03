@@ -379,11 +379,19 @@
   color: var(--color-danger) !important;
 }
 
-.pilot-booking-theme .bg-gold\/10,
-.pilot-booking-theme .rounded-lg.border-gold\/30,
-.pilot-booking-theme [class*="border-gold"][class*="bg-gold"] {
+/* Escrow notice only. Do not match solid gold action buttons (they also contain "bg-gold"). */
+.pilot-booking-theme .bg-gold\/10 {
   border-color: rgba(216, 179, 57, 0.28) !important;
   background: rgba(216, 179, 57, 0.1) !important;
+  color: var(--color-text);
+}
+
+.pilot-booking-theme button:disabled,
+.pilot-booking-theme .ras-btn-primary:disabled,
+.pilot-booking-theme .ras-btn-outline:disabled,
+.pilot-booking-theme .ras-btn-danger:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 
 .pilot-booking-theme .client-disputes-dispute-section {

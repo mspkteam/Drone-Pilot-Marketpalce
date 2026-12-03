@@ -27,7 +27,7 @@
     border-color 0.2s ease;
 }
 
-.ras-btn-primary:hover {
+.ras-btn-primary:hover:not(:disabled) {
   background: var(--color-gold-soft);
   color: var(--color-cta-dark);
 }
@@ -35,6 +35,13 @@
 .ras-btn-primary:focus-visible {
   outline: 2px solid var(--color-gold-soft);
   outline-offset: 2px;
+}
+
+.ras-btn-primary:disabled,
+.ras-btn-outline:disabled,
+.ras-btn-danger:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 
 .ras-btn-outline {
@@ -58,7 +65,7 @@
     border-color 0.2s ease;
 }
 
-.ras-btn-outline:hover {
+.ras-btn-outline:hover:not(:disabled) {
   border-color: var(--color-gold);
   background: rgba(216, 179, 57, 0.1);
   color: var(--color-gold-soft);
@@ -223,7 +230,7 @@
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
-.ras-btn-danger:hover {
+.ras-btn-danger:hover:not(:disabled) {
   border-color: rgba(239, 68, 68, 0.65);
   background: rgba(239, 68, 68, 0.2);
 }

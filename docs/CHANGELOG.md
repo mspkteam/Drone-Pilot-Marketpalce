@@ -4,6 +4,13 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.44] — 2026-12-03
+
+### Fixed
+
+- **Booking actions:** gold buttons on the booking page were forced into a faint notice style, so Open dispute, Submit review, delivery, and status actions looked disabled. Enabled actions use the shared gold button; a control stays dim only while it is actually disabled (for example Submit review before a star is chosen).
+- **Saved cards:** if Checkout finished but the card was never attached, loading payment methods now pulls it from the completed Checkout session.
+
 ## [0.28.43] — 2026-12-03
 
 ### Fixed

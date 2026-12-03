@@ -365,9 +365,12 @@ export function PilotAccountSettings() {
                 onSubmit={(e) => void handleSavePersonal(e)}
               >
                 <div className="pilot-settings-field-grid">
-                  <label className="pilot-settings-field">
+                  <label className="pilot-settings-field" htmlFor="pilot-display-name">
                     <span className="pilot-settings-label">Full Name</span>
                     <input
+                      id="pilot-display-name"
+                      name="displayName"
+                      type="text"
                       className="pilot-settings-input"
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
@@ -377,45 +380,32 @@ export function PilotAccountSettings() {
                       disabled={savingPersonal}
                     />
                   </label>
-                  <label className="pilot-settings-field">
+                  <div className="pilot-settings-field">
                     <span className="pilot-settings-label">Email</span>
-                    <input
-                      className="pilot-settings-input pilot-settings-input--readonly"
-                      value={account.email}
-                      readOnly
-                      aria-readonly="true"
-                    />
-                  </label>
-                  <label className="pilot-settings-field">
+                    <p className="pilot-settings-locked">{account.email}</p>
+                  </div>
+                  <div className="pilot-settings-field">
                     <span className="pilot-settings-label">Role</span>
-                    <input
-                      className="pilot-settings-input pilot-settings-input--readonly"
-                      value={ROLE_LABELS[account.role] ?? account.role}
-                      readOnly
-                      aria-readonly="true"
-                    />
-                  </label>
-                  <label className="pilot-settings-field">
+                    <p className="pilot-settings-locked">
+                      {ROLE_LABELS[account.role] ?? account.role}
+                    </p>
+                  </div>
+                  <div className="pilot-settings-field">
                     <span className="pilot-settings-label">Account Status</span>
-                    <input
-                      className="pilot-settings-input pilot-settings-input--readonly"
-                      value={account.status}
-                      readOnly
-                      aria-readonly="true"
-                    />
-                  </label>
-                  <label className="pilot-settings-field">
+                    <p className="pilot-settings-locked">{account.status}</p>
+                  </div>
+                  <div className="pilot-settings-field">
                     <span className="pilot-settings-label">Member Since</span>
-                    <input
-                      className="pilot-settings-input pilot-settings-input--readonly"
-                      value={new Date(account.createdAt).toLocaleDateString()}
-                      readOnly
-                      aria-readonly="true"
-                    />
-                  </label>
-                  <label className="pilot-settings-field">
+                    <p className="pilot-settings-locked">
+                      {new Date(account.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <label className="pilot-settings-field" htmlFor="pilot-city">
                     <span className="pilot-settings-label">City</span>
                     <input
+                      id="pilot-city"
+                      name="locationCity"
+                      type="text"
                       className="pilot-settings-input"
                       value={locationCity}
                       onChange={(e) => setLocationCity(e.target.value)}
@@ -423,9 +413,12 @@ export function PilotAccountSettings() {
                       disabled={savingPersonal}
                     />
                   </label>
-                  <label className="pilot-settings-field">
+                  <label className="pilot-settings-field" htmlFor="pilot-region">
                     <span className="pilot-settings-label">State / Region</span>
                     <input
+                      id="pilot-region"
+                      name="locationRegion"
+                      type="text"
                       className="pilot-settings-input"
                       value={locationRegion}
                       onChange={(e) => setLocationRegion(e.target.value)}
@@ -433,9 +426,12 @@ export function PilotAccountSettings() {
                       disabled={savingPersonal}
                     />
                   </label>
-                  <label className="pilot-settings-field">
+                  <label className="pilot-settings-field" htmlFor="pilot-country">
                     <span className="pilot-settings-label">Country</span>
                     <input
+                      id="pilot-country"
+                      name="locationCountry"
+                      type="text"
                       className="pilot-settings-input"
                       value={locationCountry}
                       onChange={(e) => setLocationCountry(e.target.value)}
@@ -461,13 +457,15 @@ export function PilotAccountSettings() {
 
                 <button
                   type="submit"
-                  className="pilot-settings-btn-primary"
+                  className="ras-btn-primary"
                   disabled={savingPersonal}
                 >
                   {savingPersonal ? "Saving…" : "Save personal information"}
                 </button>
                 <p className="pilot-settings-hint">
-                  Bio, rates, services, and equipment stay on the{" "}
+                  Name, city, state, and country can be edited here. Email, role,
+                  and account status stay locked. Bio, rates, services, and
+                  equipment stay on the{" "}
                   <Link href="/dashboard/pilot/profile">Profile</Link> page.
                 </p>
               </form>

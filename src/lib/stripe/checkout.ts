@@ -86,17 +86,11 @@ async function createSession(params: {
       mode,
       customer,
       ...(mode === "payment" ? { line_items: params.lineItems } : {}),
-      ...(mode === "setup"
-        ? {
-            currency: STRIPE_CURRENCY,
-            payment_method_types: ["card"],
-          }
-        : {}),
+      ...(mode === "setup" ? { currency: STRIPE_CURRENCY } : {}),
       metadata: { ...params.metadata, userId: params.userId },
       ...(mode === "payment"
         ? {
             payment_intent_data: {
-              setup_future_usage: "off_session",
               metadata: { ...params.metadata, userId: params.userId },
             },
           }

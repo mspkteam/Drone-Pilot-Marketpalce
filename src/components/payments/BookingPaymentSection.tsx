@@ -308,17 +308,19 @@ export function BookingPaymentSection({
                   {cards.map((card) => (
                     <li
                       key={card.id}
-                      className="flex flex-wrap items-center justify-between gap-2"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--dash-border,rgba(216,179,57,0.28))] px-4 py-3"
                     >
-                      <span className="ras-help">
-                        {card.brand.toUpperCase()} •••• {card.last4}
-                        <span aria-hidden> · </span>
-                        Exp {String(card.expMonth).padStart(2, "0")}/
-                        {card.expYear}
-                      </span>
+                      <div>
+                        <p className="text-sm font-medium text-[var(--color-text,#f4f1ea)]">
+                          {card.brand.toUpperCase()} •••• {card.last4}
+                        </p>
+                        <p className="ras-help">
+                          Expires {String(card.expMonth).padStart(2, "0")}/{card.expYear}
+                        </p>
+                      </div>
                       <button
                         type="button"
-                        className="ras-btn"
+                        className="ras-btn-primary"
                         disabled={paying}
                         onClick={() =>
                           openStepUp({
@@ -327,7 +329,11 @@ export function BookingPaymentSection({
                           })
                         }
                       >
-                        Pay with this card
+                        {paying &&
+                        pendingAction?.kind === "saved_card" &&
+                        pendingAction.paymentMethodId === card.id
+                          ? "Charging…"
+                          : "Pay with this card"}
                       </button>
                     </li>
                   ))}
@@ -347,13 +353,15 @@ export function BookingPaymentSection({
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    className="ras-btn-primary"
+                    className={cards.length > 0 ? "ras-btn-outline" : "ras-btn-primary"}
                     disabled={paying}
                     onClick={() => openStepUp({ kind: "checkout" })}
                   >
                     {paying && pendingAction?.kind === "checkout"
                       ? "Loading payment…"
-                      : "Pay now (job + 6% fee)"}
+                      : cards.length > 0
+                        ? "Pay with a different card"
+                        : "Pay now (job + 6% fee)"}
                   </button>
                   <button
                     type="button"

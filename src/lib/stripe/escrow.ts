@@ -229,8 +229,9 @@ async function loadEscrowPaymentForClientCharge(
 }
 
 /**
- * Charge escrow with a saved Stripe card (on-session). Saves the card again via
- * setup_future_usage when Stripe allows it. May return requiresAction for 3DS.
+ * Charge escrow with a saved Stripe card (on-session).
+ * The card is already on the customer — do not set setup_future_usage, or Stripe
+ * stores a second copy of the same card. May return requiresAction for 3DS.
  */
 export async function chargeEscrowWithSavedCard(
   bookingId: string,
@@ -278,7 +279,6 @@ export async function chargeEscrowWithSavedCard(
         confirm: true,
         off_session: false,
         transfer_group: `booking_${bookingId}`,
-        setup_future_usage: "off_session",
         metadata,
       },
       { idempotencyKey: `escrow_pm_${payment.id}_${paymentMethodId}` },

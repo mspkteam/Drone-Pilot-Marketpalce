@@ -4,6 +4,12 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.48] — 2026-12-03
+
+### Fixed
+
+- Paying a booking shows the saved card (VISA •••• 4242, expiry) with **Pay with this card**. A second copy of the same card is no longer stored after payment.
+
 ## [0.28.47] — 2026-12-03
 
 ### Fixed

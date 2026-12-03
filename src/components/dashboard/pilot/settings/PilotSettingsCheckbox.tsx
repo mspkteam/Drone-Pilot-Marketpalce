@@ -22,7 +22,10 @@ export function PilotSettingsCheckbox({
         className="pilot-settings-checkbox"
         checked={checked}
         disabled={disabled}
-        onChange={(e) => onChange(e.target.checked)}
+        onChange={(e) => {
+          if (disabled) return;
+          onChange(e.target.checked);
+        }}
       />
     </label>
   );

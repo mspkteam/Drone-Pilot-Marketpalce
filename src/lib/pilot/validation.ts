@@ -93,17 +93,28 @@ export function validatePilotProfileInput(
     return { ok: false, error: "Profile photo is too large. Use a smaller image." };
   }
 
+  // Only echo fields the caller sent — partial PATCH must not wipe name/license/services.
   return {
     ok: true,
     data: {
       ...input,
-      displayName,
-      licenseNumber: resolvedLicenseNumber,
-      servicesOffered: services,
-      extras,
-      complianceAcknowledged: input.complianceAcknowledged as
-        | ComplianceItemId[]
-        | undefined,
+      ...(input.displayName !== undefined || options.requireAllForOnboarding
+        ? { displayName }
+        : {}),
+      ...(input.licenseNumber !== undefined || options.requireAllForOnboarding
+        ? { licenseNumber: resolvedLicenseNumber }
+        : {}),
+      ...(input.servicesOffered !== undefined || options.requireAllForOnboarding
+        ? { servicesOffered: services }
+        : {}),
+      ...(extras !== undefined ? { extras } : {}),
+      ...(input.complianceAcknowledged !== undefined
+        ? {
+            complianceAcknowledged: input.complianceAcknowledged as
+              | ComplianceItemId[]
+              | undefined,
+          }
+        : {}),
     },
   };
 }

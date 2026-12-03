@@ -258,21 +258,45 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  margin: 0;
+  padding: 0.65rem 0;
   cursor: pointer;
+  user-select: none;
+}
+
+.pilot-settings-checkbox-row:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.65;
 }
 
 .pilot-settings-checkbox-label {
   font-size: 0.9375rem;
   color: var(--color-text);
+  line-height: 1.4;
 }
 
 .pilot-settings-shell .pilot-settings-checkbox {
-  width: 1rem;
-  height: 1rem;
+  width: 1.125rem;
+  height: 1.125rem;
   flex-shrink: 0;
   margin: 0;
   accent-color: var(--color-gold);
   cursor: pointer;
+}
+
+.pilot-settings-shell .pilot-settings-checkbox:disabled {
+  cursor: not-allowed;
+}
+
+.pilot-settings-personal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.pilot-settings-personal-form .pilot-settings-btn-primary {
+  margin-top: 1.25rem;
+  align-self: flex-start;
 }
 
 .pilot-settings-hint {

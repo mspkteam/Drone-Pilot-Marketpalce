@@ -68,13 +68,6 @@ function NavIcon({ type }: { type: string }) {
   );
 }
 
-function formatLocation(profile: PilotProfileDto): string {
-  const parts = [profile.locationCity, profile.locationRegion, profile.locationCountry]
-    .filter(Boolean)
-    .join(", ");
-  return parts || "—";
-}
-
 export function PilotAccountSettings() {
   const [account, setAccount] = useState<AccountDto | null>(null);
   const [pilotProfile, setPilotProfile] = useState<PilotProfileDto | null>(null);
@@ -87,9 +80,14 @@ export function PilotAccountSettings() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
   const [savingPublic, setSavingPublic] = useState(false);
+  const [savingPersonal, setSavingPersonal] = useState(false);
   const [savingNotify, setSavingNotify] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
+  const [displayName, setDisplayName] = useState("");
+  const [locationCity, setLocationCity] = useState("");
+  const [locationRegion, setLocationRegion] = useState("");
+  const [locationCountry, setLocationCountry] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -109,7 +107,12 @@ export function PilotAccountSettings() {
 
       const profileData = await profileRes.json();
       if (profileRes.ok && profileData.profile) {
-        setPilotProfile(profileData.profile);
+        const profile = profileData.profile as PilotProfileDto;
+        setPilotProfile(profile);
+        setDisplayName(profile.displayName ?? "");
+        setLocationCity(profile.locationCity ?? "");
+        setLocationRegion(profile.locationRegion ?? "");
+        setLocationCountry(profile.locationCountry ?? "");
       }
     } catch {
       setError("Failed to load settings.");
@@ -165,6 +168,8 @@ export function PilotAccountSettings() {
 
   async function togglePublicProfile(next: boolean) {
     if (!pilotProfile) return;
+    const previous = pilotProfile;
+    setPilotProfile({ ...pilotProfile, isPublic: next });
     setSavingPublic(true);
     setError(null);
     setSuccess(null);
@@ -176,6 +181,7 @@ export function PilotAccountSettings() {
       });
       const data = await res.json();
       if (!res.ok) {
+        setPilotProfile(previous);
         setError(data.error ?? "Could not update profile visibility.");
       } else {
         setPilotProfile(data.profile);
@@ -186,9 +192,51 @@ export function PilotAccountSettings() {
         );
       }
     } catch {
+      setPilotProfile(previous);
       setError("Could not update profile visibility.");
     } finally {
       setSavingPublic(false);
+    }
+  }
+
+  async function handleSavePersonal(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pilotProfile) return;
+    const name = displayName.trim();
+    if (name.length < 2) {
+      setError("Full name needs at least 2 characters.");
+      return;
+    }
+    setSavingPersonal(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const res = await fetch("/api/pilot/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          displayName: name,
+          locationCity: locationCity.trim() || null,
+          locationRegion: locationRegion.trim() || null,
+          locationCountry: locationCountry.trim() || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Could not save personal information.");
+      } else {
+        const profile = data.profile as PilotProfileDto;
+        setPilotProfile(profile);
+        setDisplayName(profile.displayName ?? "");
+        setLocationCity(profile.locationCity ?? "");
+        setLocationRegion(profile.locationRegion ?? "");
+        setLocationCountry(profile.locationCountry ?? "");
+        setSuccess("Personal information saved.");
+      }
+    } catch {
+      setError("Could not save personal information.");
+    } finally {
+      setSavingPersonal(false);
     }
   }
 
@@ -311,83 +359,147 @@ export function PilotAccountSettings() {
         <div className="pilot-settings-content">
           <section id="pilot-settings-personal" className="pilot-settings-card">
             <h2 className="pilot-settings-card-title">PERSONAL INFORMATION</h2>
-            <div className="pilot-settings-field-grid">
-              <label className="pilot-settings-field">
-                <span className="pilot-settings-label">Full Name</span>
-                <input
-                  className="pilot-settings-input pilot-settings-input--readonly"
-                  value={pilotProfile?.displayName ?? "—"}
-                  readOnly
-                  aria-readonly="true"
-                />
-              </label>
-              <label className="pilot-settings-field">
-                <span className="pilot-settings-label">Email</span>
-                <input
-                  className="pilot-settings-input pilot-settings-input--readonly"
-                  value={account.email}
-                  readOnly
-                  aria-readonly="true"
-                />
-              </label>
-              <label className="pilot-settings-field">
-                <span className="pilot-settings-label">Role</span>
-                <input
-                  className="pilot-settings-input pilot-settings-input--readonly"
-                  value={ROLE_LABELS[account.role] ?? account.role}
-                  readOnly
-                  aria-readonly="true"
-                />
-              </label>
-              <label className="pilot-settings-field">
-                <span className="pilot-settings-label">Account Status</span>
-                <input
-                  className="pilot-settings-input pilot-settings-input--readonly"
-                  value={account.status}
-                  readOnly
-                  aria-readonly="true"
-                />
-              </label>
-              <label className="pilot-settings-field">
-                <span className="pilot-settings-label">Member Since</span>
-                <input
-                  className="pilot-settings-input pilot-settings-input--readonly"
-                  value={new Date(account.createdAt).toLocaleDateString()}
-                  readOnly
-                  aria-readonly="true"
-                />
-              </label>
-              <label className="pilot-settings-field">
-                <span className="pilot-settings-label">Location</span>
-                <input
-                  className="pilot-settings-input pilot-settings-input--readonly"
-                  value={pilotProfile ? formatLocation(pilotProfile) : "—"}
-                  readOnly
-                  aria-readonly="true"
-                />
-              </label>
-            </div>
-
             {pilotProfile ? (
-              <div className="pilot-settings-subsection">
-                <PilotSettingsCheckbox
-                  id="pilot-public-profile"
-                  checked={pilotProfile.isPublic}
-                  disabled={savingPublic || pilotProfile.status !== "approved"}
-                  label={
-                    pilotProfile.status !== "approved"
-                      ? "Show my profile publicly (available after admin approval)"
-                      : "Show my profile publicly on /pilots"
-                  }
-                  onChange={(checked) => void togglePublicProfile(checked)}
-                />
-              </div>
-            ) : null}
+              <form
+                className="pilot-settings-personal-form"
+                onSubmit={(e) => void handleSavePersonal(e)}
+              >
+                <div className="pilot-settings-field-grid">
+                  <label className="pilot-settings-field">
+                    <span className="pilot-settings-label">Full Name</span>
+                    <input
+                      className="pilot-settings-input"
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      autoComplete="name"
+                      required
+                      minLength={2}
+                      disabled={savingPersonal}
+                    />
+                  </label>
+                  <label className="pilot-settings-field">
+                    <span className="pilot-settings-label">Email</span>
+                    <input
+                      className="pilot-settings-input pilot-settings-input--readonly"
+                      value={account.email}
+                      readOnly
+                      aria-readonly="true"
+                    />
+                  </label>
+                  <label className="pilot-settings-field">
+                    <span className="pilot-settings-label">Role</span>
+                    <input
+                      className="pilot-settings-input pilot-settings-input--readonly"
+                      value={ROLE_LABELS[account.role] ?? account.role}
+                      readOnly
+                      aria-readonly="true"
+                    />
+                  </label>
+                  <label className="pilot-settings-field">
+                    <span className="pilot-settings-label">Account Status</span>
+                    <input
+                      className="pilot-settings-input pilot-settings-input--readonly"
+                      value={account.status}
+                      readOnly
+                      aria-readonly="true"
+                    />
+                  </label>
+                  <label className="pilot-settings-field">
+                    <span className="pilot-settings-label">Member Since</span>
+                    <input
+                      className="pilot-settings-input pilot-settings-input--readonly"
+                      value={new Date(account.createdAt).toLocaleDateString()}
+                      readOnly
+                      aria-readonly="true"
+                    />
+                  </label>
+                  <label className="pilot-settings-field">
+                    <span className="pilot-settings-label">City</span>
+                    <input
+                      className="pilot-settings-input"
+                      value={locationCity}
+                      onChange={(e) => setLocationCity(e.target.value)}
+                      autoComplete="address-level2"
+                      disabled={savingPersonal}
+                    />
+                  </label>
+                  <label className="pilot-settings-field">
+                    <span className="pilot-settings-label">State / Region</span>
+                    <input
+                      className="pilot-settings-input"
+                      value={locationRegion}
+                      onChange={(e) => setLocationRegion(e.target.value)}
+                      autoComplete="address-level1"
+                      disabled={savingPersonal}
+                    />
+                  </label>
+                  <label className="pilot-settings-field">
+                    <span className="pilot-settings-label">Country</span>
+                    <input
+                      className="pilot-settings-input"
+                      value={locationCountry}
+                      onChange={(e) => setLocationCountry(e.target.value)}
+                      autoComplete="country-name"
+                      disabled={savingPersonal}
+                    />
+                  </label>
+                </div>
 
-            <p className="pilot-settings-hint">
-              Update marketplace profile details on the{" "}
-              <Link href="/dashboard/pilot/profile">Profile</Link> page.
-            </p>
+                <div className="pilot-settings-subsection">
+                  <PilotSettingsCheckbox
+                    id="pilot-public-profile"
+                    checked={pilotProfile.isPublic}
+                    disabled={savingPublic || pilotProfile.status !== "approved"}
+                    label={
+                      pilotProfile.status !== "approved"
+                        ? "Show my profile publicly (available after admin approval)"
+                        : "Show my profile publicly on /pilots"
+                    }
+                    onChange={(checked) => void togglePublicProfile(checked)}
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="pilot-settings-btn-primary"
+                  disabled={savingPersonal}
+                >
+                  {savingPersonal ? "Saving…" : "Save personal information"}
+                </button>
+                <p className="pilot-settings-hint">
+                  Bio, rates, services, and equipment stay on the{" "}
+                  <Link href="/dashboard/pilot/profile">Profile</Link> page.
+                </p>
+              </form>
+            ) : (
+              <>
+                <div className="pilot-settings-field-grid">
+                  <label className="pilot-settings-field">
+                    <span className="pilot-settings-label">Email</span>
+                    <input
+                      className="pilot-settings-input pilot-settings-input--readonly"
+                      value={account.email}
+                      readOnly
+                      aria-readonly="true"
+                    />
+                  </label>
+                  <label className="pilot-settings-field">
+                    <span className="pilot-settings-label">Role</span>
+                    <input
+                      className="pilot-settings-input pilot-settings-input--readonly"
+                      value={ROLE_LABELS[account.role] ?? account.role}
+                      readOnly
+                      aria-readonly="true"
+                    />
+                  </label>
+                </div>
+                <p className="pilot-settings-hint">
+                  Complete onboarding on the{" "}
+                  <Link href="/dashboard/pilot/profile">Profile</Link> page
+                  first.
+                </p>
+              </>
+            )}
           </section>
 
           <section id="pilot-settings-notifications" className="pilot-settings-card">

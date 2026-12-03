@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { StarRatingInput } from "@/components/reviews/StarRating";
 import { FormField, inputClassName } from "@/components/ui/FormField";
-import { Button } from "@/components/ui/Button";
 import type { ReviewDto } from "@/types/review";
 
 type ReviewFormProps = {
@@ -89,9 +88,13 @@ export function ReviewForm({
           disabled={submitting}
         />
       </FormField>
-      <Button type="submit" disabled={submitting || rating < 1}>
+      <button
+        type="submit"
+        className="ras-btn-primary"
+        disabled={submitting || rating < 1}
+      >
         {submitting ? "Submitting…" : "Submit review"}
-      </Button>
+      </button>
     </form>
   );
 }

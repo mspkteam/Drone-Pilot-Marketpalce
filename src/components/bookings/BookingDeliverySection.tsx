@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/Button";
 import type { BookingActor } from "@/lib/bookings/status";
 import type { BookingDeliveryDto, DeliveryStatus } from "@/types/delivery";
 import type { BookingStatus } from "@/types/booking";
@@ -427,9 +426,13 @@ export function BookingDeliverySection({
               className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
               onChange={(e) => setLinkLabel(e.target.value)}
             />
-            <Button type="submit" size="sm" disabled={busy || !linkUrl.trim()}>
+            <button
+              type="submit"
+              className="ras-btn-primary"
+              disabled={busy || !linkUrl.trim()}
+            >
               Add link
-            </Button>
+            </button>
           </form>
 
           <div>
@@ -444,25 +447,22 @@ export function BookingDeliverySection({
           </div>
 
           <div className="booking-delivery-actions">
-            <Button
+            <button
               type="button"
-              size="sm"
-              variant="outline"
+              className="ras-btn-outline"
               disabled={busy}
               onClick={() => void handleSaveNotes()}
             >
               Save notes
-            </Button>
-            <Button
+            </button>
+            <button
               type="button"
-              size="lg"
-              variant="primary"
-              className="booking-delivery-submit font-semibold tracking-wide"
+              className="ras-btn-primary booking-delivery-submit"
               disabled={busy}
               onClick={() => void handleSubmitForReview()}
             >
               {busy ? "Submitting…" : "Submit for Client Review"}
-            </Button>
+            </button>
           </div>
           {!delivery?.items.length && !linkUrl.trim() ? (
             <p className="ras-help booking-delivery-hint">
@@ -483,21 +483,22 @@ export function BookingDeliverySection({
             onChange={(e) => setFeedback(e.target.value)}
           />
           <div className="flex flex-wrap gap-2">
-            <Button
+            <button
               type="button"
+              className="ras-btn-primary"
               disabled={busy}
               onClick={() => void handleReview("approve")}
             >
               Approve deliverables
-            </Button>
-            <Button
+            </button>
+            <button
               type="button"
-              variant="outline"
+              className="ras-btn-outline"
               disabled={busy}
               onClick={() => void handleReview("reject")}
             >
               Request revisions
-            </Button>
+            </button>
           </div>
         </div>
       ) : null}

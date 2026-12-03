@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { DisputeStatusBadge } from "@/components/disputes/DisputeStatusBadge";
-import { Button } from "@/components/ui/Button";
 import { FormField, inputClassName } from "@/components/ui/FormField";
 import { getDisputeEntryTypeLabel, getDisputeResolutionLabel } from "@/lib/disputes/status";
 import type { BookingStatus } from "@/types/booking";
@@ -356,26 +355,31 @@ export function BookingDisputeSection({
                 />
               </FormField>
               <div className="flex gap-2">
-                <Button
+                <button
                   type="button"
+                  className="ras-btn-primary"
                   disabled={submitting || openReason.trim().length < 10}
                   onClick={() => void openDispute()}
                 >
                   Submit dispute
-                </Button>
-                <Button
+                </button>
+                <button
                   type="button"
-                  variant="secondary"
+                  className="ras-btn-outline"
                   onClick={() => setShowOpenForm(false)}
                 >
                   Cancel
-                </Button>
+                </button>
               </div>
             </>
           ) : (
-            <Button type="button" onClick={() => setShowOpenForm(true)}>
+            <button
+              type="button"
+              className="ras-btn-primary"
+              onClick={() => setShowOpenForm(true)}
+            >
               Open dispute
-            </Button>
+            </button>
           )}
         </div>
       ) : null}
@@ -474,13 +478,14 @@ export function BookingDisputeSection({
                   />
                 </FormField>
               ) : null}
-              <Button
+              <button
                 type="button"
+                className="ras-btn-primary"
                 disabled={submitting || entryBody.trim().length < 2}
                 onClick={() => void addEntry()}
               >
                 Add to dispute
-              </Button>
+              </button>
             </div>
           ) : null}
         </>

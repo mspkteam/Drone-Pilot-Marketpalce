@@ -172,11 +172,11 @@
     color 0.2s ease;
 }
 
-.dashboard-app [class*="btn-primary"]:hover,
-.dashboard-app [class*="btn-export"]:hover,
-.dashboard-app [class*="btn-save"]:hover,
-.dashboard-app [class*="btn-run"]:hover,
-.dashboard-app .ras-btn-primary:hover {
+.dashboard-app [class*="btn-primary"]:hover:not(:disabled),
+.dashboard-app [class*="btn-export"]:hover:not(:disabled),
+.dashboard-app [class*="btn-save"]:hover:not(:disabled),
+.dashboard-app [class*="btn-run"]:hover:not(:disabled),
+.dashboard-app .ras-btn-primary:hover:not(:disabled) {
   background: var(--color-gold-soft);
   color: var(--color-cta-dark);
 }
@@ -211,10 +211,10 @@
     color 0.2s ease;
 }
 
-.dashboard-app [class*="btn-outline"]:hover,
-.dashboard-app [class*="btn-ghost"]:hover,
-.dashboard-app [class*="btn-secondary"]:hover,
-.dashboard-app .ras-btn-outline:hover {
+.dashboard-app [class*="btn-outline"]:hover:not(:disabled),
+.dashboard-app [class*="btn-ghost"]:hover:not(:disabled),
+.dashboard-app [class*="btn-secondary"]:hover:not(:disabled),
+.dashboard-app .ras-btn-outline:hover:not(:disabled) {
   border-color: var(--color-gold);
   background: rgba(216, 179, 57, 0.1);
   color: var(--color-gold-soft);

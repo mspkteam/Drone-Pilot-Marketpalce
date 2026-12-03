@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/Button";
 import { getAvailableBookingActions } from "@/lib/bookings/status";
 import type { BookingActor } from "@/lib/bookings/status";
 import type { BookingStatus } from "@/types/booking";
@@ -61,16 +60,15 @@ export function BookingStatusActions({
       ) : null}
       <div className="flex flex-wrap gap-2">
         {actions.map(({ action, label }) => (
-          <Button
+          <button
             key={action}
             type="button"
-            size="sm"
-            variant={action === "cancelled" ? "outline" : "primary"}
+            className={action === "cancelled" ? "ras-btn-danger" : "ras-btn-primary"}
             disabled={loading !== null}
             onClick={() => handleAction(action)}
           >
             {loading === action ? "Updating…" : label}
-          </Button>
+          </button>
         ))}
       </div>
     </div>

@@ -4,6 +4,13 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.39] — 2026-12-03
+
+### Changed
+
+- **Roles ≠ grades:** Personnel Role is Pilot / Instructor / org officer / Client; Grade (A-1–A-10) is a separate column for marketplace pilots only.
+- **Platform officers:** Moderator/Admin org appointments are staff-only in admin (org roles, no marketplace pilot blocks), use the admin dashboard only, and are pulled off the public pilot listing.
+
 ## [0.28.38] — 2026-12-03
 
 ### Fixed

@@ -923,6 +923,11 @@
   line-height: 1.45;
 }
 
+.admin-member-section-title + .admin-personnel-edit-hint {
+  margin-top: -0.45rem;
+  margin-bottom: 0.85rem;
+}
+
 .admin-personnel-edit-error {
   margin: 0;
   padding: 0.65rem 0.75rem;
@@ -961,6 +966,53 @@
   gap: 1.5rem;
   width: 100%;
   min-width: 0;
+}
+
+.admin-member-pilot-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .admin-member-pilot-stack {
+    gap: 1.75rem;
+  }
+}
+
+.admin-member-pilot-stack--staff > [data-stack="org"] {
+  order: 1;
+}
+
+.admin-member-pilot-stack--staff > [data-stack="linked-head"] {
+  order: 2;
+}
+
+.admin-member-pilot-stack--staff > [data-stack="actions"] {
+  order: 3;
+}
+
+.admin-member-pilot-stack--staff > [data-stack="profile"] {
+  order: 4;
+}
+
+.admin-member-pilot-stack--staff > [data-stack="membership"] {
+  order: 5;
+}
+
+.admin-member-pilot-stack--staff > [data-stack="rest"] {
+  order: 6;
+}
+
+.admin-member-linked-pilot-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.15rem 0.1rem 0;
+  border-top: 1px solid var(--color-border-divider, rgba(255, 255, 255, 0.08));
+  padding-top: 1.25rem;
 }
 
 @media (min-width: 768px) {
@@ -1362,6 +1414,7 @@
   border-top: 1px solid var(--color-border-divider, rgba(255, 255, 255, 0.08));
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 0.85rem;
 }
 
@@ -1369,6 +1422,11 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  width: 100%;
+}
+
+.admin-pilot-wing-assign > .admin-personnel-edit-save {
+  align-self: flex-start;
 }
 
 .admin-member-split {
@@ -1387,4 +1445,57 @@
 
 .admin-member-split > .admin-member-section {
   min-height: 100%;
+}
+
+.admin-member-org-list {
+  margin: 0.35rem 0 0;
+}
+
+.admin-member-org-item {
+  flex-direction: row !important;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.admin-member-org-item-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.admin-member-org-item-title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1.35;
+}
+
+.admin-member-org-item-unit {
+  font-weight: 500;
+  color: var(--color-text-soft);
+}
+
+.admin-member-org-item-meta {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  color: var(--color-text-soft);
+  line-height: 1.4;
+}
+
+.admin-member-org-assign {
+  margin-top: 1.25rem;
+}
+
+.admin-member-org-assign-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+@media (min-width: 720px) {
+  .admin-member-org-assign-fields {
+    grid-template-columns: minmax(12rem, 1.1fr) minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
+  }
 }

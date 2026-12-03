@@ -5,6 +5,7 @@ import {
   accessLevelRank,
   canAssignProviderOrgRole,
   getProviderOrgRoleDefinition,
+  isElevatedProviderAccess,
   isProviderOrgRole,
   providerOrgRoleLabel,
   providerOrgRoleRank,
@@ -155,6 +156,14 @@ export async function assignPilotOrgAppointment(input: {
     select: { accessLevel: true },
   });
   await syncLoginRoleFromAppointments(profile.userId, all);
+
+  // Elevated appointments are platform officers — pull off the public marketplace.
+  if (isElevatedProviderAccess(def.accessLevel)) {
+    await prisma.pilotProfile.update({
+      where: { id: profile.id },
+      data: { isPublic: false },
+    });
+  }
 
   const dto = toAppointmentDto(row);
   if (!dto) {

@@ -4,6 +4,12 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.49] — 2026-12-03
+
+### Fixed
+
+- Dashboard copy and the button under it now keep a 1rem gap on client, pilot, and admin pages. Help and status lines only had a top margin, so controls sat against the text.
+
 ## [0.28.48] — 2026-12-03
 
 ### Fixed

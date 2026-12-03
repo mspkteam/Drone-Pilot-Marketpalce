@@ -412,7 +412,12 @@ export async function persistClientCardFromCheckoutSession(
   const owner = typeof pm.customer === "string" ? pm.customer : pm.customer?.id;
   let effectiveCustomer = customerId;
   if (!owner) {
-    await stripe.paymentMethods.attach(paymentMethodId, { customer: customerId });
+    const alreadySaved = await findSameCard(customerId, pm);
+    if (alreadySaved) {
+      paymentMethodId = alreadySaved.id;
+    } else {
+      await stripe.paymentMethods.attach(paymentMethodId, { customer: customerId });
+    }
   } else if (owner !== customerId) {
     // Card lives on another customer — point our user at that customer so list works.
     effectiveCustomer = owner;
@@ -420,6 +425,14 @@ export async function persistClientCardFromCheckoutSession(
       where: { id: userId },
       data: { stripeCustomerId: owner },
     });
+  } else {
+    const alreadySaved = await findSameCard(customerId, pm);
+    if (alreadySaved) {
+      await stripe.paymentMethods.detach(pm.id).catch((err) => {
+        console.error("[stripe/checkout] duplicate card detach failed", pm.id, err);
+      });
+      paymentMethodId = alreadySaved.id;
+    }
   }
 
   try {
@@ -435,12 +448,48 @@ export async function persistClientCardFromCheckoutSession(
   return toSavedCardDto(attached);
 }
 
-async function listCardsOnCustomer(customerId: string): Promise<SavedCardDto[]> {
+function cardIdentity(pm: Stripe.PaymentMethod): string {
+  const card = pm.card;
+  if (card?.fingerprint) return card.fingerprint;
+  return `${card?.brand ?? ""}:${card?.last4 ?? ""}:${card?.exp_month ?? 0}:${card?.exp_year ?? 0}`;
+}
+
+/** Same physical card already on this customer, if Stripe stored a second copy. */
+async function findSameCard(
+  customerId: string,
+  pm: Stripe.PaymentMethod,
+): Promise<Stripe.PaymentMethod | null> {
+  if (pm.type !== "card") return null;
+  const key = cardIdentity(pm);
   const list = await getStripe().paymentMethods.list({
     customer: customerId,
     type: "card",
+    limit: 20,
   });
-  return list.data.map(toSavedCardDto);
+  return list.data.find((other) => other.id !== pm.id && cardIdentity(other) === key) ?? null;
+}
+
+async function listCardsOnCustomer(customerId: string): Promise<SavedCardDto[]> {
+  const stripe = getStripe();
+  const list = await stripe.paymentMethods.list({
+    customer: customerId,
+    type: "card",
+    limit: 20,
+  });
+  const seen = new Set<string>();
+  const kept: Stripe.PaymentMethod[] = [];
+  for (const pm of list.data) {
+    const key = cardIdentity(pm);
+    if (seen.has(key)) {
+      await stripe.paymentMethods.detach(pm.id).catch((err) => {
+        console.error("[stripe/checkout] duplicate card detach failed", pm.id, err);
+      });
+      continue;
+    }
+    seen.add(key);
+    kept.push(pm);
+  }
+  return kept.map(toSavedCardDto);
 }
 
 /** Attach cards from a few recent completed Checkout sessions that never got linked. */

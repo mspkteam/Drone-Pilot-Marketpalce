@@ -1,13 +1,14 @@
-﻿## [0.28.40] — 2026-12-03
-
-### Fixed
-
-- **Pilot settings:** personal information (name, location) is editable; public-profile toggle no longer clears display name on partial PATCH.
-# Changelog
+﻿# Changelog
 
 All notable project changes are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
+
+## [0.28.40] — 2026-12-03
+
+### Fixed
+
+- **Pilot settings:** personal information (name, location) is editable; public-profile toggle no longer clears display name on partial PATCH.
 
 ## [0.28.39] — 2026-12-03
 

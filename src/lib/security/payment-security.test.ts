@@ -17,6 +17,8 @@ describe("payment route security", () => {
     assert.match(src, /getBookingForClient/);
     assert.match(src, /requirePaymentStepUp/);
     assert.match(src, /createEscrowCheckout/);
+    assert.match(src, /ensureEscrowPaymentForBooking/);
+    assert.match(src, /chargeEscrowWithSavedCard/);
   });
 
   it("pilot booking payment is read-only and ownership-checked", () => {
@@ -58,12 +60,13 @@ describe("payment route security", () => {
 
   it("escrow funding keeps completed bookings held for pilot request", () => {
     const src = read("src/lib/stripe/escrow.ts");
-    const checkoutHandler = src.slice(
+    const finalize = src.slice(
+      src.indexOf("export async function finalizeEscrowHeld"),
       src.indexOf("export async function handleEscrowCheckoutCompleted"),
-      src.indexOf("export async function markEscrowDisputed"),
     );
-    assert.match(checkoutHandler, /notifyPilotHeldEscrowReady/);
-    assert.doesNotMatch(checkoutHandler, /releaseEscrowForBooking/);
+    assert.match(finalize, /notifyPilotHeldEscrowReady/);
+    assert.doesNotMatch(finalize, /releaseEscrowForBooking/);
+    assert.match(src, /handleEscrowCheckoutCompleted/);
   });
 
   it("day-14 cron never transfers escrow (auto-approve only)", () => {
@@ -106,8 +109,21 @@ describe("stripe webhook + cron security", () => {
     assert.match(src, /case "change_order"/);
     assert.match(src, /charge\.dispute\.created/);
     assert.match(src, /charge\.dispute\.closed/);
+    assert.match(src, /payment_intent\.succeeded/);
+    assert.match(src, /handleEscrowPaymentIntentSucceeded/);
     assert.match(src, /payment_intent\.payment_failed/);
     assert.match(src, /async_payment_failed/);
+  });
+
+  it("escrow checkout saves the card and supports saved-card charge", () => {
+    const src = read("src/lib/stripe/escrow.ts");
+    const checkout = src.slice(
+      src.indexOf("export async function createEscrowCheckout"),
+      src.indexOf("type EscrowChargeResult"),
+    );
+    assert.match(checkout, /setup_future_usage:\s*"off_session"/);
+    assert.match(src, /export async function chargeEscrowWithSavedCard/);
+    assert.match(src, /export async function finalizeEscrowPaymentIntent/);
   });
 
   it("dispute settlement never refunds the service fee", () => {

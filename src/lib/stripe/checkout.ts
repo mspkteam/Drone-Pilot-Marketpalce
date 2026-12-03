@@ -270,16 +270,27 @@ export async function createUniformOrderCheckout(input: {
   });
 }
 
+function safeClientReturnPath(path: string | undefined, fallback: string): string {
+  if (!path || !path.startsWith("/dashboard/client/")) return fallback;
+  if (path.includes("://") || path.includes("//")) return fallback;
+  return path;
+}
+
 /** Setup-mode Embedded Checkout so a client can save a card. */
 export async function createClientSetupCheckout(input: {
   userId: string;
   request?: Request;
+  /** Optional path under /dashboard/client/ (e.g. booking detail with ?setup=success). */
+  returnPath?: string;
 }): Promise<EmbeddedCheckoutResult> {
   return createSession({
     userId: input.userId,
     lineItems: [],
     metadata: { kind: "client_setup" },
-    returnPath: "/dashboard/client/payments?setup=success",
+    returnPath: safeClientReturnPath(
+      input.returnPath,
+      "/dashboard/client/payments?setup=success",
+    ),
     request: input.request,
     mode: "setup",
   });

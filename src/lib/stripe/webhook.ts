@@ -14,6 +14,7 @@ import {
 import {
   handleChangeOrderCheckoutCompleted,
   handleEscrowCheckoutCompleted,
+  handleEscrowPaymentIntentSucceeded,
   handleStripeChargeDisputeClosed,
   handleStripeChargeDisputeOpened,
 } from "@/lib/stripe/escrow";
@@ -222,6 +223,13 @@ export async function processStripeEvent(event: Stripe.Event): Promise<{ duplica
           session.id,
         reason: "Your bank or card issuer declined the payment. You can try again from the dashboard.",
       });
+      break;
+    }
+    case "payment_intent.succeeded": {
+      const pi = event.data.object as Stripe.PaymentIntent;
+      if (pi.metadata?.kind === "escrow") {
+        await handleEscrowPaymentIntentSucceeded(pi, { notify: true });
+      }
       break;
     }
     case "payment_intent.payment_failed": {

@@ -4,6 +4,16 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.41] — 2026-12-03
+
+### Added
+
+- **Client booking payment:** Pay now after completion (or whenever escrow is unpaid); checkout saves the card; saved cards can charge escrow from the booking page; Add/Save card returns to the booking.
+
+### Fixed
+
+- **Escrow payment row:** client GET `/payment` ensures a pending Stripe payment exists so the Pay now CTA appears.
+
 ## [0.28.40] — 2026-12-03
 
 ### Fixed

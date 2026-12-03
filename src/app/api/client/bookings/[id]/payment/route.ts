@@ -5,7 +5,12 @@ import { requireOnboardedClient } from "@/lib/client/require-onboarded";
 import { getBookingForClient } from "@/lib/bookings/booking";
 import { getPaymentForBooking } from "@/lib/payments/payment";
 import { isStripeConfigured } from "@/lib/stripe/client";
-import { createEscrowCheckout } from "@/lib/stripe/escrow";
+import {
+  chargeEscrowWithSavedCard,
+  createEscrowCheckout,
+  ensureEscrowPaymentForBooking,
+  finalizeEscrowPaymentIntent,
+} from "@/lib/stripe/escrow";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -29,11 +34,18 @@ export async function GET(_request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Booking not found." }, { status: 404 });
   }
 
+  if (booking.status !== "cancelled" && isStripeConfigured()) {
+    await ensureEscrowPaymentForBooking(id);
+  }
+
   const payment = await getPaymentForBooking(id);
   return NextResponse.json({ payment });
 }
 
-/** Start Stripe Checkout to fund the booking escrow (job amount + 6% service fee). */
+/**
+ * Fund escrow: Embedded Checkout, charge a saved card, or finalize a 3DS PaymentIntent.
+ * Body: { password?, totp?, paymentMethodId?, paymentIntentId? }
+ */
 export async function POST(request: Request, context: RouteContext) {
   const authResult = await requireClientSession();
   if (!authResult.ok) {
@@ -55,6 +67,8 @@ export async function POST(request: Request, context: RouteContext) {
   const body = (await request.json().catch(() => null)) as {
     password?: string;
     totp?: string;
+    paymentMethodId?: string;
+    paymentIntentId?: string;
   } | null;
 
   const stepUp = await requirePaymentStepUp(authResult.userId, {
@@ -76,6 +90,43 @@ export async function POST(request: Request, context: RouteContext) {
   const booking = await getBookingForClient(id, onboarded.profile.id);
   if (!booking) {
     return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+  }
+
+  const paymentIntentId = body?.paymentIntentId?.trim();
+  if (paymentIntentId) {
+    const finalized = await finalizeEscrowPaymentIntent(
+      id,
+      authResult.userId,
+      paymentIntentId,
+    );
+    if (!finalized.ok) {
+      return NextResponse.json(
+        { error: finalized.error },
+        { status: finalized.status },
+      );
+    }
+    return NextResponse.json({ paid: true });
+  }
+
+  const paymentMethodId = body?.paymentMethodId?.trim();
+  if (paymentMethodId) {
+    const charged = await chargeEscrowWithSavedCard(
+      id,
+      authResult.userId,
+      paymentMethodId,
+    );
+    if (!charged.ok) {
+      return NextResponse.json({ error: charged.error }, { status: charged.status });
+    }
+    if ("requiresAction" in charged && charged.requiresAction) {
+      return NextResponse.json({
+        requiresAction: true,
+        clientSecret: charged.clientSecret,
+        publishableKey: charged.publishableKey,
+        paymentIntentId: charged.paymentIntentId,
+      });
+    }
+    return NextResponse.json({ paid: true });
   }
 
   const checkout = await createEscrowCheckout(id, authResult.userId, request);

@@ -151,6 +151,7 @@ export async function createEscrowCheckout(
       ],
       payment_intent_data: {
         transfer_group: `booking_${bookingId}`,
+        setup_future_usage: "off_session",
         metadata,
       },
       metadata,
@@ -178,33 +179,234 @@ export async function createEscrowCheckout(
   };
 }
 
-/** Webhook: escrow Checkout paid → funds held. */
-export async function handleEscrowCheckoutCompleted(
-  session: Stripe.Checkout.Session,
-  options?: { notify?: boolean },
-) {
-  const paymentId = session.metadata?.paymentId;
-  if (!paymentId || session.payment_status !== "paid") return;
-  const shouldNotify = options?.notify !== false;
+type EscrowChargeResult =
+  | { ok: true; paid: true }
+  | {
+      ok: true;
+      requiresAction: true;
+      clientSecret: string;
+      publishableKey: string;
+      paymentIntentId: string;
+    }
+  | { ok: false; error: string; status: 400 | 404 | 409 | 503 };
 
-  const payment = await prisma.payment.findUnique({
-    where: { id: paymentId },
-    include: { booking: { include: { dispute: { select: { status: true } }, job: { select: { title: true } } } } },
+async function loadEscrowPaymentForClientCharge(
+  bookingId: string,
+  clientUserId: string,
+) {
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    include: {
+      job: { select: { title: true } },
+      clientProfile: { select: { userId: true } },
+    },
   });
-  if (!payment || payment.status === "held" || payment.status === "held_dispute" || payment.status === "succeeded") {
-    return;
+  if (!booking || booking.clientProfile.userId !== clientUserId) {
+    return { ok: false as const, error: "Booking not found.", status: 404 as const };
+  }
+  if (booking.status === "cancelled") {
+    return { ok: false as const, error: "This booking is cancelled.", status: 400 as const };
   }
 
-  const piId =
-    typeof session.payment_intent === "string"
-      ? session.payment_intent
-      : (session.payment_intent?.id ?? null);
+  const payment =
+    (await prisma.payment.findUnique({ where: { bookingId } })) ??
+    (await ensureEscrowPaymentForBooking(bookingId));
+  if (!payment || payment.provider !== "stripe") {
+    return {
+      ok: false as const,
+      error: "No Stripe payment is due for this booking.",
+      status: 400 as const,
+    };
+  }
+  if (payment.status !== "pending" && payment.status !== "failed") {
+    return {
+      ok: false as const,
+      error: "This booking has already been paid.",
+      status: 409 as const,
+    };
+  }
+  return { ok: true as const, booking, payment };
+}
+
+/**
+ * Charge escrow with a saved Stripe card (on-session). Saves the card again via
+ * setup_future_usage when Stripe allows it. May return requiresAction for 3DS.
+ */
+export async function chargeEscrowWithSavedCard(
+  bookingId: string,
+  clientUserId: string,
+  paymentMethodId: string,
+): Promise<EscrowChargeResult> {
+  const loaded = await loadEscrowPaymentForClientCharge(bookingId, clientUserId);
+  if (!loaded.ok) return loaded;
+
+  const publishableKey = getStripePublishableKey();
+  if (!publishableKey) {
+    return { ok: false, error: "Stripe publishable key is not configured.", status: 503 };
+  }
+
+  const stripe = getStripe();
+  const customer = await getOrCreateStripeCustomer(clientUserId);
+  let pm: Stripe.PaymentMethod;
+  try {
+    pm = await stripe.paymentMethods.retrieve(paymentMethodId);
+  } catch {
+    return { ok: false, error: "Payment method not found.", status: 404 };
+  }
+  const owner = typeof pm.customer === "string" ? pm.customer : pm.customer?.id;
+  if (owner !== customer) {
+    return { ok: false, error: "Payment method not found.", status: 404 };
+  }
+
+  const { payment } = loaded;
+  const totalCents = toCents(payment.amountGross) + toCents(payment.serviceFeeAmount);
+  const metadata = {
+    kind: "escrow",
+    bookingId,
+    paymentId: payment.id,
+    userId: clientUserId,
+  };
+
+  let pi: Stripe.PaymentIntent;
+  try {
+    pi = await stripe.paymentIntents.create(
+      {
+        amount: totalCents,
+        currency: STRIPE_CURRENCY,
+        customer,
+        payment_method: paymentMethodId,
+        confirm: true,
+        off_session: false,
+        transfer_group: `booking_${bookingId}`,
+        setup_future_usage: "off_session",
+        metadata,
+      },
+      { idempotencyKey: `escrow_pm_${payment.id}_${paymentMethodId}` },
+    );
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Could not charge saved card.";
+    return { ok: false, error: message, status: 400 };
+  }
+
+  if (pi.status === "succeeded") {
+    await finalizeEscrowHeld({
+      paymentId: payment.id,
+      providerPaymentId: pi.id,
+      notify: true,
+    });
+    return { ok: true, paid: true };
+  }
+
+  if (pi.status === "requires_action" && pi.client_secret) {
+    await prisma.payment.update({
+      where: { id: payment.id },
+      data: { providerPaymentId: pi.id, status: "processing" },
+    });
+    return {
+      ok: true,
+      requiresAction: true,
+      clientSecret: pi.client_secret,
+      publishableKey,
+      paymentIntentId: pi.id,
+    };
+  }
+
+  return {
+    ok: false,
+    error: `Payment was not completed (${pi.status}). Try Pay now instead.`,
+    status: 400,
+  };
+}
+
+/** After client-side 3DS on a saved-card PaymentIntent, mark escrow held. */
+export async function finalizeEscrowPaymentIntent(
+  bookingId: string,
+  clientUserId: string,
+  paymentIntentId: string,
+): Promise<EscrowChargeResult> {
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    include: { clientProfile: { select: { userId: true } }, payment: true },
+  });
+  if (!booking || booking.clientProfile.userId !== clientUserId) {
+    return { ok: false, error: "Booking not found.", status: 404 };
+  }
+  const payment = booking.payment;
+  if (!payment || payment.provider !== "stripe") {
+    return { ok: false, error: "No Stripe payment is due for this booking.", status: 400 };
+  }
+  if (["held", "held_dispute", "succeeded"].includes(payment.status)) {
+    return { ok: true, paid: true };
+  }
+  if (!["pending", "failed", "processing"].includes(payment.status)) {
+    return { ok: false, error: "This booking cannot accept payment.", status: 409 };
+  }
+
+  const stripe = getStripe();
+  let pi: Stripe.PaymentIntent;
+  try {
+    pi = await stripe.paymentIntents.retrieve(paymentIntentId);
+  } catch {
+    return { ok: false, error: "Payment intent not found.", status: 404 };
+  }
+
+  if (pi.metadata?.paymentId !== payment.id || pi.metadata?.bookingId !== bookingId) {
+    return { ok: false, error: "Payment intent does not match this booking.", status: 400 };
+  }
+  if (pi.metadata?.userId !== clientUserId) {
+    return { ok: false, error: "Payment intent does not belong to this account.", status: 404 };
+  }
+  if (pi.status !== "succeeded") {
+    return {
+      ok: false,
+      error: `Payment is not complete yet (${pi.status}).`,
+      status: 409,
+    };
+  }
+
+  await finalizeEscrowHeld({
+    paymentId: payment.id,
+    providerPaymentId: pi.id,
+    notify: true,
+  });
+  return { ok: true, paid: true };
+}
+
+/** Mark escrow payment held (Checkout or PaymentIntent). Idempotent. */
+export async function finalizeEscrowHeld(input: {
+  paymentId: string;
+  providerPaymentId: string | null;
+  stripeCheckoutSessionId?: string | null;
+  notify?: boolean;
+}) {
+  const shouldNotify = input.notify !== false;
+
+  const payment = await prisma.payment.findUnique({
+    where: { id: input.paymentId },
+    include: {
+      booking: {
+        include: {
+          dispute: { select: { status: true } },
+          job: { select: { title: true } },
+        },
+      },
+    },
+  });
+  if (
+    !payment ||
+    payment.status === "held" ||
+    payment.status === "held_dispute" ||
+    payment.status === "succeeded"
+  ) {
+    return;
+  }
 
   const disputeOpen =
     payment.booking.dispute &&
     !["resolved", "closed"].includes(payment.booking.dispute.status);
 
-  // Conditional update prevents double-notify races with webhook + confirm-checkout.
+  // Conditional update prevents double-notify races with webhook + confirm paths.
   const claimed = await prisma.payment.updateMany({
     where: {
       id: payment.id,
@@ -213,8 +415,10 @@ export async function handleEscrowCheckoutCompleted(
     data: {
       status: disputeOpen ? "held_dispute" : "held",
       paidAt: new Date(),
-      providerPaymentId: piId,
-      stripeCheckoutSessionId: session.id,
+      providerPaymentId: input.providerPaymentId,
+      ...(input.stripeCheckoutSessionId
+        ? { stripeCheckoutSessionId: input.stripeCheckoutSessionId }
+        : {}),
     },
   });
   if (claimed.count === 0) return;
@@ -243,6 +447,41 @@ export async function handleEscrowCheckoutCompleted(
   if (payment.booking.status === "completed") {
     await notifyPilotHeldEscrowReady(payment.bookingId);
   }
+}
+
+/** Webhook: escrow Checkout paid → funds held. */
+export async function handleEscrowCheckoutCompleted(
+  session: Stripe.Checkout.Session,
+  options?: { notify?: boolean },
+) {
+  const paymentId = session.metadata?.paymentId;
+  if (!paymentId || session.payment_status !== "paid") return;
+
+  const piId =
+    typeof session.payment_intent === "string"
+      ? session.payment_intent
+      : (session.payment_intent?.id ?? null);
+
+  await finalizeEscrowHeld({
+    paymentId,
+    providerPaymentId: piId,
+    stripeCheckoutSessionId: session.id,
+    notify: options?.notify !== false,
+  });
+}
+
+/** Webhook safety net: PaymentIntent succeeded for escrow (saved-card path). */
+export async function handleEscrowPaymentIntentSucceeded(
+  pi: Stripe.PaymentIntent,
+  options?: { notify?: boolean },
+) {
+  if (pi.metadata?.kind !== "escrow" || !pi.metadata.paymentId) return;
+  if (pi.status !== "succeeded") return;
+  await finalizeEscrowHeld({
+    paymentId: pi.metadata.paymentId,
+    providerPaymentId: pi.id,
+    notify: options?.notify !== false,
+  });
 }
 
 /** Dispute opened: pause auto-release. */

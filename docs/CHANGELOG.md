@@ -4,6 +4,13 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.43] — 2026-12-03
+
+### Fixed
+
+- **Save card / start payment:** Checkout no longer sends the removed `payment_method_types` parameter, which Stripe rejected as “Could not start payment.”
+- **Pilot settings:** name, city, state, and country are editable text fields; email, role, status, and member since are locked account details.
+
 ## [0.28.42] — 2026-12-03
 
 ### Fixed

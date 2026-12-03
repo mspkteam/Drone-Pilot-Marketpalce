@@ -51,16 +51,26 @@ export function stripeCheckoutCreateError(err: unknown): {
   error: string;
   status: 400 | 503;
 } {
-  const message =
+  const raw =
     err && typeof err === "object" && "message" in err
       ? String((err as { message: unknown }).message)
       : "Could not start Stripe Checkout.";
-  console.error("[stripe/checkout]", message);
+  console.error("[stripe/checkout]", raw);
+  const cleaned = raw
+    .replace(/\s*\[[^\]]*req_[^\]]*\]\s*/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const safe =
+    cleaned.length > 0 &&
+    cleaned.length < 240 &&
+    !/sk_(live|test)|api[_ ]?key|secret/i.test(cleaned);
   return {
     ok: false,
-    error: message.includes("logo") || message.includes("icon")
-      ? "Checkout branding is misconfigured. Please try again shortly."
-      : "Could not start payment. Please try again.",
+    error: !safe
+      ? "Could not start payment. Please try again."
+      : cleaned.includes("logo") || cleaned.includes("icon")
+        ? "Checkout branding is misconfigured. Please try again shortly."
+        : cleaned,
     status: 400,
   };
 }

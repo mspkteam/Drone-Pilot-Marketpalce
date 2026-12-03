@@ -12,8 +12,6 @@ import {
   triggerSquadronBallotClosed,
   triggerSquadronBallotOpened,
 } from "@/lib/notifications/triggers";
-import { membershipTierRank } from "@/lib/wings/conditions";
-
 export const SQUADRON_BALLOT_WINDOW_MS = 48 * 60 * 60 * 1000;
 
 export type SquadronVote = {
@@ -251,19 +249,19 @@ function mapBallot(record: BallotRecord, context: BallotContext): SquadronBallot
 async function listSquadronVoterUserIds(
   excludeUserIds: string[] = [],
 ): Promise<string[]> {
-  const subscriptions = await prisma.pilotSubscription.findMany({
-    where: { status: "active" },
+  // Real electorate: appointed Squadron Commanders only (not every A-4+ pilot).
+  const appointments = await prisma.pilotOrgAppointment.findMany({
+    where: { role: "squadron_commander" },
     select: {
-      subscriptionPlan: { select: { code: true } },
+      unitLabel: true,
       pilotProfile: { select: { userId: true } },
     },
   });
 
   const exclude = new Set(excludeUserIds.filter(Boolean));
   const ids: string[] = [];
-  for (const subscription of subscriptions) {
-    if (membershipTierRank(subscription.subscriptionPlan.code) < 4) continue;
-    const userId = subscription.pilotProfile.userId;
+  for (const appointment of appointments) {
+    const userId = appointment.pilotProfile.userId;
     if (!userId || exclude.has(userId)) continue;
     ids.push(userId);
   }
@@ -655,23 +653,17 @@ export async function castSquadronVote(
     voterUser?.role === "moderator";
 
   if (!isStaffVoter) {
-    const voterPilot = await prisma.pilotProfile.findFirst({
-      where: { userId },
-      select: {
-        subscriptions: {
-          where: { status: "active" },
-          take: 1,
-          select: { subscriptionPlan: { select: { code: true } } },
-        },
+    const commander = await prisma.pilotOrgAppointment.findFirst({
+      where: {
+        role: "squadron_commander",
+        pilotProfile: { userId },
       },
+      select: { id: true },
     });
-    const voterRank = membershipTierRank(
-      voterPilot?.subscriptions[0]?.subscriptionPlan.code,
-    );
-    if (voterRank < 4) {
+    if (!commander) {
       return {
         ok: false,
-        error: "Squadron voting requires grade A-4 or higher.",
+        error: "Only appointed Squadron Commanders can cast a squadron vote.",
         status: 403,
       };
     }

@@ -4,6 +4,18 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.38] — 2026-12-03
+
+### Fixed
+
+- **Provider roles:** removed fake **Squadron Lead** display label. Instructor add-on now shows as **Instructor**.
+- **Organizational appointments:** Super Admin/Admin can assign real RAS roles (Flight/Squadron/Group Commanders, XOs, Staff Officers) on the pilot member profile. Role column prefers the appointment.
+- **Squadron voting electorate:** only appointed **Squadron Commanders** (not every A-4+ pilot).
+
+### Changed
+
+- Appointments that require Moderator/Admin access elevate login role while keeping the pilot profile (`requirePilotSession` allows elevated logins that still have a pilot profile).
+
 ## [0.28.37] — 2026-12-02
 
 ### Changed

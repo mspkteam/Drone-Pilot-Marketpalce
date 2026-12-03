@@ -8,6 +8,10 @@ import { PilotStatusBadge } from "@/components/pilot/PilotStatusBadge";
 import { isPublicPilotProfileEnabled } from "@/lib/public-access";
 import type { AdminMemberDetailDto } from "@/lib/admin/member-detail";
 import { HONORARY_GRADE_OPTIONS } from "@/lib/admin/pilot-grades";
+import {
+  PROVIDER_ORG_ROLE_DEFINITIONS,
+  type ProviderOrgRole,
+} from "@/lib/admin/provider-org-roles";
 import { LIVE_MEMBERSHIP_TIER_DEFINITIONS } from "@/lib/membership/tiers";
 import { TIER_CODE_TO_PRICING_PLAN_CODE } from "@/lib/membership/pricing-tier-codes";
 import type { PilotProfileStatus } from "@/types/pilot";
@@ -60,6 +64,12 @@ export function AdminPilotMemberProfile({
   const [moderating, setModerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [orgRole, setOrgRole] = useState<ProviderOrgRole | "">(
+    "squadron_commander",
+  );
+  const [orgUnitLabel, setOrgUnitLabel] = useState("");
+  const [orgNote, setOrgNote] = useState("");
+  const [orgBusy, setOrgBusy] = useState(false);
 
   const [displayName, setDisplayName] = useState(pilot.displayName);
   const [licenseNumber, setLicenseNumber] = useState(pilot.licenseNumber);
@@ -295,6 +305,63 @@ export function AdminPilotMemberProfile({
       setError("Could not update grade.");
     } finally {
       setPromoting(false);
+    }
+  }
+
+  async function handleAssignOrgRole(event: React.FormEvent) {
+    event.preventDefault();
+    if (!canEdit || !orgRole) return;
+    setOrgBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/admin/pilots/${pilot.profileId}/org-roles`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          role: orgRole,
+          unitLabel: orgUnitLabel.trim() || undefined,
+          note: orgNote.trim() || undefined,
+        }),
+      });
+      const json = (await res.json()) as { error?: string; message?: string };
+      if (!res.ok) {
+        setError(json.error ?? "Could not assign role.");
+        return;
+      }
+      setMessage(json.message ?? "Role assigned.");
+      setOrgUnitLabel("");
+      setOrgNote("");
+      router.refresh();
+    } catch {
+      setError("Could not assign role.");
+    } finally {
+      setOrgBusy(false);
+    }
+  }
+
+  async function handleRevokeOrgRole(appointmentId: string) {
+    if (!canEdit) return;
+    if (!window.confirm("Remove this organizational appointment?")) return;
+    setOrgBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await fetch(
+        `/api/admin/pilots/${pilot.profileId}/org-roles?appointmentId=${encodeURIComponent(appointmentId)}`,
+        { method: "DELETE" },
+      );
+      const json = (await res.json()) as { error?: string; message?: string };
+      if (!res.ok) {
+        setError(json.error ?? "Could not remove role.");
+        return;
+      }
+      setMessage(json.message ?? "Appointment removed.");
+      router.refresh();
+    } catch {
+      setError("Could not remove role.");
+    } finally {
+      setOrgBusy(false);
     }
   }
 
@@ -793,6 +860,110 @@ export function AdminPilotMemberProfile({
                 }
               >
                 {promoting ? "Updating…" : "Set grade"}
+              </button>
+            </form>
+          ) : null}
+        </section>
+
+        <section className="admin-member-card" aria-labelledby="org-roles-heading">
+          <h2 id="org-roles-heading" className="admin-member-card-title">
+            Organizational roles
+          </h2>
+          <p className="admin-personnel-edit-hint">
+            Real provider appointments from the RAS role list (Flight / Squadron /
+            Group Commanders, XOs, Staff Officers). Not display labels. Assigning a
+            role that requires Moderator or Admin access updates the login role
+            while keeping this pilot profile.
+          </p>
+          {pilot.orgAppointments.length === 0 ? (
+            <p className="admin-member-empty">No organizational appointments.</p>
+          ) : (
+            <ul className="admin-member-list">
+              {pilot.orgAppointments.map((appointment) => (
+                <li key={appointment.id} className="admin-member-list-item">
+                  <div>
+                    <strong>{appointment.label}</strong>
+                    {appointment.unitLabel ? (
+                      <span> · {appointment.unitLabel}</span>
+                    ) : null}
+                    <p className="admin-personnel-edit-hint">
+                      Access: {appointment.accessLevel}
+                      {appointment.note ? ` · ${appointment.note}` : ""}
+                    </p>
+                  </div>
+                  {canEdit ? (
+                    <button
+                      type="button"
+                      className="admin-personnel-action admin-personnel-action--danger"
+                      disabled={orgBusy}
+                      onClick={() => void handleRevokeOrgRole(appointment.id)}
+                    >
+                      Remove
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+          {canEdit ? (
+            <form
+              className="admin-pilot-wing-assign"
+              onSubmit={handleAssignOrgRole}
+            >
+              <div className="admin-pilot-wing-assign-fields">
+                <label className="admin-personnel-edit-field">
+                  <span>Role</span>
+                  <select
+                    value={orgRole}
+                    onChange={(e) =>
+                      setOrgRole(e.target.value as ProviderOrgRole)
+                    }
+                    disabled={orgBusy}
+                    required
+                  >
+                    {PROVIDER_ORG_ROLE_DEFINITIONS.map((entry) => (
+                      <option
+                        key={entry.role}
+                        value={entry.role}
+                        disabled={
+                          entry.assignableBy === "super_admin" && !isSuperAdmin
+                        }
+                      >
+                        {entry.label}
+                        {entry.assignableBy === "super_admin" && !isSuperAdmin
+                          ? " (Super Admin only)"
+                          : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="admin-personnel-edit-field">
+                  <span>Unit (city / squadron / group)</span>
+                  <input
+                    type="text"
+                    value={orgUnitLabel}
+                    onChange={(e) => setOrgUnitLabel(e.target.value)}
+                    disabled={orgBusy}
+                    placeholder="e.g. California Squadron"
+                  />
+                </label>
+                <label className="admin-personnel-edit-field">
+                  <span>Note</span>
+                  <input
+                    type="text"
+                    value={orgNote}
+                    onChange={(e) => setOrgNote(e.target.value)}
+                    disabled={orgBusy}
+                    placeholder="Optional"
+                  />
+                </label>
+              </div>
+              <button
+                type="submit"
+                className="admin-personnel-edit-save"
+                disabled={orgBusy || !orgRole}
+              >
+                {orgBusy ? "Saving…" : "Assign role"}
               </button>
             </form>
           ) : null}

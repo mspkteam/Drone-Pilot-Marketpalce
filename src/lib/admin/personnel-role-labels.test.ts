@@ -7,7 +7,7 @@ import {
 } from "@/lib/admin/personnel-role-labels";
 
 describe("personnel display role labels", () => {
-  it("uses Squadron Lead only when instructor add-on is active", () => {
+  it("uses Instructor when instructor add-on is active (not Squadron Lead)", () => {
     const a4Eligible = mapPersonnelPilotRoleLabel({
       tierCode: "A4_SENIOR_FLIGHT_OFFICER",
       planName: "A-4 Senior Flight Officer",
@@ -23,9 +23,22 @@ describe("personnel display role labels", () => {
     });
     assert.equal(
       instructor.label,
-      `${PERSONNEL_DISPLAY_ROLE_LABELS.squadronLead} · A-4 Senior Flight Officer`,
+      `${PERSONNEL_DISPLAY_ROLE_LABELS.instructor} · A-4 Senior Flight Officer`,
     );
-    assert.equal(instructor.filter, PERSONNEL_DISPLAY_ROLE_LABELS.squadronLead);
+    assert.equal(instructor.filter, PERSONNEL_DISPLAY_ROLE_LABELS.instructor);
+    assert.doesNotMatch(instructor.label, /Squadron Lead/i);
+  });
+
+  it("prefers real org appointments over instructor and grade", () => {
+    const appointed = mapPersonnelPilotRoleLabel({
+      tierCode: "A6_CAPTAIN",
+      planName: "A-6 Captain",
+      instructorAddonActive: true,
+      orgRole: "squadron_commander",
+      orgRoleUnitLabel: "California Squadron",
+    });
+    assert.equal(appointed.label, "Squadron Commander · California Squadron");
+    assert.equal(appointed.filter, "Squadron Commander");
   });
 
   it("maps elite grades and enterprise clients", () => {
@@ -54,4 +67,3 @@ describe("personnel display role labels", () => {
     );
   });
 });
-

@@ -1,6 +1,6 @@
 # Roles, ranks, and account statuses
 
-Glossary for Super Admin / ops. Display labels in Fleet & Personnel are **not** login roles.
+Glossary for Super Admin / ops.
 
 ## 1. Auth roles (`User.role`)
 
@@ -8,14 +8,13 @@ Glossary for Super Admin / ops. Display labels in Fleet & Personnel are **not** 
 |-------|-----|-------------|
 | `client` | Hiring customers | Client dashboard |
 | `pilot` | Operators | Pilot dashboard |
-| `moderator` | Staff | Admin dashboard (module permissions) |
-| `admin` | Ops admin | Full admin (non–super-admin) |
+| `moderator` | Staff / org-appointed leaders | Admin dashboard (module permissions) |
+| `admin` | Ops admin / org-appointed leaders | Full admin (non–super-admin) |
 | `super_admin` | Platform owner | Full admin + create/delete/change staff roles |
 
-Registration only creates `client` or `pilot` (M02). Staff are invited by Super Admin.
+Registration only creates `client` or `pilot` (M02). Pure staff can still be invited by Super Admin.
 
-**Database:** `User.role`  
-**Manage:** Super Admin → Users / invite management users; staff role can be updated between `moderator` and `admin`.
+When a pilot receives an organizational appointment that requires Moderator or Admin access, login role is elevated while the **pilot profile is kept**.
 
 ## 2. Account status (`User.status`)
 
@@ -31,37 +30,60 @@ Not the same as profile approval status.
 Live marketplace grades **A-1 … A-6** (Student → Captain) via `SubscriptionPlan.code` / active `PilotSubscription`.  
 Honorary **A-7 … A-10** (Senior Captain → Commodore) are Super Admin invitation only.
 
-Affects: job visibility delay, propose eligibility (A-1 cannot propose), Captain’s Club, instructor eligibility (A-4+), squadron voting (A-4+).
+Affects: job visibility delay, propose eligibility (A-1 cannot propose), Captain’s Club, instructor eligibility (A-4+).
 
-## 4. Personnel display labels (Users table only)
+## 4. Provider organizational roles (real appointments)
 
-Computed in `src/lib/admin/personnel-role-labels.ts` — **not** stored as auth roles:
+Stored on `PilotOrgAppointment`. Assigned from **Admin → Users → pilot profile → Organizational roles**.
 
-| Label | Meaning |
-|-------|---------|
-| Squadron Lead | Pilot with **active instructor add-on** |
-| Elite Pilot / grade title | A-5…A-10 (prefers plan name e.g. “A-6 Captain”) |
-| Pilot / grade title | Other pilots (prefers plan name e.g. “A-1 Student”) |
-| Enterprise Client | Client with company name |
-| Client | Client without company name |
+### Basic product roles (not org appointments)
 
-Strings like “Multinational” / “Active Duty” are **not** platform auth roles in this codebase.
+| Role | How obtained |
+|------|----------------|
+| Pilot | Default signup |
+| Instructor | Instructor add-on purchase (A-4–A-6) |
 
-## 5. Profile statuses
+### Leadership
 
-- **Pilot profile** `PilotProfile.status`: draft / pending / approved / rejected (marketplace visibility).
-- **Client profile** `ClientProfile.status`: draft / pending / approved (posting eligibility).
+| Role | Assigned by | Access |
+|------|-------------|--------|
+| Flight Commander | Super Admin | Moderator |
+| Flight XO | Admin or Super Admin | None (backup) |
+| Squadron Commander | Super Admin | Admin (+ voting) |
+| Squadron XO | Admin or Super Admin | Moderator |
+| Group Commander | Super Admin | Admin |
+| Group XO | Admin or Super Admin | Admin |
 
-## 6. Valid combinations (summary)
+### Staff Officers
 
-- Auth `pilot` + membership grade A-1…A-10 + profile approved/draft/…
-- Auth `client` + optional company → Enterprise display label
-- Auth staff roles have no pilot/client marketplace profiles in normal ops
-- Display “Squadron Lead” requires instructor add-on; A-4 alone is not enough
+| Role | Assigned by | Access |
+|------|-------------|--------|
+| Flight Staff Officer | Admin or Super Admin | None |
+| Squadron Staff Officer | Admin or Super Admin | Moderator |
+| Group Staff Officer | Admin or Super Admin | Moderator |
+| Wing Staff Officer | Super Admin | Moderator |
+| Headquarters Staff Officer | Super Admin | Admin |
+
+**Do not use:** “Squadron Lead” — that was a fake display label and has been removed.
+
+## 5. Personnel Role column
+
+Priority for pilots:
+
+1. Highest org appointment (if any)
+2. Instructor (add-on active)
+3. Membership grade title / Pilot
+
+Clients: Enterprise Client (has company) or Client.
+
+## 6. Profile statuses
+
+- **Pilot profile** `PilotProfile.status`: draft / pending / approved / rejected
+- **Client profile** `ClientProfile.status`: draft / pending / approved
 
 ## 7. Super Admin process
 
-1. **Invite staff** — create moderator/admin with password (Users / invite).
-2. **Change staff role** — update between Moderator and Admin (cannot self-demote Super Admin; cannot create Super Admin via UI).
-3. **Delete staff** — Super Admin only; cannot delete self.
-4. **Pilot/client** — edit profile, membership grade, account status on member detail; do not confuse Role column titles with login role.
+1. **Invite staff** — create moderator/admin with password (Users / invite) when no pilot profile is needed.
+2. **Appoint provider org roles** — open the pilot member profile → Organizational roles → Assign.
+3. **Change staff login role** — update between Moderator and Admin for pure staff accounts.
+4. **Delete staff** — Super Admin only; cannot delete self.

@@ -44,6 +44,11 @@ export async function getPilotSquadronGrade(userId: string): Promise<{
     where: { userId },
     select: {
       id: true,
+      orgAppointments: {
+        where: { role: "squadron_commander" },
+        select: { id: true },
+        take: 1,
+      },
       subscriptions: {
         where: { status: "active" },
         take: 1,
@@ -54,10 +59,13 @@ export async function getPilotSquadronGrade(userId: string): Promise<{
 
   const plan = profile?.subscriptions[0]?.subscriptionPlan;
   const rank = membershipTierRank(plan?.code);
+  const isCommander = (profile?.orgAppointments?.length ?? 0) > 0;
   return {
-    eligible: rank >= 4,
+    eligible: isCommander,
     rank,
-    gradeLabel: plan?.name ?? "A-1 Student",
+    gradeLabel: isCommander
+      ? "Squadron Commander"
+      : (plan?.name ?? "A-1 Student"),
     pilotProfileId: profile?.id ?? null,
   };
 }

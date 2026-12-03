@@ -3,6 +3,11 @@ import {
   mapPersonnelClientRoleLabel,
   mapPersonnelPilotRoleLabel,
 } from "@/lib/admin/personnel-role-labels";
+import {
+  listPilotOrgAppointments,
+  pickPrimaryOrgAppointment,
+  type PilotOrgAppointmentDto,
+} from "@/lib/admin/provider-org-appointments";
 import { getEffectiveCommissionRate } from "@/lib/admin/platform-settings";
 import { DEFAULT_COMMISSION_RATE } from "@/lib/commission/constants";
 import {
@@ -80,6 +85,7 @@ export type AdminMemberDetailDto = {
     } | null;
     servicesOffered: string[];
     pendingVerifications: number;
+    orgAppointments: PilotOrgAppointmentDto[];
   } | null;
   clientDetail: {
     profileId: string;
@@ -246,19 +252,26 @@ export async function getMemberDetailForAdmin(
 
   if (!user) return null;
 
-  // Staff accounts are managed separately — not in the member directory.
+  const pilot = user.pilotProfile;
+  const client = user.clientProfile;
+
+  // Pure staff (no marketplace profile) stay on the management-users flow.
   if (
-    user.role === "moderator" ||
-    user.role === "admin" ||
-    user.role === "super_admin"
+    !pilot &&
+    !client &&
+    (user.role === "moderator" ||
+      user.role === "admin" ||
+      user.role === "super_admin")
   ) {
     return null;
   }
 
-  const pilot = user.pilotProfile;
-  const client = user.clientProfile;
   const sub = pilot?.subscriptions[0] ?? null;
   const tier = sub ? toMembershipTierDto(sub.subscriptionPlan) : null;
+  const orgAppointments = pilot
+    ? await listPilotOrgAppointments(pilot.id)
+    : [];
+  const primaryOrg = pickPrimaryOrgAppointment(orgAppointments);
 
   const displayName =
     pilot?.displayName ??
@@ -271,6 +284,8 @@ export async function getMemberDetailForAdmin(
         tierCode: tier?.code ?? null,
         planName: tier?.name ?? null,
         instructorAddonActive: pilot.instructorAddonActive,
+        orgRole: primaryOrg?.role ?? null,
+        orgRoleUnitLabel: primaryOrg?.unitLabel ?? null,
       }).label
     : mapPersonnelClientRoleLabel(Boolean(client?.companyName?.trim())).label;
 
@@ -412,6 +427,7 @@ export async function getMemberDetailForAdmin(
             : null,
           servicesOffered: parseServicesOffered(pilot.servicesOffered),
           pendingVerifications: pilot.verifications.length,
+          orgAppointments,
         }
       : null,
     clientDetail: client

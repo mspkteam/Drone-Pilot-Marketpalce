@@ -49,13 +49,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Stripe is not configured." }, { status: 503 });
   }
   try {
-    const result = await createClientSetupCheckout({ userId: auth.userId, request });
+    const body = (await request.json().catch(() => null)) as {
+      returnPath?: string;
+    } | null;
+    const result = await createClientSetupCheckout({
+      userId: auth.userId,
+      request,
+      returnPath: body?.returnPath,
+    });
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: result.status });
     }
     return NextResponse.json({
       clientSecret: result.clientSecret,
       publishableKey: result.publishableKey,
+      sessionId: result.sessionId,
     });
   } catch (err) {
     console.error("[client/billing/payment-methods]", err);

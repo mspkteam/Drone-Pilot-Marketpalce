@@ -1,5 +1,6 @@
 "use client";
 
+import { loadStripe } from "@stripe/stripe-js";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { BookingChangeOrders } from "@/components/payments/BookingChangeOrders";
@@ -18,6 +19,16 @@ import { paymentStatusLabel } from "@/lib/payments/checkout-return";
 import type { ChangeOrderSummaryDto } from "@/types/change-order";
 import type { PaymentDto } from "@/types/payment";
 
+const METHODS_API = "/api/client/billing/payment-methods" as const;
+
+type SavedCard = {
+  id: string;
+  brand: string;
+  last4: string;
+  expMonth: number;
+  expYear: number;
+};
+
 type BookingPaymentSectionProps = {
   bookingId: string;
   bookingStatus: string;
@@ -27,7 +38,13 @@ type BookingPaymentSectionProps = {
 type LoadResult = {
   payment: PaymentDto | null;
   summary: ChangeOrderSummaryDto | null;
+  cards: SavedCard[];
 };
+
+type PendingPayAction =
+  | { kind: "checkout" }
+  | { kind: "saved_card"; paymentMethodId: string }
+  | { kind: "finalize"; paymentIntentId: string };
 
 export function BookingPaymentSection({
   bookingId,
@@ -36,9 +53,13 @@ export function BookingPaymentSection({
 }: BookingPaymentSectionProps) {
   const [payment, setPayment] = useState<PaymentDto | null>(null);
   const [summary, setSummary] = useState<ChangeOrderSummaryDto | null>(null);
+  const [cards, setCards] = useState<SavedCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [paying, setPaying] = useState(false);
   const [stepUpOpen, setStepUpOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState<PendingPayAction | null>(
+    null,
+  );
   const [actionError, setActionError] = useState<string | null>(null);
   const checkout = useEmbeddedCheckout();
 
@@ -46,18 +67,33 @@ export function BookingPaymentSection({
     actor === "client" ? "/api/client/bookings" : "/api/pilot/bookings";
   const cancelled = bookingStatus === "cancelled";
 
+  const loadCards = useCallback(async (): Promise<SavedCard[]> => {
+    if (actor !== "client") return [];
+    try {
+      const res = await fetch(METHODS_API);
+      const data = await res.json();
+      const next = (data.methods as SavedCard[] | undefined) ?? [];
+      setCards(next);
+      return next;
+    } catch {
+      setCards([]);
+      return [];
+    }
+  }, [actor]);
+
   const load = useCallback(async (): Promise<LoadResult> => {
-    const [paymentData, summaryData] = await Promise.all([
+    const [paymentData, summaryData, nextCards] = await Promise.all([
       fetch(`${apiBase}/${bookingId}/payment`).then((r) => r.json()),
       fetch(`${apiBase}/${bookingId}/change-orders`).then((r) => r.json()),
+      loadCards(),
     ]);
     const nextPayment = (paymentData.payment as PaymentDto | null) ?? null;
     const nextSummary =
       (summaryData.summary as ChangeOrderSummaryDto | null) ?? null;
     setPayment(nextPayment);
     setSummary(nextSummary);
-    return { payment: nextPayment, summary: nextSummary };
-  }, [apiBase, bookingId]);
+    return { payment: nextPayment, summary: nextSummary, cards: nextCards };
+  }, [apiBase, bookingId, loadCards]);
 
   useEffect(() => {
     load()
@@ -68,6 +104,7 @@ export function BookingPaymentSection({
   const { banner, bannerTone, polling } = useCheckoutReturnPoll({
     load,
     isReady: (value, state) => {
+      if (state.kind === "setup") return value.cards.length > 0;
       if (state.kind === "change_order") {
         return Boolean(
           value.summary?.changeOrders.some((c) => c.status === "charged"),
@@ -81,33 +118,148 @@ export function BookingPaymentSection({
       }
       return Boolean(
         value.payment &&
-          !["pending", "failed"].includes(value.payment.status),
+          !["pending", "failed", "processing"].includes(value.payment.status),
       );
     },
     onUpdate: (value) => {
       setPayment(value.payment);
       setSummary(value.summary);
+      setCards(value.cards);
     },
   });
 
+  function openStepUp(action: PendingPayAction) {
+    setActionError(null);
+    setPendingAction(action);
+    setStepUpOpen(true);
+  }
+
+  async function confirmRequiresAction(
+    clientSecret: string,
+    publishableKey: string,
+    paymentIntentId: string,
+    stepUp: PaymentStepUpPayload,
+  ) {
+    const stripe = await loadStripe(publishableKey);
+    if (!stripe) {
+      setActionError("Could not load Stripe to confirm the payment.");
+      return;
+    }
+    const result = await stripe.confirmCardPayment(clientSecret);
+    if (result.error) {
+      setActionError(result.error.message ?? "Card authentication failed.");
+      return;
+    }
+    const res = await fetch(`${apiBase}/${bookingId}/payment`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...stepUp, paymentIntentId }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.paid) {
+      setActionError(data.error ?? "Could not confirm payment.");
+      return;
+    }
+    setStepUpOpen(false);
+    setPendingAction(null);
+    await load();
+  }
+
   async function payNowWithStepUp(payload: PaymentStepUpPayload) {
+    if (actor !== "client" || !pendingAction) return;
+    setPaying(true);
+    setActionError(null);
+    try {
+      if (pendingAction.kind === "checkout") {
+        const res = await fetch(`${apiBase}/${bookingId}/payment`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || !checkout.openFromResponse(data)) {
+          setActionError(data.error ?? "Could not start payment.");
+          return;
+        }
+        setStepUpOpen(false);
+        setPendingAction(null);
+        return;
+      }
+
+      if (pendingAction.kind === "finalize") {
+        const res = await fetch(`${apiBase}/${bookingId}/payment`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...payload,
+            paymentIntentId: pendingAction.paymentIntentId,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.paid) {
+          setActionError(data.error ?? "Could not confirm payment.");
+          return;
+        }
+        setStepUpOpen(false);
+        setPendingAction(null);
+        await load();
+        return;
+      }
+
+      const res = await fetch(`${apiBase}/${bookingId}/payment`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...payload,
+          paymentMethodId: pendingAction.paymentMethodId,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setActionError(data.error ?? "Could not charge saved card.");
+        return;
+      }
+      if (data.requiresAction && data.clientSecret && data.publishableKey) {
+        await confirmRequiresAction(
+          data.clientSecret,
+          data.publishableKey,
+          data.paymentIntentId,
+          payload,
+        );
+        return;
+      }
+      if (!data.paid) {
+        setActionError(data.error ?? "Could not charge saved card.");
+        return;
+      }
+      setStepUpOpen(false);
+      setPendingAction(null);
+      await load();
+    } catch {
+      setActionError("Could not complete payment.");
+    } finally {
+      setPaying(false);
+    }
+  }
+
+  async function addCard() {
     if (actor !== "client") return;
     setPaying(true);
     setActionError(null);
     try {
-      const res = await fetch(`${apiBase}/${bookingId}/payment`, {
+      const returnPath = `/dashboard/client/bookings/${bookingId}?setup=success`;
+      const res = await fetch(METHODS_API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ returnPath }),
       });
       const data = await res.json();
       if (!res.ok || !checkout.openFromResponse(data)) {
-        setActionError(data.error ?? "Could not start payment.");
+        setActionError(data.error ?? "Could not start card setup.");
         return;
       }
-      setStepUpOpen(false);
     } catch {
-      setActionError("Could not start payment.");
+      setActionError("Could not start card setup.");
     } finally {
       setPaying(false);
     }
@@ -128,14 +280,17 @@ export function BookingPaymentSection({
       <PaymentStepUpDialog
         open={stepUpOpen}
         busy={paying}
-        onClose={() => setStepUpOpen(false)}
+        onClose={() => {
+          setStepUpOpen(false);
+          setPendingAction(null);
+        }}
         onConfirm={(payload) => void payNowWithStepUp(payload)}
       />
       <StripeCheckoutPanel
         clientSecret={checkout.clientSecret}
         publishableKey={checkout.publishableKey}
         sessionId={checkout.sessionId}
-        title="Escrow payment"
+        title={checkout.clientSecret ? "Secure payment" : "Escrow payment"}
         onClose={checkout.close}
         onComplete={() => {
           checkout.close();
@@ -168,17 +323,63 @@ export function BookingPaymentSection({
             {payment.provider === "stripe" ? " · Stripe" : " · Ledger"}
           </p>
           {canPay ? (
-            <button
-              type="button"
-              className="ras-btn"
-              disabled={paying}
-              onClick={() => {
-                setActionError(null);
-                setStepUpOpen(true);
-              }}
-            >
-              {paying ? "Loading payment…" : "Pay now (job + 6% fee)"}
-            </button>
+            <div className="space-y-3">
+              {cards.length > 0 ? (
+                <ul className="space-y-2">
+                  {cards.map((card) => (
+                    <li
+                      key={card.id}
+                      className="flex flex-wrap items-center justify-between gap-2"
+                    >
+                      <span className="ras-help">
+                        {card.brand.toUpperCase()} •••• {card.last4}
+                        <span aria-hidden> · </span>
+                        Exp {String(card.expMonth).padStart(2, "0")}/
+                        {card.expYear}
+                      </span>
+                      <button
+                        type="button"
+                        className="ras-btn"
+                        disabled={paying}
+                        onClick={() =>
+                          openStepUp({
+                            kind: "saved_card",
+                            paymentMethodId: card.id,
+                          })
+                        }
+                      >
+                        Pay with this card
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="ras-help">
+                  No saved card yet. Pay now saves your card for next time, or
+                  add a card first.
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="ras-btn"
+                  disabled={paying}
+                  onClick={() => openStepUp({ kind: "checkout" })}
+                >
+                  {paying && pendingAction?.kind === "checkout"
+                    ? "Loading payment…"
+                    : "Pay now (job + 6% fee)"}
+                </button>
+                <button
+                  type="button"
+                  className="ras-btn-outline"
+                  disabled={paying}
+                  onClick={() => void addCard()}
+                >
+                  {cards.length > 0 ? "Add another card" : "Save a card"}
+                </button>
+              </div>
+            </div>
           ) : null}
           {actor === "pilot" ? (
             <PilotPaymentNextSteps

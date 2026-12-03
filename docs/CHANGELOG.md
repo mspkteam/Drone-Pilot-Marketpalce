@@ -4,6 +4,12 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.46] — 2026-12-03
+
+### Added
+
+- **Add payment method:** clients save a card on the billing page (and on an unpaid booking) with an in-page Stripe form. The card is stored on their Stripe customer as soon as they submit it.
+
 ## [0.28.45] — 2026-12-03
 
 ### Fixed

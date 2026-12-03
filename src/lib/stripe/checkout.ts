@@ -276,6 +276,37 @@ function safeClientReturnPath(path: string | undefined, fallback: string): strin
   return path;
 }
 
+/**
+ * In-page card save. SetupIntent attaches the card to this user's Stripe
+ * Customer as soon as they submit the form — no Checkout session to reconcile.
+ */
+export async function createClientCardSetupIntent(userId: string): Promise<
+  | { ok: true; clientSecret: string; publishableKey: string }
+  | { ok: false; error: string; status: 400 | 503 }
+> {
+  const publishableKey = getStripePublishableKey();
+  if (!publishableKey) {
+    return { ok: false, error: "Stripe publishable key is not configured.", status: 503 };
+  }
+  try {
+    const customer = await getOrCreateStripeCustomer(userId);
+    const intent = await getStripe().setupIntents.create({
+      customer,
+      usage: "off_session",
+      automatic_payment_methods: { enabled: true, allow_redirects: "never" },
+      metadata: { userId, kind: "client_setup" },
+    });
+    if (!intent.client_secret) {
+      return { ok: false, error: "Stripe did not return a card setup form.", status: 400 };
+    }
+    return { ok: true, clientSecret: intent.client_secret, publishableKey };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Could not start card setup.";
+    console.error("[stripe/checkout] setup intent failed", message);
+    return { ok: false, error: "Could not start card setup. Please try again.", status: 400 };
+  }
+}
+
 /** Setup-mode Embedded Checkout so a client can save a card. */
 export async function createClientSetupCheckout(input: {
   userId: string;

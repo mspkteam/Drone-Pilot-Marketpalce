@@ -12,6 +12,7 @@ import {
   PaymentStepUpDialog,
   type PaymentStepUpPayload,
 } from "@/components/payments/PaymentStepUpDialog";
+import { ClientSaveCardForm } from "@/components/payments/ClientSaveCardForm";
 import { StripeCheckoutPanel } from "@/components/stripe/StripeEmbeddedCheckout";
 import { useCheckoutReturnPoll } from "@/hooks/useCheckoutReturnPoll";
 import { useEmbeddedCheckout } from "@/hooks/useEmbeddedCheckout";
@@ -61,6 +62,7 @@ export function BookingPaymentSection({
     null,
   );
   const [actionError, setActionError] = useState<string | null>(null);
+  const [addingCard, setAddingCard] = useState(false);
   const checkout = useEmbeddedCheckout();
 
   const apiBase =
@@ -242,29 +244,6 @@ export function BookingPaymentSection({
     }
   }
 
-  async function addCard() {
-    if (actor !== "client") return;
-    setPaying(true);
-    setActionError(null);
-    try {
-      const returnPath = `/dashboard/client/bookings/${bookingId}?setup=success`;
-      const res = await fetch(METHODS_API, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ returnPath }),
-      });
-      const data = await res.json();
-      if (!res.ok || !checkout.openFromResponse(data)) {
-        setActionError(data.error ?? "Could not start card setup.");
-        return;
-      }
-    } catch {
-      setActionError("Could not start card setup.");
-    } finally {
-      setPaying(false);
-    }
-  }
-
   if (cancelled) return null;
   if (loading) {
     return <p className="ras-help">Loading payment details…</p>;
@@ -354,31 +333,38 @@ export function BookingPaymentSection({
                   ))}
                 </ul>
               ) : (
-                <p className="ras-help">
-                  No saved card yet. Pay now saves your card for next time, or
-                  add a card first.
-                </p>
+                <p className="ras-help">No saved card yet. Add a payment method, or pay now.</p>
               )}
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className="ras-btn"
-                  disabled={paying}
-                  onClick={() => openStepUp({ kind: "checkout" })}
-                >
-                  {paying && pendingAction?.kind === "checkout"
-                    ? "Loading payment…"
-                    : "Pay now (job + 6% fee)"}
-                </button>
-                <button
-                  type="button"
-                  className="ras-btn-outline"
-                  disabled={paying}
-                  onClick={() => void addCard()}
-                >
-                  {cards.length > 0 ? "Add another card" : "Save a card"}
-                </button>
-              </div>
+              {addingCard ? (
+                <ClientSaveCardForm
+                  onSaved={() => {
+                    setAddingCard(false);
+                    void load();
+                  }}
+                  onCancel={() => setAddingCard(false)}
+                />
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="ras-btn-primary"
+                    disabled={paying}
+                    onClick={() => openStepUp({ kind: "checkout" })}
+                  >
+                    {paying && pendingAction?.kind === "checkout"
+                      ? "Loading payment…"
+                      : "Pay now (job + 6% fee)"}
+                  </button>
+                  <button
+                    type="button"
+                    className="ras-btn-outline"
+                    disabled={paying}
+                    onClick={() => setAddingCard(true)}
+                  >
+                    {cards.length > 0 ? "Add another payment method" : "Add payment method"}
+                  </button>
+                </div>
+              )}
             </div>
           ) : null}
           {actor === "pilot" ? (

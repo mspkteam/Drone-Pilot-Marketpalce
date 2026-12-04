@@ -86,30 +86,37 @@ export function AdminJobReview({ job }: AdminJobReviewProps) {
   }
 
   return (
-    <div className="admin-job-approval-page">
+    <div className="admin-job-approval-page admin-job-approval-page--review">
       <section
         className="admin-job-approval-hero admin-ops-bracket-card"
         aria-label="Mission review"
       >
-        <div className="admin-ops-hero-glow" aria-hidden />
         <div className="admin-job-approval-hero-copy">
           <Link href="/dashboard/admin/jobs" className="admin-job-approval-back">
             ← Back to Job Approval
           </Link>
-          <p className="admin-ops-eyebrow">MISSION REVIEW</p>
+          <div className="admin-job-approval-hero-heading">
+            <p className="admin-ops-eyebrow">MISSION REVIEW</p>
+            <div className="admin-job-approval-review-badges">
+              <span className="admin-job-approval-status-pill">
+                {statusLabel(
+                  outcome === "approve"
+                    ? "open"
+                    : outcome === "reject"
+                      ? "rejected"
+                      : job.status,
+                )}
+              </span>
+              <span className="admin-job-approval-mission-id">
+                {job.id.slice(0, 8).toUpperCase()}
+              </span>
+            </div>
+          </div>
           <h1 className="admin-job-approval-hero-title">{job.title}</h1>
           <p className="admin-job-approval-hero-desc">
-            Full brief for moderation. Approve only after checking location, budget,
-            requirements, and risk.
+            Full brief for moderation. Approve only after checking location,
+            budget, requirements, and risk.
           </p>
-          <div className="admin-job-approval-review-badges">
-            <span className="admin-job-approval-status-pill">
-              {statusLabel(outcome === "approve" ? "open" : outcome === "reject" ? "rejected" : job.status)}
-            </span>
-            <span className="admin-job-approval-mission-id">
-              {job.id.slice(0, 8).toUpperCase()}
-            </span>
-          </div>
         </div>
       </section>
 

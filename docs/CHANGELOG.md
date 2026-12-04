@@ -4,6 +4,12 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.53] — 2026-12-04
+
+### Fixed
+
+- **Admin mission review layout:** Mission Brief fields use content-sized columns (no empty canyon on wide screens). Status sits with the review eyebrow. Approve/Reject stay grouped with the decide copy instead of stretching to opposite edges.
+
 ## [0.28.52] — 2026-12-04
 
 ### Changed

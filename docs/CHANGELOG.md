@@ -4,6 +4,12 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.51] — 2026-12-04
+
+### Changed
+
+- **Service region default:** pilot and client profile forms pre-select the marketplace region from country (e.g. Canada / United States → North America). Changing country updates the suggestion; users can still override.
+
 ## [0.28.50] — 2026-12-04
 
 ### Changed

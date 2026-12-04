@@ -14,7 +14,11 @@ import {
 } from "@/components/pilot/PilotProfileFormFields";
 import { CountrySelect } from "@/components/ui/CountrySelect";
 import { RegionSelect } from "@/components/ui/RegionSelect";
-import { SERVICE_RADIUS_MI_OPTIONS } from "@/lib/geo/regions";
+import {
+  resolveOperatingRegionCode,
+  SERVICE_RADIUS_MI_OPTIONS,
+  suggestOperatingRegionCode,
+} from "@/lib/geo/regions";
 import { validateComplianceAcknowledgments } from "@/lib/pilot/compliance";
 import { computePilotProfileStrength } from "@/lib/pilot/pilot-profile-strength";
 import {
@@ -136,9 +140,18 @@ function miToKm(mi: string): string {
   return String(Math.round(n * 1.60934));
 }
 
-function buildExtras(profile: PilotProfileDto | null): PilotUiExtras {
+function buildExtras(
+  profile: PilotProfileDto | null,
+  operatingRegions: Array<{ code: string; name: string }> = [],
+): PilotUiExtras {
   const form = profile ? pilotDtoToFormState(profile) : emptyPilotFormState;
   const extras = profile?.extras ?? emptyPilotProfileExtras();
+  const regionCodes = operatingRegions.map((region) => region.code);
+  const resolvedRegion = resolveOperatingRegionCode(
+    extras.operatingRegionCodes[0] ?? "",
+    form.locationCountry,
+    regionCodes,
+  );
   return {
     callSign: extras.callSign,
     droneEquipment: "",
@@ -148,7 +161,7 @@ function buildExtras(profile: PilotProfileDto | null): PilotUiExtras {
     serviceRadiusMi: kmToMi(form.serviceRadiusKm),
     hourlyRateDisplay: form.hourlyRateMin || form.hourlyRateMax || "",
     localChipIds: extras.localChipIds,
-    operatingRegionCodes: extras.operatingRegionCodes.slice(0, 1),
+    operatingRegionCodes: resolvedRegion ? [resolvedRegion] : [],
     avatarPreview: extras.avatarUrl,
     mainDrones: extras.mainDrones,
     payloads: extras.payloads,
@@ -243,7 +256,9 @@ export function PilotProfileCompletionView({
     }
     return base;
   });
-  const [extras, setExtras] = useState<PilotUiExtras>(() => buildExtras(profile));
+  const [extras, setExtras] = useState<PilotUiExtras>(() =>
+    buildExtras(profile, operatingRegions),
+  );
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -545,7 +560,7 @@ export function PilotProfileCompletionView({
   }
 
   function cancelEditing() {
-    setExtras(buildExtras(profile));
+    setExtras(buildExtras(profile, operatingRegions));
     if (profile) setForm(pilotDtoToFormState(profile));
     setIsEditing(false);
     clearStoredProfileDraft();
@@ -853,7 +868,14 @@ export function PilotProfileCompletionView({
                     value={form.locationCountry}
                     onChange={(locationCountry) => {
                       patchForm({ locationCountry });
-                      patchExtras({ locationRegion: "" });
+                      const suggested = suggestOperatingRegionCode(
+                        locationCountry,
+                        operatingRegions.map((region) => region.code),
+                      );
+                      patchExtras({
+                        locationRegion: "",
+                        operatingRegionCodes: suggested ? [suggested] : [],
+                      });
                     }}
                     disabled={fieldsLocked || loading}
                     required
@@ -915,6 +937,9 @@ export function PilotProfileCompletionView({
                       ))}
                     </select>
                   )}
+                  <p className="profile-onboarding-hint">
+                    Defaults from your country (e.g. Canada → North America). Change if needed.
+                  </p>
                 </div>
                 <div className="profile-onboarding-field">
                   <label className="profile-onboarding-label" htmlFor="serviceRadius">

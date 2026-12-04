@@ -14,20 +14,44 @@ export const REGION_CODE_TIMEZONES: Record<string, string> = {
 };
 
 const REGION_NAME_ALIASES: Array<{ match: RegExp; code: string }> = [
-  { match: /\bnorth\s*america\b|\busa\b|\bunited states\b|\bcanada\b/i, code: "north-america" },
   {
-    match: /\blatin\s*america\b|\bsouth\s*america\b|\bbrazil\b|\bmexico\b/i,
+    match:
+      /\bnorth\s*america\b|\busa\b|\bunited states\b|\bcanada\b/i,
+    code: "north-america",
+  },
+  {
+    match:
+      /\blatin\s*america\b|\bsouth\s*america\b|\bbrazil\b|\bmexico\b|\bargentina\b|\bchile\b|\bcolombia\b/i,
     code: "latin-america",
   },
-  { match: /\bwestern\s*europe\b|\buk\b|\bunited kingdom\b|\beurope\b/i, code: "western-europe" },
-  { match: /\beastern\s*europe\b|\bpoland\b|\bukraine\b/i, code: "eastern-europe" },
-  { match: /\bmiddle\s*east\b|\bdubai\b|\buæ\b|\bu\.?a\.?e\.?\b/i, code: "middle-east" },
-  { match: /\bafrica\b|\bsouth africa\b/i, code: "africa" },
   {
-    match: /\basia[\s-]*pacific\b|\bsingapore\b|\bjapan\b|\bindia\b|\bchina\b/i,
+    match:
+      /\bwestern\s*europe\b|\buk\b|\bunited kingdom\b|\bireland\b|\bfrance\b|\bgermany\b|\bspain\b|\bitaly\b|\bnetherlands\b|\bbelgium\b|\bswitzerland\b|\baustria\b|\bportugal\b|\bsweden\b|\bnorway\b|\bdenmark\b|\bfinland\b|\bgreece\b|\bturkey\b/i,
+    code: "western-europe",
+  },
+  {
+    match:
+      /\beastern\s*europe\b|\bpoland\b|\bukraine\b|\bczech\b|\bromania\b|\bhungary\b|\brussia\b/i,
+    code: "eastern-europe",
+  },
+  {
+    match:
+      /\bmiddle\s*east\b|\bdubai\b|\buæ\b|\bu\.?a\.?e\.?\b|\bunited arab emirates\b|\bsaudi arabia\b|\bisrael\b/i,
+    code: "middle-east",
+  },
+  {
+    match: /\bafrica\b|\bsouth africa\b|\begypt\b|\bnigeria\b|\bkenya\b/i,
+    code: "africa",
+  },
+  {
+    match:
+      /\basia[\s-]*pacific\b|\bsingapore\b|\bjapan\b|\bindia\b|\bchina\b|\bsouth korea\b|\bkorea\b|\bthailand\b|\bmalaysia\b|\bphilippines\b|\bindonesia\b|\bvietnam\b|\bhong kong\b|\btaiwan\b/i,
     code: "asia-pacific",
   },
-  { match: /\boceania\b|\baustralia\b|\bnew zealand\b/i, code: "oceania" },
+  {
+    match: /\boceania\b|\baustralia\b|\bnew zealand\b/i,
+    code: "oceania",
+  },
 ];
 
 /** ISO 3166-1 alpha-2 (and common aliases) → OperatingRegion.code */

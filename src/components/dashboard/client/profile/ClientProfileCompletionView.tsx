@@ -17,6 +17,10 @@ import { CLIENT_PROFILE_PROJECT_CHIPS } from "@/lib/client/client-profile-projec
 import { computeClientProfileStrength } from "@/lib/client/client-profile-strength";
 import { getClientProfileStatusLabel } from "@/lib/client/status";
 import { DEFAULT_COUNTRY } from "@/lib/geo/countries";
+import {
+  resolveOperatingRegionCode,
+  suggestOperatingRegionCode,
+} from "@/lib/geo/regions";
 import type { ClientProfileDto } from "@/types/client";
 
 type ClientProfileCompletionViewProps = {
@@ -44,15 +48,19 @@ const PREFERRED_CONTACTS = ["Email", "Phone", "Messages"] as const;
 function resolveServiceRegionCode(
   typicalProjectArea: string,
   regions: Array<{ code: string; name: string }>,
+  country?: string | null,
 ): string {
+  const codes = regions.map((r) => r.code);
   const raw = typicalProjectArea.trim();
-  if (!raw) return "";
-  const byCode = regions.find((r) => r.code === raw.toLowerCase());
-  if (byCode) return byCode.code;
-  const byName = regions.find(
-    (r) => r.name.toLowerCase() === raw.toLowerCase(),
-  );
-  return byName?.code ?? "";
+  if (raw) {
+    const byCode = regions.find((r) => r.code === raw.toLowerCase());
+    if (byCode) return byCode.code;
+    const byName = regions.find(
+      (r) => r.name.toLowerCase() === raw.toLowerCase(),
+    );
+    if (byName) return byName.code;
+  }
+  return resolveOperatingRegionCode("", country, codes);
 }
 
 function buildClientExtras(
@@ -63,15 +71,20 @@ function buildClientExtras(
   const form = profile ? clientDtoToFormState(profile) : emptyClientFormState;
   const prefs = profile?.preferences;
   const typicalProjectArea = prefs?.typicalProjectArea ?? "";
+  const serviceRegionCode = resolveServiceRegionCode(
+    typicalProjectArea,
+    operatingRegions,
+    form.billingCountry || DEFAULT_COUNTRY,
+  );
+  const selectedRegion = operatingRegions.find(
+    (r) => r.code === serviceRegionCode,
+  );
   return {
     roleTitle: prefs?.roleTitle ?? "",
     primaryEmail: accountEmail ?? "",
     preferredContact: prefs?.preferredContact ?? "Email",
-    typicalProjectArea,
-    serviceRegionCode: resolveServiceRegionCode(
-      typicalProjectArea,
-      operatingRegions,
-    ),
+    typicalProjectArea: selectedRegion?.name || typicalProjectArea,
+    serviceRegionCode,
     defaultBudgetRange: prefs?.defaultBudgetRange ?? "",
     approvalContact: prefs?.approvalContact || form.contactName,
     billingEmail: prefs?.billingEmail || accountEmail || "",
@@ -399,9 +412,20 @@ export function ClientProfileCompletionView({
                     id="billingCountry"
                     className="profile-onboarding-select"
                     value={form.billingCountry}
-                    onChange={(billingCountry) =>
-                      patchForm({ billingCountry, billingRegion: "" })
-                    }
+                    onChange={(billingCountry) => {
+                      const suggested = suggestOperatingRegionCode(
+                        billingCountry,
+                        operatingRegions.map((region) => region.code),
+                      );
+                      const region = operatingRegions.find(
+                        (r) => r.code === suggested,
+                      );
+                      patchForm({ billingCountry, billingRegion: "" });
+                      patchExtras({
+                        serviceRegionCode: suggested,
+                        typicalProjectArea: region?.name ?? "",
+                      });
+                    }}
                     disabled={fieldsLocked || loading}
                   />
                 </div>
@@ -463,6 +487,9 @@ export function ClientProfileCompletionView({
                       ))}
                     </select>
                   )}
+                  <p className="profile-onboarding-hint">
+                    Defaults from your country (e.g. Canada → North America). Change if needed.
+                  </p>
                 </div>
               </div>
             </div>

@@ -3,6 +3,42 @@
  * Values match what the app already stores (e.g. TX, ON).
  */
 
+import { regionCodeFromCountry } from "@/lib/format/timezone";
+
+/** Pick a marketplace operating-region code from country when the pilot/client left it blank. */
+export function suggestOperatingRegionCode(
+  country: string | null | undefined,
+  availableCodes: readonly string[],
+): string {
+  if (!availableCodes.length) return "";
+  const suggested = regionCodeFromCountry(country);
+  if (!suggested) return "";
+  const match = availableCodes.find(
+    (code) => code.trim().toLowerCase() === suggested,
+  );
+  return match ?? "";
+}
+
+/** Keep a saved code if still valid; otherwise suggest from country. */
+export function resolveOperatingRegionCode(
+  savedCode: string | null | undefined,
+  country: string | null | undefined,
+  availableCodes: readonly string[],
+): string {
+  const saved = (savedCode ?? "").trim();
+  if (
+    saved &&
+    availableCodes.some((code) => code.trim().toLowerCase() === saved.toLowerCase())
+  ) {
+    return (
+      availableCodes.find(
+        (code) => code.trim().toLowerCase() === saved.toLowerCase(),
+      ) ?? saved
+    );
+  }
+  return suggestOperatingRegionCode(country, availableCodes);
+}
+
 export type RegionOption = {
   code: string;
   label: string;

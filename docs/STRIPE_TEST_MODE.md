@@ -25,6 +25,12 @@ Copy the printed `whsec_...` into `STRIPE_WEBHOOK_SECRET` and restart `npm run d
 
 Trigger manually: `stripe trigger checkout.session.completed` (no metadata — will no-op) — prefer clicking through the real UI.
 
+## Card-only policy (required)
+
+Every Checkout session, SetupIntent, and PaymentIntent must use **USD card only** (`allowed_payment_method_types: ["card"]` via `src/lib/stripe/card-only.ts` / `embeddedCheckoutBaseParams`). Link is disabled; adaptive pricing is off.
+
+If Dashboard has redirect methods (BLIK, Pix, bank, etc.) enabled and a PaymentIntent is created without card-only, Stripe returns: *you must provide a return_url*. Fix the Intent — do not enable redirects on RAS.
+
 ## Test cards
 
 - Success: `4242 4242 4242 4242`, any future expiry/CVC/ZIP.

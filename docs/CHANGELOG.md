@@ -4,6 +4,12 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.54] — 2026-12-04
+
+### Fixed
+
+- **Platform payments (card-only):** shared `card-only` params for Checkout, SetupIntent, and saved-card PaymentIntents. Stops Stripe `return_url` errors when Dashboard has redirect methods enabled. 3DS confirm also passes `return_url`. Link and adaptive pricing stay off.
+
 ## [0.28.53] — 2026-12-04
 
 ### Fixed

@@ -136,6 +136,31 @@ describe("stripe webhook + cron security", () => {
     assert.match(src, /export async function finalizeEscrowPaymentIntent/);
   });
 
+  it("all Stripe Intents and Checkout sessions are card-only (no redirect methods)", () => {
+    const cardOnly = read("src/lib/stripe/card-only.ts");
+    const branding = read("src/lib/stripe/checkout-branding.ts");
+    const checkout = read("src/lib/stripe/checkout.ts");
+    const escrow = read("src/lib/stripe/escrow.ts");
+    const bookingPay = read("src/components/payments/BookingPaymentSection.tsx");
+
+    assert.match(cardOnly, /STRIPE_ALLOWED_PAYMENT_METHOD_TYPES/);
+    assert.match(cardOnly, /"card"/);
+    assert.match(branding, /STRIPE_ALLOWED_PAYMENT_METHOD_TYPES/);
+    assert.match(branding, /wallet_options:\s*\{\s*link:\s*\{\s*display:\s*"never"/);
+    assert.match(branding, /adaptive_pricing:\s*\{\s*enabled:\s*false/);
+    assert.match(checkout, /stripeCardOnlySetupIntentParams/);
+    assert.match(escrow, /stripeCardOnlyPaymentIntentParams/);
+    assert.match(
+      escrow.slice(
+        escrow.indexOf("export async function chargeEscrowWithSavedCard"),
+        escrow.indexOf("export async function finalizeEscrowPaymentIntent"),
+      ),
+      /stripeCardOnlyPaymentIntentParams/,
+    );
+    assert.match(bookingPay, /confirmCardPayment/);
+    assert.match(bookingPay, /return_url:\s*window\.location\.href/);
+  });
+
   it("dispute settlement never refunds the service fee", () => {
     const src = read("src/lib/stripe/escrow.ts");
     assert.match(src, /service fee is never refunded/);

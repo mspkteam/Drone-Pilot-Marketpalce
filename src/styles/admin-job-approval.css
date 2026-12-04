@@ -1167,3 +1167,101 @@
 .admin-job-approval-outcome .admin-job-approval-btn {
   margin-top: 0.25rem;
 }
+
+/* ── Mission review detail: layout / hierarchy (not a shrink pass) ── */
+.admin-job-approval-page--review {
+  gap: 1.25rem;
+}
+
+.admin-job-approval-page--review .admin-job-approval-hero-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: 0.25rem;
+}
+
+.admin-job-approval-page--review .admin-ops-eyebrow {
+  margin: 0;
+}
+
+.admin-job-approval-page--review .admin-job-approval-review-badges {
+  margin-top: 0;
+}
+
+.admin-job-approval-page--review .admin-job-approval-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--dashboard-card-border);
+  background: var(--color-card-warm-alt);
+}
+
+.admin-job-approval-page--review .admin-job-approval-panel-title {
+  margin: 0;
+}
+
+/*
+ * Brief fields: content-sized columns so wide screens don’t leave a
+ * canyon between Category and Location.
+ */
+.admin-job-approval-page--review .admin-job-approval-review-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14.5rem, 1fr));
+  gap: 1.125rem 1.5rem;
+  margin: 1.25rem 0 0;
+  max-width: 52rem;
+}
+
+.admin-job-approval-page--review .admin-job-approval-review-grid > div {
+  min-width: 0;
+}
+
+.admin-job-approval-page--review .admin-job-approval-review-desc {
+  max-width: 52rem;
+}
+
+.admin-job-approval-page--review .admin-job-approval-review-block {
+  max-width: 52rem;
+}
+
+/*
+ * Action bar: keep hint + buttons as one group instead of
+ * space-between stretching them to opposite edges.
+ */
+.admin-job-approval-page--review .admin-job-approval-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 1rem 1.5rem;
+}
+
+.admin-job-approval-page--review .admin-job-approval-next-steps--inline {
+  flex: 1 1 18rem;
+  min-width: 0;
+  max-width: 28rem;
+  margin-top: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.admin-job-approval-page--review .admin-job-approval-mission-actions {
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .admin-job-approval-page--review .admin-job-approval-mission-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .admin-job-approval-page--review .admin-job-approval-mission-actions .admin-job-approval-btn {
+    flex: 1 1 auto;
+  }
+}

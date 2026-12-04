@@ -106,6 +106,21 @@ export function validateCommissionRows(
   return null;
 }
 
+/** Manage-rules (Stripe fees, withdrawal, FX) are free-text labels — not percents. */
+export function validateManageRuleRows(
+  rows: ConfigCommissionRow[],
+): string | null {
+  for (const row of rows) {
+    if (!row.label.trim()) {
+      return "Manage rules: each row needs a label.";
+    }
+    if (!row.value.trim()) {
+      return `Manage rules: "${row.label}" needs a value.`;
+    }
+  }
+  return null;
+}
+
 function defaultManageRules(): ConfigCommissionRow[] {
   return [
     {
@@ -238,6 +253,10 @@ export async function savePersistedPlatformConfig(
   const gradeError = validateCommissionRows(next.gradeRates, "Grade commission");
   if (gradeError) {
     throw new Error(gradeError);
+  }
+  const manageError = validateManageRuleRows(next.manageRules);
+  if (manageError) {
+    throw new Error(manageError);
   }
 
   if (

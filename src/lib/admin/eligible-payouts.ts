@@ -16,7 +16,10 @@ export async function listAdminEligiblePayouts(): Promise<AdminEligiblePayoutIte
       status: "held",
       booking: {
         status: "completed",
-        dispute: null,
+        OR: [
+          { dispute: null },
+          { dispute: { status: { in: ["resolved", "closed"] } } },
+        ],
       },
     },
     include: {

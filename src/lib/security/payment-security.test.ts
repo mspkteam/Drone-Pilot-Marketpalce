@@ -80,13 +80,15 @@ describe("payment route security", () => {
     assert.match(due, /released: 0/);
   });
 
-  it("admin Run Payouts only releases pilot-requested held escrow", () => {
+  it("admin Run Payouts releases selected held escrow (request optional when IDs passed)", () => {
     const src = read("src/lib/stripe/escrow.ts");
     const admin = src.slice(
       src.indexOf("export async function processAdminPendingPayouts"),
       src.indexOf("Dispute resolution for Stripe-held funds"),
     );
-    assert.match(admin, /payoutRequestedAt: \{ not: null \}/);
+    assert.match(admin, /selectedIds \? \{\} : \{ payoutRequestedAt/);
+    assert.match(admin, /status: "held"/);
+    assert.match(admin, /status: "completed"/);
   });
 
   it("admin payments require commissions module permission", () => {

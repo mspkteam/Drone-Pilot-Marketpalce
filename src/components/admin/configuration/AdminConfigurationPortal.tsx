@@ -320,6 +320,10 @@ export function AdminConfigurationPortal({ canManage }: AdminConfigurationPortal
           {gradeRates.length ? (
             <>
               <h3 className="admin-config-section-title">By pilot grade (A-1 – A-6)</h3>
+              <p className="admin-config-row-desc" style={{ margin: "0 0 0.75rem" }}>
+                Reference only. Live marketplace take uses Default commission above, or a
+                Custom pilot rate when enabled.
+              </p>
               <ul className="admin-config-rows admin-config-rows--compact">
                 {gradeRates.map((row) => (
                   <EditableCommissionRow

@@ -32,9 +32,10 @@ export async function GET() {
 }
 
 /**
- * Manual admin run of pilot-requested payouts (held escrow → Connect transfer).
- * Body `{ paymentIds: string[] }` releases only selected rows that the pilot requested.
- * Never auto-releases — pilots must request first.
+ * Manual admin run of held escrow → Connect transfer.
+ * Body `{ paymentIds: string[] }` releases those selected held completed rows
+ * (pilot request optional when IDs are provided). Unscoped runs still prefer
+ * pilot-requested rows only.
  */
 export async function POST(request: Request) {
   const authResult = await requireAdminPermission("commissions", "runPayouts");

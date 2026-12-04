@@ -426,8 +426,44 @@ export async function finalizeEscrowHeld(input: {
   });
   if (claimed.count === 0) return;
 
+  // Ledger commission row while funds are held (collected on release).
+  const booking = await prisma.booking.findUnique({
+    where: { id: payment.bookingId },
+    select: {
+      commissionRate: true,
+      pilotProfileId: true,
+      status: true,
+      job: { select: { title: true } },
+    },
+  });
+  if (booking) {
+    const rate =
+      booking.commissionRate ??
+      (await getEffectiveCommissionRateForPilot(booking.pilotProfileId));
+    const amount = fromCents(
+      toCents(payment.amountGross) - toCents(payment.amountNet),
+    );
+    await prisma.commission.upsert({
+      where: { bookingId: payment.bookingId },
+      create: {
+        bookingId: payment.bookingId,
+        paymentId: payment.id,
+        rate,
+        amount,
+        currency: payment.currency,
+        status: "calculated",
+      },
+      update: {
+        paymentId: payment.id,
+        rate,
+        amount,
+        status: "calculated",
+      },
+    });
+  }
+
   if (shouldNotify) {
-    const title = payment.booking.job.title;
+    const title = booking?.job.title ?? payment.booking.job.title;
     await sendNotification({
       userId: payment.payeeUserId,
       type: "payment_update",
@@ -447,7 +483,7 @@ export async function finalizeEscrowHeld(input: {
   }
 
   // Booking may already be completed (paid late) — keep held for pilot request + admin Run Payouts.
-  if (payment.booking.status === "completed") {
+  if ((booking?.status ?? payment.booking.status) === "completed") {
     await notifyPilotHeldEscrowReady(payment.bookingId);
   }
 }
@@ -1200,10 +1236,15 @@ export async function processAdminPendingPayouts(
         ...(selectedIds ? { id: { in: selectedIds } } : {}),
         provider: "stripe",
         status: "held",
-        payoutRequestedAt: { not: null },
+        // Explicit admin selection can release without a pilot request.
+        // Unscoped Run Payouts still require pilot request.
+        ...(selectedIds ? {} : { payoutRequestedAt: { not: null } }),
         booking: {
           status: "completed",
-          dispute: null,
+          OR: [
+            { dispute: null },
+            { dispute: { status: { in: ["resolved", "closed"] } } },
+          ],
         },
       },
       select: { id: true, bookingId: true },
@@ -1236,7 +1277,7 @@ export async function processAdminPendingPayouts(
 
   if (selectedIds && completedHeld.length !== selectedIds.length) {
     notes.push(
-      "Some selected payments were skipped — only pilot-requested, held escrow on completed undisputed bookings can be released.",
+      "Some selected payments were skipped — only Stripe held escrow on completed, undisputed bookings can be released (Connect must be ready).",
     );
   }
 
@@ -1272,10 +1313,10 @@ export async function processAdminPendingPayouts(
   if (completedHeld.length === 0) {
     notes.push(
       selectedIds
-        ? "None of the selected payments were releasable. Pilots must request payout first."
+        ? "None of the selected payments were releasable. Need Stripe held + completed booking + Connect ready."
         : awaitingRequest > 0
-          ? `${awaitingRequest} held completed payment(s) await a pilot payout request before Run Payouts can transfer.`
-          : "No pilot-requested payouts ready to release.",
+          ? `${awaitingRequest} held completed payment(s) await a pilot request — or select them in Run Payouts to release now.`
+          : "No held completed payouts ready to release.",
     );
   }
 

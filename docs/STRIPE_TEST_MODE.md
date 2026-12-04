@@ -21,7 +21,13 @@ stripe login
 stripe listen --forward-to localhost:3000/api/stripe/webhook
 ```
 
-Copy the printed `whsec_...` into `STRIPE_WEBHOOK_SECRET` and restart `npm run dev`. Useful events: `checkout.session.completed`, `checkout.session.async_payment_failed`, `payment_intent.payment_failed`, `account.updated`, `charge.dispute.created`, `charge.dispute.closed` (the listener forwards all by default).
+Copy the printed `whsec_...` into `STRIPE_WEBHOOK_SECRET` and restart `npm run dev`. Dashboard / live endpoints must enable at least:
+`checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+`checkout.session.async_payment_failed`, `payment_intent.succeeded`,
+`payment_intent.payment_failed`, `account.updated`, `charge.dispute.created`,
+`charge.dispute.closed`.
+Saved-card escrow and dispute handling depend on the PaymentIntent / charge events
+(Checkout-only subscriptions are not enough). Local `stripe listen` forwards all by default.
 
 Trigger manually: `stripe trigger checkout.session.completed` (no metadata — will no-op) — prefer clicking through the real UI.
 

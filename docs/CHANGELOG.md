@@ -4,6 +4,16 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.57] — 2026-12-04
+
+### Fixed
+
+- **Stripe webhooks:** enabled PaymentIntent, async Checkout, and dispute events on the live endpoint (was Checkout + account only). Saved-card escrow safety net and chargebacks need those events.
+
+### Added
+
+- **Payment systems tests:** card-only policy, saved-card SetupIntent/UI/API, Fees & Commission manage-rule validation, escrow math, and payout gates. Live Stripe TEST smoke for SetupIntent + card-only PaymentIntent.
+
 ## [0.28.56] — 2026-12-04
 
 ### Fixed

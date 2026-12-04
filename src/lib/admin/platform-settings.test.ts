@@ -5,6 +5,8 @@ import {
   normalizeGradeRates,
   parseCommissionPercent,
   resolveGradeCommissionRate,
+  validateCommissionRows,
+  validateManageRuleRows,
 } from "@/lib/admin/platform-settings";
 
 describe("normalizeGradeRates", () => {
@@ -50,5 +52,34 @@ describe("resolveGradeCommissionRate", () => {
       "A-6",
     );
     assert.equal(rate, 0.12);
+  });
+});
+
+describe("Fees & Commission save validation", () => {
+  it("allows Stripe fee strings in manage rules", () => {
+    assert.equal(
+      validateManageRuleRows([
+        {
+          id: "payment-processing",
+          label: "Payment processing",
+          value: "2.9% + $0.3",
+        },
+      ]),
+      null,
+    );
+  });
+
+  it("keeps grade rates as percents only", () => {
+    assert.equal(
+      validateCommissionRows(defaultGradeRates(), "Grade commission"),
+      null,
+    );
+    assert.match(
+      validateCommissionRows(
+        [{ id: "grade-a1", label: "A-1", value: "$1.50" }],
+        "Grade commission",
+      ) ?? "",
+      /percent/i,
+    );
   });
 });

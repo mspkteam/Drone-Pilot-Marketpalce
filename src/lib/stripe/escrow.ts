@@ -1360,7 +1360,9 @@ export async function processAdminPendingPayouts(
 }
 
 /**
- * Dispute resolution for Stripe-held funds: refund client share, transfer pilot share.
+ * Dispute resolution for Stripe-held funds: refund client share only.
+ * Pilot share stays held as earnings — pilot must Request payout, then admin
+ * Run Payouts transfers. Never auto-transfers on dispute resolve.
  * Returns true when handled (caller should skip the internal ledger update).
  */
 export async function settleEscrowForDispute(
@@ -1372,8 +1374,9 @@ export async function settleEscrowForDispute(
     include: {
       booking: {
         include: {
+          job: { select: { title: true } },
           pilotProfile: {
-            select: { stripeConnectAccountId: true, stripeConnectStatus: true, userId: true },
+            select: { userId: true },
           },
         },
       },
@@ -1384,16 +1387,10 @@ export async function settleEscrowForDispute(
   if (!payment.providerPaymentId) return false;
 
   const stripe = getStripe();
-  const pilot = payment.booking.pilotProfile;
   const pilotCents = toCents(split.pilotAmount);
   // Client refund is job-side only — the 6% service fee is never refunded (Terms).
   const clientCents = toCents(split.clientAmount);
   const fullRefund = pilotCents === 0 && split.platformAmount === 0;
-  let note: string | null = null;
-
-  const pi = await stripe.paymentIntents.retrieve(payment.providerPaymentId);
-  const chargeId =
-    typeof pi.latest_charge === "string" ? pi.latest_charge : pi.latest_charge?.id;
 
   if (clientCents > 0) {
     await stripe.refunds.create(
@@ -1405,34 +1402,44 @@ export async function settleEscrowForDispute(
     );
   }
 
-  let transferId: string | null = null;
-  if (pilotCents > 0) {
-    if (pilot.stripeConnectAccountId && pilot.stripeConnectStatus === "complete") {
-      const t = await stripe.transfers.create(
-        {
-          amount: pilotCents,
-          currency: STRIPE_CURRENCY,
-          destination: pilot.stripeConnectAccountId,
-          transfer_group: `booking_${bookingId}`,
-          ...(chargeId ? { source_transaction: chargeId } : {}),
-          metadata: { bookingId, paymentId: payment.id, reason: "dispute_resolution" },
-        },
-        { idempotencyKey: `dispute_transfer_${payment.id}` },
-      );
-      transferId = t.id;
-    } else {
-      note = "Dispute payout pending: pilot payout account incomplete.";
-    }
+  if (fullRefund || pilotCents <= 0) {
+    await prisma.payment.update({
+      where: { id: payment.id },
+      data: {
+        status: "refunded",
+        amountNet: 0,
+        releasedAt: null,
+        stripeTransferId: null,
+        payoutRequestedAt: null,
+        releaseNote: "Dispute resolved — client refunded; no pilot payout.",
+      },
+    });
+    await prisma.commission.upsert({
+      where: { bookingId },
+      create: {
+        bookingId,
+        paymentId: payment.id,
+        rate: payment.booking.commissionRate ?? 0,
+        amount: 0,
+        currency: payment.currency,
+        status: "waived",
+      },
+      update: { amount: 0, status: "waived" },
+    });
+    return true;
   }
 
+  // Keep escrow held at the resolved pilot net. No Stripe Transfer here.
   await prisma.payment.update({
     where: { id: payment.id },
     data: {
-      status: fullRefund ? "refunded" : note ? "held" : "succeeded",
+      status: "held",
       amountNet: split.pilotAmount,
-      releasedAt: transferId ? new Date() : null,
-      stripeTransferId: transferId,
-      releaseNote: note,
+      releasedAt: null,
+      stripeTransferId: null,
+      payoutRequestedAt: null,
+      releaseNote:
+        "Dispute resolved — pilot share held. Request payout under Payouts.",
     },
   });
   await prisma.commission.upsert({
@@ -1441,15 +1448,26 @@ export async function settleEscrowForDispute(
       bookingId,
       paymentId: payment.id,
       rate: payment.booking.commissionRate ?? 0,
-      amount: fullRefund ? 0 : split.platformAmount,
+      amount: split.platformAmount,
       currency: payment.currency,
-      status: fullRefund ? "waived" : "collected",
+      status: "calculated",
     },
     update: {
-      amount: fullRefund ? 0 : split.platformAmount,
-      status: fullRefund ? "waived" : "collected",
+      paymentId: payment.id,
+      amount: split.platformAmount,
+      status: "calculated",
     },
   });
+
+  await sendNotification({
+    userId: payment.booking.pilotProfile.userId,
+    type: "payment_update",
+    title: "Dispute settled — request payout",
+    body: `Your share for "${payment.booking.job.title}" is held as earnings. Request payout under Payouts when ready.`,
+    payload: { ...bookingLink(bookingId), payouts: true },
+    forceEmail: true,
+  });
+
   return true;
 }
 

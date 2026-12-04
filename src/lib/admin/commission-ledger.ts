@@ -95,20 +95,33 @@ export async function getAdminCommissionsData(): Promise<AdminCommissionsRespons
   for (const row of missingCommission) {
     const rate = row.booking.commissionRate ?? commissionRate;
     const amount = commissionAmount(row.amountGross, rate);
-    await prisma.commission.upsert({
+    const existing = await prisma.commission.findUnique({
       where: { bookingId: row.bookingId },
-      create: {
+      select: { status: true, paymentId: true },
+    });
+    if (existing) {
+      // Orphan commission on the booking (no paymentId link) — link only.
+      // Never downgrade collected / rewrite settled amounts.
+      if (!existing.paymentId) {
+        await prisma.commission.update({
+          where: { bookingId: row.bookingId },
+          data: {
+            paymentId: row.id,
+            ...(existing.status !== "collected" && row.status === "succeeded"
+              ? { status: "collected" }
+              : {}),
+          },
+        });
+      }
+      continue;
+    }
+    await prisma.commission.create({
+      data: {
         bookingId: row.bookingId,
         paymentId: row.id,
         rate,
         amount,
         currency: row.currency,
-        status: row.status === "succeeded" ? "collected" : "calculated",
-      },
-      update: {
-        paymentId: row.id,
-        rate,
-        amount,
         status: row.status === "succeeded" ? "collected" : "calculated",
       },
     });

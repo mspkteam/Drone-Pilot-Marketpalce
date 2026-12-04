@@ -4,6 +4,12 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.56] — 2026-12-04
+
+### Fixed
+
+- **Escrow hold safety:** commission ledger writes no longer abort finalize after funds are claimed held (avoids missed payee notify on webhook retry). Backfill never downgrades collected commission rows.
+
 ## [0.28.55] — 2026-12-04
 
 ### Fixed

@@ -175,6 +175,20 @@ describe("stripe webhook + cron security", () => {
     );
   });
 
+  it("dispute settlement never auto-transfers pilot share", () => {
+    const src = read("src/lib/stripe/escrow.ts");
+    const settle = src.slice(
+      src.indexOf("export async function settleEscrowForDispute"),
+      src.indexOf("export async function handleStripeChargeDisputeOpened"),
+    );
+    assert.match(settle, /refunds\.create/);
+    assert.doesNotMatch(settle, /transfers\.create/);
+    assert.match(settle, /status:\s*"held"/);
+    assert.match(settle, /payoutRequestedAt:\s*null/);
+    assert.match(settle, /status:\s*"calculated"/);
+    assert.match(settle, /Request payout/);
+  });
+
   it("cron auth rejects missing bearer when secret is configured", async () => {
     const prev = process.env.CRON_SECRET;
     process.env.CRON_SECRET = "test-cron-secret";

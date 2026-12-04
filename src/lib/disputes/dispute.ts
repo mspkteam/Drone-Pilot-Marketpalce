@@ -752,7 +752,7 @@ async function applyResolutionPayment(
   split: DisputeSplit,
   agreedAmount: number,
 ) {
-  // Stripe-held escrow: refund / transfer via Stripe instead of ledger-only.
+  // Stripe-held escrow: refund client share only; pilot share stays held for Request payout.
   try {
     const { settleEscrowForDispute } = await import("@/lib/stripe/escrow");
     if (await settleEscrowForDispute(bookingId, split)) return;

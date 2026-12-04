@@ -4,6 +4,12 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.58] — 2026-12-04
+
+### Fixed
+
+- **Dispute resolve payouts:** resolving a dispute no longer Stripe-transfers the pilot share. Client refund still runs; pilot share stays **held** earnings so Request payout → admin Run Payouts remains the only release path.
+
 ## [0.28.57] — 2026-12-04
 
 ### Fixed

@@ -4,6 +4,15 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.55] — 2026-12-04
+
+### Fixed
+
+- **Commissions ledger:** creates/backfills Commission rows when escrow is held so the admin Commissions tab is not empty after payment.
+- **Run Payouts:** admin can select and release held completed escrow without waiting for a pilot request (Connect still required). Resolved disputes no longer block eligibility.
+- **Fees & Commission settings:** manage-rule values (e.g. `2.9% + $0.3`) save as free text; grade rates labeled as reference-only vs live default/custom rates.
+- **Pilot earnings:** clearer **Request payout** CTA to `/dashboard/pilot/payouts`.
+
 ## [0.28.54] — 2026-12-04
 
 ### Fixed

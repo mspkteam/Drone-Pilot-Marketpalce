@@ -4,6 +4,7 @@ import {
   parseCommissionPercent,
   savePersistedPlatformConfig,
   validateCommissionRows,
+  validateManageRuleRows,
 } from "@/lib/admin/platform-settings";
 import {
   requireAdminModuleView,
@@ -54,6 +55,12 @@ export async function PATCH(request: Request) {
     const gradeError = validateCommissionRows(body.gradeRates, "Grade commission");
     if (gradeError) {
       return NextResponse.json({ error: gradeError }, { status: 400 });
+    }
+  }
+  if (Array.isArray(body.manageRules)) {
+    const manageError = validateManageRuleRows(body.manageRules);
+    if (manageError) {
+      return NextResponse.json({ error: manageError }, { status: 400 });
     }
   }
 

@@ -56,7 +56,10 @@ export async function listPilotPayoutRequestables(
       status: "held",
       booking: {
         status: "completed",
-        dispute: null,
+        OR: [
+          { dispute: null },
+          { dispute: { status: { in: ["resolved", "closed"] } } },
+        ],
       },
     },
     include: {

@@ -49,8 +49,10 @@ export function AdminRunPayoutsModal({
         if (cancelled) return;
         const rows = data.payouts ?? [];
         setPayouts(rows);
+        // Prefer pilot-requested rows; otherwise pre-select all held so admin can act.
         const requested = rows.filter((row) => row.payoutRequestedAt);
-        setSelected(new Set(requested.map((row) => row.paymentId)));
+        const initial = requested.length > 0 ? requested : rows;
+        setSelected(new Set(initial.map((row) => row.paymentId)));
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -157,6 +159,16 @@ export function AdminRunPayoutsModal({
                 <button
                   type="button"
                   className="admin-commissions-ledger-btn"
+                  disabled={busy || payouts.length === 0}
+                  onClick={() =>
+                    setSelected(new Set(payouts.map((row) => row.paymentId)))
+                  }
+                >
+                  Select all held
+                </button>
+                <button
+                  type="button"
+                  className="admin-commissions-ledger-btn"
                   disabled={busy || !payouts.some((row) => row.payoutRequestedAt)}
                   onClick={selectRequested}
                 >
@@ -186,16 +198,14 @@ export function AdminRunPayoutsModal({
                         htmlFor={id}
                         className={`admin-commissions-payout-row${
                           checked ? " admin-commissions-payout-row--selected" : ""
-                        }${!requested ? " admin-commissions-payout-row--disabled" : ""}`}
+                        }`}
                       >
                         <input
                           id={id}
                           type="checkbox"
                           checked={checked}
-                          disabled={busy || !requested}
-                          onChange={() => {
-                            if (requested) toggle(row.paymentId);
-                          }}
+                          disabled={busy}
+                          onChange={() => toggle(row.paymentId)}
                         />
                         <span className="admin-commissions-payout-copy">
                           <span className="admin-commissions-payout-title">
@@ -205,7 +215,7 @@ export function AdminRunPayoutsModal({
                             {row.pilotName} · {row.clientName}
                             {requested
                               ? " · Requested by pilot"
-                              : " · Awaiting pilot request"}
+                              : " · Not requested (admin can still release)"}
                             {!row.connectReady ? " · Connect incomplete" : ""}
                           </span>
                         </span>

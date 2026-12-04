@@ -74,6 +74,46 @@ export async function getAdminCommissionsData(): Promise<AdminCommissionsRespons
     data: { status: "collected" },
   });
 
+  // Backfill commission rows for held Stripe escrow that never got one.
+  const missingCommission = await prisma.payment.findMany({
+    where: {
+      provider: "stripe",
+      status: { in: ["held", "held_dispute", "succeeded"] },
+      commission: null,
+    },
+    select: {
+      id: true,
+      bookingId: true,
+      amountGross: true,
+      amountNet: true,
+      currency: true,
+      status: true,
+      booking: { select: { commissionRate: true } },
+    },
+    take: 100,
+  });
+  for (const row of missingCommission) {
+    const rate = row.booking.commissionRate ?? commissionRate;
+    const amount = commissionAmount(row.amountGross, rate);
+    await prisma.commission.upsert({
+      where: { bookingId: row.bookingId },
+      create: {
+        bookingId: row.bookingId,
+        paymentId: row.id,
+        rate,
+        amount,
+        currency: row.currency,
+        status: row.status === "succeeded" ? "collected" : "calculated",
+      },
+      update: {
+        paymentId: row.id,
+        rate,
+        amount,
+        status: row.status === "succeeded" ? "collected" : "calculated",
+      },
+    });
+  }
+
   const payments = await prisma.payment.findMany({
     include: {
       commission: true,
@@ -116,9 +156,13 @@ export async function getAdminCommissionsData(): Promise<AdminCommissionsRespons
       clientName,
       amountGross: payment.amountGross,
       amountNet: payment.amountNet,
-      commissionAmount: commissionAmount(payment.amountGross, commissionRate),
+      commissionAmount:
+        payment.commission?.amount ??
+        commissionAmount(payment.amountGross, commissionRate),
       currency: payment.currency,
-      ratePercent,
+      ratePercent: payment.commission
+        ? Math.round(payment.commission.rate * 100)
+        : ratePercent,
       status: mapLedgerStatus({
         provider: payment.provider,
         paymentStatus: payment.status,

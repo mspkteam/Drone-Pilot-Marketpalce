@@ -4,6 +4,17 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.50] — 2026-12-04
+
+### Changed
+
+- **Admin edit pilot profile:** license country, location country, US/Canada region, profile status, and service radius use prepared dropdowns so admins cannot mistype those values.
+- **Pilot & client profile completion:** country, state/province, and service radius use prepared dropdowns. **Service region** is a single select (not multi-chip) and sits with the location fields. Same pattern on pilot settings.
+
+### Fixed
+
+- **Request Wings:** fields that do not apply to the selected wing type are disabled (not only faded), so uploads and inputs cannot be used for the wrong wing.
+
 ## [0.28.49] — 2026-12-03
 
 ### Fixed

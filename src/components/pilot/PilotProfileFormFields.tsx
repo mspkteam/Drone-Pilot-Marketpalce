@@ -3,7 +3,9 @@
 import { ComplianceChecklist } from "@/components/pilot/ComplianceChecklist";
 import { CountrySelect } from "@/components/ui/CountrySelect";
 import { FormField, inputClassName } from "@/components/ui/FormField";
+import { RegionSelect } from "@/components/ui/RegionSelect";
 import { DEFAULT_COUNTRY } from "@/lib/geo/countries";
+import { SERVICE_RADIUS_KM_OPTIONS } from "@/lib/geo/regions";
 import { PILOT_SERVICE_OPTIONS } from "@/types/pilot";
 import { cn } from "@/lib/utils";
 
@@ -110,6 +112,28 @@ export function PilotProfileFormFields({
       <section className="space-y-4">
         <h2 className="text-lg font-semibold text-gold-light">Location & service area</h2>
         <div className="grid gap-4 sm:grid-cols-2">
+          <FormField label="Country" htmlFor="locationCountry" required>
+            <CountrySelect
+              id="locationCountry"
+              className={inputClassName}
+              value={form.locationCountry}
+              onChange={(locationCountry) =>
+                onChange({ locationCountry, locationRegion: "" })
+              }
+              disabled={disabled}
+              required
+            />
+          </FormField>
+          <FormField label="State / region" htmlFor="locationRegion">
+            <RegionSelect
+              id="locationRegion"
+              className={inputClassName}
+              country={form.locationCountry || DEFAULT_COUNTRY}
+              value={form.locationRegion}
+              onChange={(locationRegion) => onChange({ locationRegion })}
+              disabled={disabled}
+            />
+          </FormField>
           <FormField label="City" htmlFor="locationCity" required>
             <input
               id="locationCity"
@@ -119,39 +143,33 @@ export function PilotProfileFormFields({
               disabled={disabled}
             />
           </FormField>
-          <FormField label="State / region" htmlFor="locationRegion">
-            <input
-              id="locationRegion"
-              className={inputClassName}
-              value={form.locationRegion}
-              onChange={(e) => onChange({ locationRegion: e.target.value })}
-              disabled={disabled}
-            />
-          </FormField>
-          <FormField label="Country" htmlFor="locationCountry" required>
-            <CountrySelect
-              id="locationCountry"
-              className={inputClassName}
-              value={form.locationCountry}
-              onChange={(locationCountry) => onChange({ locationCountry })}
-              disabled={disabled}
-              required
-            />
-          </FormField>
           <FormField
             label="Service radius (km)"
             htmlFor="serviceRadiusKm"
             hint="How far you will travel for jobs."
           >
-            <input
+            <select
               id="serviceRadiusKm"
-              type="number"
-              min={0}
               className={inputClassName}
               value={form.serviceRadiusKm}
               onChange={(e) => onChange({ serviceRadiusKm: e.target.value })}
               disabled={disabled}
-            />
+            >
+              <option value="">Select radius</option>
+              {form.serviceRadiusKm &&
+              !(SERVICE_RADIUS_KM_OPTIONS as readonly number[]).includes(
+                Number(form.serviceRadiusKm),
+              ) ? (
+                <option value={form.serviceRadiusKm}>
+                  {form.serviceRadiusKm} km
+                </option>
+              ) : null}
+              {SERVICE_RADIUS_KM_OPTIONS.map((km) => (
+                <option key={km} value={String(km)}>
+                  {km} km
+                </option>
+              ))}
+            </select>
           </FormField>
         </div>
       </section>

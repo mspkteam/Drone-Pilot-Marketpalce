@@ -3,9 +3,9 @@ import type { ClientFormState } from "@/components/client/ClientProfileFormField
 
 type ClientUiState = {
   roleTitle: string;
-  location: string;
   projectTypes: string[];
   paymentConnected: boolean;
+  serviceRegionCode?: string;
 };
 
 export function computeClientProfileStrength(

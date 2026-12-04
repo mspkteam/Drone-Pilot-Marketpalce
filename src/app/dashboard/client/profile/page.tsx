@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { ClientProfileCompletionView } from "@/components/dashboard/client/profile/ClientProfileCompletionView";
 import { DashboardPageLayout } from "@/components/dashboard";
+import { listActiveOperatingRegions } from "@/lib/admin/regions";
 import {
   getClientProfileByUserId,
   toClientProfileDto,
@@ -18,12 +19,17 @@ export default async function ClientProfilePage() {
 
   const profile = await getClientProfileByUserId(session.user.id);
   const profileDto = profile ? toClientProfileDto(profile) : null;
+  const operatingRegions = (await listActiveOperatingRegions()).map((r) => ({
+    code: r.code,
+    name: r.name,
+  }));
 
   return (
     <DashboardPageLayout className="profile-onboarding-shell">
       <ClientProfileCompletionView
         profile={profileDto}
         accountEmail={session.user.email ?? undefined}
+        operatingRegions={operatingRegions}
       />
     </DashboardPageLayout>
   );

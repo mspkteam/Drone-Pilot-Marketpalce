@@ -6,9 +6,12 @@ import { signOut } from "next-auth/react";
 import { AccountTwoFactorPanel } from "@/components/account/AccountTwoFactorPanel";
 import { PilotDeactivateModal } from "./PilotDeactivateModal";
 import { PilotSettingsCheckbox } from "./PilotSettingsCheckbox";
+import { CountrySelect } from "@/components/ui/CountrySelect";
 import { PasswordField } from "@/components/ui/PasswordField";
+import { RegionSelect } from "@/components/ui/RegionSelect";
 import type { AccountDto } from "@/types/account";
 import type { PilotProfileDto } from "@/types/pilot";
+import { DEFAULT_COUNTRY } from "@/lib/geo/countries";
 import { PILOT_NOTIFICATION_DEFAULTS } from "@/lib/pilot/profile-extras";
 
 const ROLE_LABELS: Record<string, string> = {
@@ -400,6 +403,30 @@ export function PilotAccountSettings() {
                       {new Date(account.createdAt).toLocaleDateString()}
                     </p>
                   </div>
+                  <label className="pilot-settings-field" htmlFor="pilot-country">
+                    <span className="pilot-settings-label">Country</span>
+                    <CountrySelect
+                      id="pilot-country"
+                      className="pilot-settings-input"
+                      value={locationCountry || DEFAULT_COUNTRY}
+                      onChange={(next) => {
+                        setLocationCountry(next);
+                        setLocationRegion("");
+                      }}
+                      disabled={savingPersonal}
+                    />
+                  </label>
+                  <label className="pilot-settings-field" htmlFor="pilot-region">
+                    <span className="pilot-settings-label">State / Region</span>
+                    <RegionSelect
+                      id="pilot-region"
+                      className="pilot-settings-input"
+                      country={locationCountry || DEFAULT_COUNTRY}
+                      value={locationRegion}
+                      onChange={setLocationRegion}
+                      disabled={savingPersonal}
+                    />
+                  </label>
                   <label className="pilot-settings-field" htmlFor="pilot-city">
                     <span className="pilot-settings-label">City</span>
                     <input
@@ -410,32 +437,6 @@ export function PilotAccountSettings() {
                       value={locationCity}
                       onChange={(e) => setLocationCity(e.target.value)}
                       autoComplete="address-level2"
-                      disabled={savingPersonal}
-                    />
-                  </label>
-                  <label className="pilot-settings-field" htmlFor="pilot-region">
-                    <span className="pilot-settings-label">State / Region</span>
-                    <input
-                      id="pilot-region"
-                      name="locationRegion"
-                      type="text"
-                      className="pilot-settings-input"
-                      value={locationRegion}
-                      onChange={(e) => setLocationRegion(e.target.value)}
-                      autoComplete="address-level1"
-                      disabled={savingPersonal}
-                    />
-                  </label>
-                  <label className="pilot-settings-field" htmlFor="pilot-country">
-                    <span className="pilot-settings-label">Country</span>
-                    <input
-                      id="pilot-country"
-                      name="locationCountry"
-                      type="text"
-                      className="pilot-settings-input"
-                      value={locationCountry}
-                      onChange={(e) => setLocationCountry(e.target.value)}
-                      autoComplete="country-name"
                       disabled={savingPersonal}
                     />
                   </label>

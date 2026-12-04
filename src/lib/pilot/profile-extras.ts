@@ -111,9 +111,11 @@ export function serializeProfileExtrasJson(extras: PilotProfileExtras): string {
       .map((item) => item.trim().slice(0, PAYLOAD_MAX))
       .filter(Boolean),
     localChipIds: (extras.localChipIds ?? []).filter(Boolean),
+    // One service region only — keep the first selected code.
     operatingRegionCodes: (extras.operatingRegionCodes ?? [])
       .map((code) => code.trim().toLowerCase())
-      .filter(Boolean),
+      .filter(Boolean)
+      .slice(0, 1),
     avatarUrl: extras.avatarUrl,
     notifications: extras.notifications ?? { ...PILOT_NOTIFICATION_DEFAULTS },
   } satisfies PilotProfileExtras);

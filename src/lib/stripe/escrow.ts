@@ -426,7 +426,8 @@ export async function finalizeEscrowHeld(input: {
   });
   if (claimed.count === 0) return;
 
-  // Ledger commission row while funds are held (collected on release).
+  // Ledger commission while held (collected on release). Never block escrow hold
+  // if the ledger write fails — webhook retries would skip notify after claim.
   const booking = await prisma.booking.findUnique({
     where: { id: payment.bookingId },
     select: {
@@ -437,29 +438,48 @@ export async function finalizeEscrowHeld(input: {
     },
   });
   if (booking) {
-    const rate =
-      booking.commissionRate ??
-      (await getEffectiveCommissionRateForPilot(booking.pilotProfileId));
-    const amount = fromCents(
-      toCents(payment.amountGross) - toCents(payment.amountNet),
-    );
-    await prisma.commission.upsert({
-      where: { bookingId: payment.bookingId },
-      create: {
-        bookingId: payment.bookingId,
-        paymentId: payment.id,
-        rate,
-        amount,
-        currency: payment.currency,
-        status: "calculated",
-      },
-      update: {
-        paymentId: payment.id,
-        rate,
-        amount,
-        status: "calculated",
-      },
-    });
+    try {
+      const rate =
+        booking.commissionRate ??
+        (await getEffectiveCommissionRateForPilot(booking.pilotProfileId));
+      const amount = fromCents(
+        toCents(payment.amountGross) - toCents(payment.amountNet),
+      );
+      const existing = await prisma.commission.findUnique({
+        where: { bookingId: payment.bookingId },
+        select: { status: true },
+      });
+      if (existing?.status === "collected") {
+        await prisma.commission.update({
+          where: { bookingId: payment.bookingId },
+          data: { paymentId: payment.id },
+        });
+      } else {
+        await prisma.commission.upsert({
+          where: { bookingId: payment.bookingId },
+          create: {
+            bookingId: payment.bookingId,
+            paymentId: payment.id,
+            rate,
+            amount,
+            currency: payment.currency,
+            status: "calculated",
+          },
+          update: {
+            paymentId: payment.id,
+            rate,
+            amount,
+            status: "calculated",
+          },
+        });
+      }
+    } catch (err) {
+      console.error(
+        "[stripe/escrow] commission ledger after hold failed",
+        payment.id,
+        err,
+      );
+    }
   }
 
   if (shouldNotify) {
@@ -1173,7 +1193,10 @@ export type AdminPendingPayoutDiagnostics = {
 
 export type ProcessAdminPendingPayoutsOptions = {
   now?: Date;
-  /** When set, only these payment IDs are considered (must also be pilot-requested). */
+  /**
+   * When set, only these payment IDs are considered (held + completed + Connect).
+   * Pilot request is optional for an explicit selection; unscoped runs still require it.
+   */
   paymentIds?: string[];
   /** @deprecated Ignored — escrow is never auto-released. */
   includeAutoRelease?: boolean;

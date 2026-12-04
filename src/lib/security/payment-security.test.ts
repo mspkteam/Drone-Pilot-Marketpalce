@@ -66,6 +66,8 @@ describe("payment route security", () => {
     );
     assert.match(finalize, /notifyPilotHeldEscrowReady/);
     assert.doesNotMatch(finalize, /releaseEscrowForBooking/);
+    // Commission ledger must not abort hold + notify if it fails.
+    assert.match(finalize, /commission ledger after hold failed/);
     assert.match(src, /handleEscrowCheckoutCompleted/);
   });
 

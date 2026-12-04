@@ -39,18 +39,15 @@ export function AdminSupportChat({
         className="admin-support-hero admin-ops-bracket-card"
         aria-label="Support Chat"
       >
-        <div className="admin-ops-hero-glow" aria-hidden />
         <div className="admin-support-hero-copy">
-          <p className="admin-ops-eyebrow">ACCOUNT / SUPPORT</p>
-          <h1 className="admin-support-hero-title">Support Chat</h1>
+          <div className="admin-support-hero-heading">
+            <p className="admin-ops-eyebrow">ACCOUNT / SUPPORT</p>
+            <h1 className="admin-support-hero-title">Support Chat</h1>
+          </div>
           <p className="admin-support-hero-desc">
-            Contact Ground Control for account, project, payment, verification,
-            or platform support.
-          </p>
-          <p className="admin-support-hero-note">
             {readOnly
-              ? "Moderators can view support conversations and attachments but cannot reply or change status."
-              : "Manage and reply to platform support conversations. Status changes apply to the requester experience."}
+              ? "View-only — cannot reply or change status."
+              : "Reply to tickets and update status for the requester."}
           </p>
         </div>
         <div className="admin-support-hero-actions">

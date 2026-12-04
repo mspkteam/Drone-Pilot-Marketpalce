@@ -4,6 +4,12 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.52] — 2026-12-04
+
+### Changed
+
+- **Admin Support Chat:** compact fitted layout — shorter header, denser list/thread chrome, inbox fills the viewport so the page no longer sprawls.
+
 ## [0.28.51] — 2026-12-04
 
 ### Changed

@@ -147,7 +147,10 @@ export function BookingPaymentSection({
       setActionError("Could not load Stripe to confirm the payment.");
       return;
     }
-    const result = await stripe.confirmCardPayment(clientSecret);
+    const result = await stripe.confirmCardPayment(clientSecret, {
+      // Needed if Stripe uses a redirect-based 3DS challenge.
+      return_url: window.location.href,
+    });
     if (result.error) {
       setActionError(result.error.message ?? "Card authentication failed.");
       return;

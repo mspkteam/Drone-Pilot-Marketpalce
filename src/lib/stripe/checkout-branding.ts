@@ -1,4 +1,5 @@
 import type Stripe from "stripe";
+import { STRIPE_ALLOWED_PAYMENT_METHOD_TYPES } from "@/lib/stripe/card-only";
 
 /**
  * Embedded Checkout branding (colors / name / shape only).
@@ -44,7 +45,7 @@ export function embeddedCheckoutBaseParams(
     ...(options?.mode !== "setup" ? { submit_type: "pay" as const } : {}),
     // Card only, in USD. Automatic methods were opening Stripe Link (a code
     // emailed to the account) and a currency picker before the card form.
-    allowed_payment_method_types: ["card"],
+    allowed_payment_method_types: [...STRIPE_ALLOWED_PAYMENT_METHOD_TYPES],
     wallet_options: { link: { display: "never" } },
     adaptive_pricing: { enabled: false },
   } as Stripe.Checkout.SessionCreateParams;

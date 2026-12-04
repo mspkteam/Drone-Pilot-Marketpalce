@@ -3,6 +3,7 @@ import { getEffectiveCommissionRateForPilot } from "@/lib/admin/pilot-rates";
 import { calculateCommission } from "@/lib/commission/constants";
 import { prisma } from "@/lib/db";
 import { sendNotification } from "@/lib/notifications/notify";
+import { stripeCardOnlyPaymentIntentParams } from "@/lib/stripe/card-only";
 import { getAppBaseUrl, getStripe, isStripeConfigured } from "@/lib/stripe/client";
 import {
   embeddedCheckoutBaseParams,
@@ -270,6 +271,7 @@ export async function chargeEscrowWithSavedCard(
 
   let pi: Stripe.PaymentIntent;
   try {
+    // Card only — Dashboard redirect methods need return_url on confirm:true.
     pi = await stripe.paymentIntents.create(
       {
         amount: totalCents,
@@ -280,8 +282,9 @@ export async function chargeEscrowWithSavedCard(
         off_session: false,
         transfer_group: `booking_${bookingId}`,
         metadata,
+        ...stripeCardOnlyPaymentIntentParams,
       },
-      { idempotencyKey: `escrow_pm_${payment.id}_${paymentMethodId}` },
+      { idempotencyKey: `escrow_pm_card_${payment.id}_${paymentMethodId}` },
     );
   } catch (err) {
     const message =

@@ -15,6 +15,7 @@ import {
 } from "@/lib/client/settings-notifications";
 import { AccountTwoFactorPanel } from "@/components/account/AccountTwoFactorPanel";
 import { CountrySelect } from "@/components/ui/CountrySelect";
+import { RegionSelect } from "@/components/ui/RegionSelect";
 import { PasswordField } from "@/components/ui/PasswordField";
 import { DEFAULT_COUNTRY } from "@/lib/geo/countries";
 import type { AccountDto } from "@/types/account";
@@ -335,28 +336,32 @@ export function ClientAccountSettings() {
               />
             </label>
             <label className="client-settings-field">
-              <span className="client-settings-label">City</span>
-              <input
-                className="client-settings-input"
-                value={profileForm.billingCity}
-                onChange={(e) => updateForm({ billingCity: e.target.value })}
-              />
-            </label>
-            <label className="client-settings-field">
-              <span className="client-settings-label">State / region</span>
-              <input
-                className="client-settings-input"
-                value={profileForm.billingRegion}
-                onChange={(e) => updateForm({ billingRegion: e.target.value })}
-              />
-            </label>
-            <label className="client-settings-field">
               <span className="client-settings-label">Country</span>
               <CountrySelect
                 id="billingCountry"
                 className="client-settings-input"
                 value={profileForm.billingCountry || DEFAULT_COUNTRY}
-                onChange={(billingCountry) => updateForm({ billingCountry })}
+                onChange={(billingCountry) =>
+                  updateForm({ billingCountry, billingRegion: "" })
+                }
+              />
+            </label>
+            <label className="client-settings-field">
+              <span className="client-settings-label">State / region</span>
+              <RegionSelect
+                id="billingRegion"
+                className="client-settings-input"
+                country={profileForm.billingCountry || DEFAULT_COUNTRY}
+                value={profileForm.billingRegion}
+                onChange={(billingRegion) => updateForm({ billingRegion })}
+              />
+            </label>
+            <label className="client-settings-field">
+              <span className="client-settings-label">City</span>
+              <input
+                className="client-settings-input"
+                value={profileForm.billingCity}
+                onChange={(e) => updateForm({ billingCity: e.target.value })}
               />
             </label>
             <label className="client-settings-field">

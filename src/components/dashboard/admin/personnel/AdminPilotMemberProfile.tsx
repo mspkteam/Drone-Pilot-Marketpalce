@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { WingDefinitionDto } from "@/types/wing";
 import { PilotStatusBadge } from "@/components/pilot/PilotStatusBadge";
+import { CountrySelect } from "@/components/ui/CountrySelect";
+import { RegionSelect } from "@/components/ui/RegionSelect";
 import { isPublicPilotProfileEnabled } from "@/lib/public-access";
 import type { AdminMemberDetailDto } from "@/lib/admin/member-detail";
 import { HONORARY_GRADE_OPTIONS } from "@/lib/admin/pilot-grades";
@@ -12,9 +14,18 @@ import {
   PROVIDER_ORG_ROLE_DEFINITIONS,
   type ProviderOrgRole,
 } from "@/lib/admin/provider-org-roles";
+import { SERVICE_RADIUS_KM_OPTIONS } from "@/lib/geo/regions";
 import { LIVE_MEMBERSHIP_TIER_DEFINITIONS } from "@/lib/membership/tiers";
 import { TIER_CODE_TO_PRICING_PLAN_CODE } from "@/lib/membership/pricing-tier-codes";
-import type { PilotProfileStatus } from "@/types/pilot";
+import { PILOT_PROFILE_STATUSES, type PilotProfileStatus } from "@/types/pilot";
+
+const PILOT_STATUS_LABELS: Record<PilotProfileStatus, string> = {
+  draft: "Draft",
+  pending_review: "Pending review",
+  approved: "Approved",
+  rejected: "Rejected",
+  suspended: "Suspended",
+};
 
 type PilotDetail = NonNullable<AdminMemberDetailDto["pilotDetail"]>;
 
@@ -735,10 +746,12 @@ export function AdminPilotMemberProfile({
               </label>
               <label className="admin-personnel-edit-field">
                 <span>License country</span>
-                <input
+                <CountrySelect
+                  id="admin-pilot-license-country"
                   value={licenseCountry}
-                  onChange={(e) => setLicenseCountry(e.target.value)}
+                  onChange={setLicenseCountry}
                   disabled={saving}
+                  allowEmpty
                 />
               </label>
               <label className="admin-personnel-edit-field">
@@ -748,11 +761,11 @@ export function AdminPilotMemberProfile({
                   onChange={(e) => setStatus(e.target.value)}
                   disabled={saving}
                 >
-                  <option value="draft">draft</option>
-                  <option value="pending_review">pending_review</option>
-                  <option value="approved">approved</option>
-                  <option value="rejected">rejected</option>
-                  <option value="suspended">suspended</option>
+                  {PILOT_PROFILE_STATUSES.map((value) => (
+                    <option key={value} value={value}>
+                      {PILOT_STATUS_LABELS[value]}
+                    </option>
+                  ))}
                 </select>
               </label>
               <label className="admin-personnel-edit-field">
@@ -761,34 +774,52 @@ export function AdminPilotMemberProfile({
                   value={locationCity}
                   onChange={(e) => setLocationCity(e.target.value)}
                   disabled={saving}
+                  autoComplete="address-level2"
                 />
               </label>
               <label className="admin-personnel-edit-field">
                 <span>Region / state</span>
-                <input
+                <RegionSelect
+                  id="admin-pilot-location-region"
+                  country={locationCountry}
                   value={locationRegion}
-                  onChange={(e) => setLocationRegion(e.target.value)}
+                  onChange={setLocationRegion}
                   disabled={saving}
                 />
               </label>
               <label className="admin-personnel-edit-field">
                 <span>Country</span>
-                <input
+                <CountrySelect
+                  id="admin-pilot-location-country"
                   value={locationCountry}
-                  onChange={(e) => setLocationCountry(e.target.value)}
+                  onChange={(next) => {
+                    setLocationCountry(next);
+                    setLocationRegion("");
+                  }}
                   disabled={saving}
+                  allowEmpty
                 />
               </label>
               <label className="admin-personnel-edit-field">
                 <span>Service radius (km)</span>
-                <input
-                  type="number"
-                  min={0}
-                  step={1}
+                <select
                   value={serviceRadiusKm}
                   onChange={(e) => setServiceRadiusKm(e.target.value)}
                   disabled={saving}
-                />
+                >
+                  <option value="">Select radius</option>
+                  {serviceRadiusKm &&
+                  !(SERVICE_RADIUS_KM_OPTIONS as readonly number[]).includes(
+                    Number(serviceRadiusKm),
+                  ) ? (
+                    <option value={serviceRadiusKm}>{serviceRadiusKm} km</option>
+                  ) : null}
+                  {SERVICE_RADIUS_KM_OPTIONS.map((km) => (
+                    <option key={km} value={String(km)}>
+                      {km} km
+                    </option>
+                  ))}
+                </select>
               </label>
               <label className="admin-personnel-edit-field">
                 <span>Hourly rate min ($)</span>

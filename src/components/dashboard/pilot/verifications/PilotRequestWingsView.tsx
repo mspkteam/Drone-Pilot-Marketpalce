@@ -24,6 +24,7 @@ type DropProps = {
   extraCount?: number;
   requestId: string | null;
   uploading: boolean;
+  disabled?: boolean;
   onUpload: (slot: WingRequestFileSlot, file: File) => Promise<void>;
 };
 
@@ -34,13 +35,14 @@ function FileDrop({
   extraCount = 0,
   requestId,
   uploading,
+  disabled = false,
   onUpload,
 }: DropProps) {
   const [drag, setDrag] = useState(false);
   const icon = large ? "/wings/request/icon-upload-lg.svg" : "/wings/request/icon-upload.svg";
 
   async function takeFiles(list: FileList | null) {
-    if (!list?.length) return;
+    if (disabled || !list?.length) return;
     for (const next of Array.from(list)) {
       await onUpload(slot, next);
     }
@@ -48,8 +50,13 @@ function FileDrop({
 
   return (
     <label
-      className={`prw-drop${large ? " prw-drop--lg" : ""}${drag ? " is-drag" : ""}`}
+      className={`prw-drop${large ? " prw-drop--lg" : ""}${drag && !disabled ? " is-drag" : ""}${disabled ? " is-disabled" : ""}`}
+      aria-disabled={disabled}
       onDragOver={(event) => {
+        if (disabled) {
+          event.preventDefault();
+          return;
+        }
         event.preventDefault();
         setDrag(true);
       }}
@@ -57,14 +64,22 @@ function FileDrop({
       onDrop={(event) => {
         event.preventDefault();
         setDrag(false);
+        if (disabled) return;
         void takeFiles(event.dataTransfer.files);
+      }}
+      onClick={(event) => {
+        if (disabled) {
+          event.preventDefault();
+        }
       }}
     >
       <span className="prw-drop-icon">
         <img src={icon} alt="" width={large ? 21 : 17} height={large ? 21 : 17} />
       </span>
       <p className="prw-drop-main">
-        {large ? (
+        {disabled ? (
+          <strong>Not required for this wing</strong>
+        ) : large ? (
           <strong>Drag &amp; drop files here or click to upload</strong>
         ) : (
           <>
@@ -74,13 +89,19 @@ function FileDrop({
         )}
       </p>
       <p className="prw-drop-sub">
-        {uploading ? "Uploading…" : "PDF, JPG, PNG up to 25MB"}
+        {disabled
+          ? "Select a matching wing type to enable upload"
+          : uploading
+            ? "Uploading…"
+            : "PDF, JPG, PNG up to 25MB"}
       </p>
       <input
         type="file"
         accept=".pdf,image/jpeg,image/png,image/webp"
         multiple={slot === "logbook"}
         hidden
+        disabled={disabled}
+        tabIndex={disabled ? -1 : undefined}
         onChange={(event) => {
           void takeFiles(event.target.files);
           event.currentTarget.value = "";
@@ -93,6 +114,10 @@ function FileDrop({
               href={`/api/pilot/wing-requests/${requestId}/document?file=${encodeURIComponent(file.storedFileName)}`}
               target="_blank"
               rel="noreferrer"
+              onClick={(event) => {
+                // Keep file preview available even when the slot is inactive.
+                event.stopPropagation();
+              }}
             >
               {file.originalFileName}
             </a>
@@ -234,12 +259,31 @@ export function PilotRequestWingsView() {
         return;
       }
     }
+    const nextOption = getRequestableWingOption(nextCode);
     setWingCode(nextCode);
+    if (!nextOption?.studentOnly) setFtn("");
+    if (!nextOption?.seniorMaster) setTotalHours("");
     setError(null);
     setSuccess(null);
   }
 
   async function upload(slot: WingRequestFileSlot, file: File) {
+    const studentSlots: WingRequestFileSlot[] = ["iacra", "testScore"];
+    const aviatorSlots: WingRequestFileSlot[] = ["certificate"];
+    const seniorSlots: WingRequestFileSlot[] = ["logbook"];
+    if (studentSlots.includes(slot) && !option?.studentOnly) {
+      setError("This upload is only for Student Aviator Wings.");
+      return;
+    }
+    if (aviatorSlots.includes(slot) && !option?.aviatorPlus) {
+      setError("This upload is only for Aviator Wings and above.");
+      return;
+    }
+    if (seniorSlots.includes(slot) && !option?.seniorMaster) {
+      setError("Logbooks are only for Senior or Master Aviator Wings.");
+      return;
+    }
+
     setError(null);
     setSuccess(null);
     setUploading(slot);
@@ -409,7 +453,10 @@ export function PilotRequestWingsView() {
                   onChange={(event) => setLegalName(event.target.value)}
                 />
               </div>
-              <div className={`prw-field${option?.studentOnly ? "" : " is-dim"}`}>
+              <div
+                className={`prw-field${option?.studentOnly ? "" : " is-dim"}`}
+                aria-disabled={!option?.studentOnly}
+              >
                 <label className="prw-label" htmlFor="prw-ftn">
                   3. FAA Tracking Number (FTN)
                   <span className="prw-tag">Student only</span>
@@ -421,11 +468,15 @@ export function PilotRequestWingsView() {
                   value={ftn}
                   onChange={(event) => setFtn(event.target.value)}
                   disabled={!option?.studentOnly}
+                  tabIndex={option?.studentOnly ? undefined : -1}
                 />
                 <p className="prw-help">Required only when Student Aviator Wings is selected.</p>
               </div>
 
-              <div className={`prw-field${option?.studentOnly ? "" : " is-dim"}`}>
+              <div
+                className={`prw-field${option?.studentOnly ? "" : " is-dim"}`}
+                aria-disabled={!option?.studentOnly}
+              >
                 <p className="prw-label">
                   4. IACRA Profile / Proof Upload
                   <span className="prw-tag">Student only</span>
@@ -435,10 +486,14 @@ export function PilotRequestWingsView() {
                   file={request?.documents.iacra ?? null}
                   requestId={request?.id ?? null}
                   uploading={uploading === "iacra"}
+                  disabled={!option?.studentOnly}
                   onUpload={upload}
                 />
               </div>
-              <div className={`prw-field${option?.studentOnly ? "" : " is-dim"}`}>
+              <div
+                className={`prw-field${option?.studentOnly ? "" : " is-dim"}`}
+                aria-disabled={!option?.studentOnly}
+              >
                 <p className="prw-label">
                   5. FAA Part 107 Knowledge Test Score Form
                   <span className="prw-tag">Student only</span>
@@ -448,13 +503,17 @@ export function PilotRequestWingsView() {
                   file={request?.documents.testScore ?? null}
                   requestId={request?.id ?? null}
                   uploading={uploading === "testScore"}
+                  disabled={!option?.studentOnly}
                   onUpload={upload}
                 />
                 <p className="prw-help">
                   Required for Student Aviator Wings: passing FAA Part 107 Knowledge Test “Unmanned Aircraft General – Small (UAG)” score form.
                 </p>
               </div>
-              <div className={`prw-field${option?.aviatorPlus ? "" : " is-dim"}`}>
+              <div
+                className={`prw-field${option?.aviatorPlus ? "" : " is-dim"}`}
+                aria-disabled={!option?.aviatorPlus}
+              >
                 <p className="prw-label">
                   6. Part 107 Remote Pilot Certificate
                   <span className="prw-tag prw-tag--gold">Aviator+</span>
@@ -464,6 +523,7 @@ export function PilotRequestWingsView() {
                   file={request?.documents.certificate ?? null}
                   requestId={request?.id ?? null}
                   uploading={uploading === "certificate"}
+                  disabled={!option?.aviatorPlus}
                   onUpload={upload}
                 />
                 <p className="prw-help">
@@ -471,7 +531,10 @@ export function PilotRequestWingsView() {
                 </p>
               </div>
 
-              <div className={`prw-field${option?.seniorMaster ? "" : " is-dim"}`}>
+              <div
+                className={`prw-field${option?.seniorMaster ? "" : " is-dim"}`}
+                aria-disabled={!option?.seniorMaster}
+              >
                 <label className="prw-label" htmlFor="prw-hours">
                   7. Total Remote Flight Hours
                   <span className="prw-tag prw-tag--gold">Senior/Master</span>
@@ -484,12 +547,16 @@ export function PilotRequestWingsView() {
                   value={totalHours}
                   onChange={(event) => setTotalHours(event.target.value)}
                   disabled={!option?.seniorMaster}
+                  tabIndex={option?.seniorMaster ? undefined : -1}
                 />
                 <p className="prw-help">
                   Required for Senior (500+) and Master (1,000+) Aviator Wings. Hours must be accumulated while holding a Part 107 Certificate or European equivalent.
                 </p>
               </div>
-              <div className={`prw-field${option?.seniorMaster ? "" : " is-dim"}`}>
+              <div
+                className={`prw-field${option?.seniorMaster ? "" : " is-dim"}`}
+                aria-disabled={!option?.seniorMaster}
+              >
                 <p className="prw-label">
                   8. Logbook Uploads *
                   <span className="prw-tag prw-tag--gold">Senior/Master</span>
@@ -501,6 +568,7 @@ export function PilotRequestWingsView() {
                   extraCount={Math.max(0, (request?.documents.logbooks.length ?? 0) - 1)}
                   requestId={request?.id ?? null}
                   uploading={uploading === "logbook"}
+                  disabled={!option?.seniorMaster}
                   onUpload={upload}
                 />
                 <p className="prw-help">

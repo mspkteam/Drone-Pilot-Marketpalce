@@ -11,22 +11,26 @@ import {
   emptyClientFormState,
   type ClientFormState,
 } from "@/components/client/ClientProfileFormFields";
+import { CountrySelect } from "@/components/ui/CountrySelect";
+import { RegionSelect } from "@/components/ui/RegionSelect";
 import { CLIENT_PROFILE_PROJECT_CHIPS } from "@/lib/client/client-profile-project-chips";
 import { computeClientProfileStrength } from "@/lib/client/client-profile-strength";
 import { getClientProfileStatusLabel } from "@/lib/client/status";
+import { DEFAULT_COUNTRY } from "@/lib/geo/countries";
 import type { ClientProfileDto } from "@/types/client";
 
 type ClientProfileCompletionViewProps = {
   profile: ClientProfileDto | null;
   accountEmail?: string;
+  operatingRegions?: Array<{ code: string; name: string }>;
 };
 
 type ClientUiExtras = {
   roleTitle: string;
-  location: string;
   primaryEmail: string;
   preferredContact: "Email" | "Phone" | "Messages";
   typicalProjectArea: string;
+  serviceRegionCode: string;
   defaultBudgetRange: string;
   approvalContact: string;
   billingEmail: string;
@@ -37,19 +41,37 @@ type ClientUiExtras = {
 
 const PREFERRED_CONTACTS = ["Email", "Phone", "Messages"] as const;
 
+function resolveServiceRegionCode(
+  typicalProjectArea: string,
+  regions: Array<{ code: string; name: string }>,
+): string {
+  const raw = typicalProjectArea.trim();
+  if (!raw) return "";
+  const byCode = regions.find((r) => r.code === raw.toLowerCase());
+  if (byCode) return byCode.code;
+  const byName = regions.find(
+    (r) => r.name.toLowerCase() === raw.toLowerCase(),
+  );
+  return byName?.code ?? "";
+}
+
 function buildClientExtras(
   profile: ClientProfileDto | null,
-  accountEmail?: string,
+  accountEmail: string | undefined,
+  operatingRegions: Array<{ code: string; name: string }>,
 ): ClientUiExtras {
   const form = profile ? clientDtoToFormState(profile) : emptyClientFormState;
-  const billing = profile?.billingAddress;
   const prefs = profile?.preferences;
+  const typicalProjectArea = prefs?.typicalProjectArea ?? "";
   return {
     roleTitle: prefs?.roleTitle ?? "",
-    location: formatLocation(billing?.city ?? "", billing?.region ?? ""),
     primaryEmail: accountEmail ?? "",
     preferredContact: prefs?.preferredContact ?? "Email",
-    typicalProjectArea: prefs?.typicalProjectArea ?? "",
+    typicalProjectArea,
+    serviceRegionCode: resolveServiceRegionCode(
+      typicalProjectArea,
+      operatingRegions,
+    ),
     defaultBudgetRange: prefs?.defaultBudgetRange ?? "",
     approvalContact: prefs?.approvalContact || form.contactName,
     billingEmail: prefs?.billingEmail || accountEmail || "",
@@ -59,18 +81,6 @@ function buildClientExtras(
       : [],
     logoPreview: prefs?.logoPath ?? null,
   };
-}
-
-function formatLocation(city: string, region: string): string {
-  return [city, region].filter((p) => p.trim()).join(", ");
-}
-
-function parseLocation(value: string): { city: string; region: string } {
-  const parts = value.split(",").map((s) => s.trim());
-  if (parts.length >= 2) {
-    return { city: parts[0] ?? "", region: parts.slice(1).join(", ") };
-  }
-  return { city: value.trim(), region: "" };
 }
 
 function CameraIcon() {
@@ -85,6 +95,7 @@ function CameraIcon() {
 export function ClientProfileCompletionView({
   profile,
   accountEmail,
+  operatingRegions = [],
 }: ClientProfileCompletionViewProps) {
   const router = useRouter();
   const logoInputRef = useRef<HTMLInputElement>(null);
@@ -93,11 +104,15 @@ export function ClientProfileCompletionView({
   const [savedProfile, setSavedProfile] = useState<ClientProfileDto | null>(
     profile,
   );
-  const [form, setForm] = useState<ClientFormState>(() =>
-    profile ? clientDtoToFormState(profile) : emptyClientFormState,
-  );
+  const [form, setForm] = useState<ClientFormState>(() => {
+    const next = profile ? clientDtoToFormState(profile) : emptyClientFormState;
+    return {
+      ...next,
+      billingCountry: next.billingCountry || DEFAULT_COUNTRY,
+    };
+  });
   const [extras, setExtras] = useState<ClientUiExtras>(() =>
-    buildClientExtras(profile, accountEmail),
+    buildClientExtras(profile, accountEmail, operatingRegions),
   );
   const [editorSrc, setEditorSrc] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -202,11 +217,12 @@ export function ClientProfileCompletionView({
     setSuccess(null);
     setLoading(true);
 
-    const loc = parseLocation(extras.location);
+    const selectedRegion = operatingRegions.find(
+      (r) => r.code === extras.serviceRegionCode,
+    );
     const mergedForm: ClientFormState = {
       ...form,
-      billingCity: loc.city,
-      billingRegion: loc.region,
+      billingCountry: form.billingCountry || DEFAULT_COUNTRY,
     };
 
     const payload = {
@@ -214,7 +230,7 @@ export function ClientProfileCompletionView({
       preferences: {
         roleTitle: extras.roleTitle,
         preferredContact: extras.preferredContact,
-        typicalProjectArea: extras.typicalProjectArea,
+        typicalProjectArea: selectedRegion?.name ?? extras.typicalProjectArea,
         defaultBudgetRange: extras.defaultBudgetRange,
         approvalContact: extras.approvalContact,
         billingEmail: extras.billingEmail,
@@ -241,8 +257,12 @@ export function ClientProfileCompletionView({
 
     if (data.profile) {
       setSavedProfile(data.profile);
-      setForm(clientDtoToFormState(data.profile));
-      setExtras(buildClientExtras(data.profile, accountEmail));
+      const nextForm = clientDtoToFormState(data.profile);
+      setForm({
+        ...nextForm,
+        billingCountry: nextForm.billingCountry || DEFAULT_COUNTRY,
+      });
+      setExtras(buildClientExtras(data.profile, accountEmail, operatingRegions));
     } else {
       setForm(mergedForm);
     }
@@ -372,17 +392,77 @@ export function ClientProfileCompletionView({
                   />
                 </div>
                 <div className="profile-onboarding-field">
-                  <label className="profile-onboarding-label" htmlFor="clientLocation">
-                    LOCATION
+                  <label className="profile-onboarding-label" htmlFor="billingCountry">
+                    COUNTRY
+                  </label>
+                  <CountrySelect
+                    id="billingCountry"
+                    className="profile-onboarding-select"
+                    value={form.billingCountry}
+                    onChange={(billingCountry) =>
+                      patchForm({ billingCountry, billingRegion: "" })
+                    }
+                    disabled={fieldsLocked || loading}
+                  />
+                </div>
+                <div className="profile-onboarding-field">
+                  <label className="profile-onboarding-label" htmlFor="billingRegion">
+                    STATE / PROVINCE
+                  </label>
+                  <RegionSelect
+                    id="billingRegion"
+                    className="profile-onboarding-select"
+                    country={form.billingCountry}
+                    value={form.billingRegion}
+                    onChange={(billingRegion) => patchForm({ billingRegion })}
+                    disabled={fieldsLocked || loading}
+                  />
+                </div>
+                <div className="profile-onboarding-field">
+                  <label className="profile-onboarding-label" htmlFor="billingCity">
+                    CITY
                   </label>
                   <input
-                    id="clientLocation"
+                    id="billingCity"
                     className="profile-onboarding-input"
-                    value={extras.location}
-                    onChange={(e) => patchExtras({ location: e.target.value })}
+                    value={form.billingCity}
+                    onChange={(e) => patchForm({ billingCity: e.target.value })}
                     disabled={fieldsLocked || loading}
-                    placeholder="Dallas, TX"
+                    placeholder="Dallas"
+                    autoComplete="address-level2"
                   />
+                </div>
+                <div className="profile-onboarding-field">
+                  <label className="profile-onboarding-label" htmlFor="serviceRegion">
+                    SERVICE REGION
+                  </label>
+                  {operatingRegions.length === 0 ? (
+                    <p className="profile-onboarding-hint">
+                      No operating regions yet. An admin can add them under Regions.
+                    </p>
+                  ) : (
+                    <select
+                      id="serviceRegion"
+                      className="profile-onboarding-select"
+                      value={extras.serviceRegionCode}
+                      onChange={(e) => {
+                        const code = e.target.value;
+                        const region = operatingRegions.find((r) => r.code === code);
+                        patchExtras({
+                          serviceRegionCode: code,
+                          typicalProjectArea: region?.name ?? "",
+                        });
+                      }}
+                      disabled={fieldsLocked || loading}
+                    >
+                      <option value="">Select one region</option>
+                      {operatingRegions.map((region) => (
+                        <option key={region.code} value={region.code}>
+                          {region.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
               </div>
             </div>
@@ -423,35 +503,28 @@ export function ClientProfileCompletionView({
                   disabled={fieldsLocked || loading}
                 />
               </div>
-            </div>
-            <div className="profile-onboarding-field" style={{ marginTop: "1rem" }}>
-              <span className="profile-onboarding-label">PREFERRED CONTACT</span>
-              <div className="profile-onboarding-chips">
-                {PREFERRED_CONTACTS.map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    className={`profile-onboarding-chip${extras.preferredContact === option ? " profile-onboarding-chip--active" : ""}`}
-                    disabled={fieldsLocked || loading}
-                    onClick={() => patchExtras({ preferredContact: option })}
-                  >
-                    {option}
-                  </button>
-                ))}
+              <div className="profile-onboarding-field">
+                <label className="profile-onboarding-label" htmlFor="preferredContact">
+                  PREFERRED CONTACT
+                </label>
+                <select
+                  id="preferredContact"
+                  className="profile-onboarding-select"
+                  value={extras.preferredContact}
+                  onChange={(e) =>
+                    patchExtras({
+                      preferredContact: e.target.value as ClientUiExtras["preferredContact"],
+                    })
+                  }
+                  disabled={fieldsLocked || loading}
+                >
+                  {PREFERRED_CONTACTS.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
               </div>
-            </div>
-            <div className="profile-onboarding-field" style={{ marginTop: "1rem" }}>
-              <label className="profile-onboarding-label" htmlFor="typicalProjectArea">
-                TYPICAL PROJECT AREA
-              </label>
-              <input
-                id="typicalProjectArea"
-                className="profile-onboarding-input"
-                value={extras.typicalProjectArea}
-                onChange={(e) => patchExtras({ typicalProjectArea: e.target.value })}
-                disabled={fieldsLocked || loading}
-                placeholder="Texas / Southern US"
-              />
             </div>
           </section>
 

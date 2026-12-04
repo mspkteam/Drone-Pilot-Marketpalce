@@ -299,6 +299,17 @@
   opacity: 0.55;
 }
 
+.prw-field.is-dim .prw-input,
+.prw-field.is-dim .prw-drop {
+  cursor: not-allowed;
+}
+
+.prw-input:disabled {
+  opacity: 1;
+  color: var(--color-text-soft);
+  cursor: not-allowed;
+}
+
 .prw-input,
 .prw-textarea {
   width: 100%;
@@ -352,9 +363,20 @@
   cursor: pointer;
 }
 
-.prw-drop:hover,
-.prw-drop.is-drag {
+.prw-drop:hover:not(.is-disabled),
+.prw-drop.is-drag:not(.is-disabled) {
   border-color: var(--color-gold);
+}
+
+.prw-drop.is-disabled {
+  pointer-events: none;
+  cursor: not-allowed;
+  border-color: #4a453c;
+  background: rgba(10, 9, 8, 0.4);
+}
+
+.prw-drop.is-disabled .prw-file {
+  pointer-events: auto;
 }
 
 .prw-drop-icon {

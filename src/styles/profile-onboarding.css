@@ -393,9 +393,17 @@
 }
 
 .profile-onboarding-input:disabled,
-.profile-onboarding-textarea:disabled {
+.profile-onboarding-textarea:disabled,
+.profile-onboarding-select:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.profile-onboarding-hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--color-text-soft);
 }
 
 .profile-onboarding-chips {

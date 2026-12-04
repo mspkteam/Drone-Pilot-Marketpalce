@@ -13,6 +13,8 @@ import {
   type PilotFormState,
 } from "@/components/pilot/PilotProfileFormFields";
 import { CountrySelect } from "@/components/ui/CountrySelect";
+import { RegionSelect } from "@/components/ui/RegionSelect";
+import { SERVICE_RADIUS_MI_OPTIONS } from "@/lib/geo/regions";
 import { validateComplianceAcknowledgments } from "@/lib/pilot/compliance";
 import { computePilotProfileStrength } from "@/lib/pilot/pilot-profile-strength";
 import {
@@ -146,7 +148,7 @@ function buildExtras(profile: PilotProfileDto | null): PilotUiExtras {
     serviceRadiusMi: kmToMi(form.serviceRadiusKm),
     hourlyRateDisplay: form.hourlyRateMin || form.hourlyRateMax || "",
     localChipIds: extras.localChipIds,
-    operatingRegionCodes: extras.operatingRegionCodes,
+    operatingRegionCodes: extras.operatingRegionCodes.slice(0, 1),
     avatarPreview: extras.avatarUrl,
     mainDrones: extras.mainDrones,
     payloads: extras.payloads,
@@ -173,7 +175,7 @@ function extrasPayload(extras: PilotUiExtras): PilotProfileExtras {
     mainDrones,
     payloads,
     localChipIds: extras.localChipIds,
-    operatingRegionCodes: extras.operatingRegionCodes,
+    operatingRegionCodes: extras.operatingRegionCodes.slice(0, 1),
     avatarUrl: extras.avatarPreview,
     notifications: extras.notifications,
   };
@@ -524,16 +526,11 @@ export function PilotProfileCompletionView({
     };
   }
 
-  function toggleOperatingRegion(code: string) {
-    setExtras((current) => {
-      const selected = current.operatingRegionCodes.includes(code);
-      return {
-        ...current,
-        operatingRegionCodes: selected
-          ? current.operatingRegionCodes.filter((c) => c !== code)
-          : [...current.operatingRegionCodes, code],
-      };
-    });
+  function setServiceRegion(code: string) {
+    setExtras((current) => ({
+      ...current,
+      operatingRegionCodes: code ? [code] : [],
+    }));
   }
 
   function beginEditing() {
@@ -847,6 +844,35 @@ export function PilotProfileCompletionView({
                   />
                 </div>
                 <div className="profile-onboarding-field">
+                  <label className="profile-onboarding-label" htmlFor="locationCountry">
+                    COUNTRY
+                  </label>
+                  <CountrySelect
+                    id="locationCountry"
+                    className="profile-onboarding-select"
+                    value={form.locationCountry}
+                    onChange={(locationCountry) => {
+                      patchForm({ locationCountry });
+                      patchExtras({ locationRegion: "" });
+                    }}
+                    disabled={fieldsLocked || loading}
+                    required
+                  />
+                </div>
+                <div className="profile-onboarding-field">
+                  <label className="profile-onboarding-label" htmlFor="locationRegion">
+                    STATE / PROVINCE
+                  </label>
+                  <RegionSelect
+                    id="locationRegion"
+                    className="profile-onboarding-select"
+                    country={form.locationCountry}
+                    value={extras.locationRegion}
+                    onChange={(locationRegion) => patchExtras({ locationRegion })}
+                    disabled={fieldsLocked || loading}
+                  />
+                </div>
+                <div className="profile-onboarding-field">
                   <label className="profile-onboarding-label" htmlFor="locationCity">
                     CITY
                   </label>
@@ -861,47 +887,61 @@ export function PilotProfileCompletionView({
                       onChange={(e) => patchExtras({ locationCity: e.target.value })}
                       disabled={fieldsLocked || loading}
                       placeholder="Austin"
+                      autoComplete="address-level2"
                     />
                   </div>
                 </div>
                 <div className="profile-onboarding-field">
-                  <label className="profile-onboarding-label" htmlFor="locationRegion">
-                    STATE / PROVINCE
+                  <label className="profile-onboarding-label" htmlFor="serviceRegion">
+                    SERVICE REGION
                   </label>
-                  <input
-                    id="locationRegion"
-                    className="profile-onboarding-input"
-                    value={extras.locationRegion}
-                    onChange={(e) => patchExtras({ locationRegion: e.target.value })}
-                    disabled={fieldsLocked || loading}
-                    placeholder="TX"
-                  />
-                </div>
-                <div className="profile-onboarding-field">
-                  <label className="profile-onboarding-label" htmlFor="locationCountry">
-                    COUNTRY
-                  </label>
-                  <CountrySelect
-                    id="locationCountry"
-                    className="profile-onboarding-input"
-                    value={form.locationCountry}
-                    onChange={(locationCountry) => patchForm({ locationCountry })}
-                    disabled={fieldsLocked || loading}
-                    required
-                  />
+                  {operatingRegions.length === 0 ? (
+                    <p className="profile-onboarding-hint">
+                      No operating regions yet. An admin can add them under Regions.
+                    </p>
+                  ) : (
+                    <select
+                      id="serviceRegion"
+                      className="profile-onboarding-select"
+                      value={extras.operatingRegionCodes[0] ?? ""}
+                      onChange={(e) => setServiceRegion(e.target.value)}
+                      disabled={fieldsLocked || loading}
+                    >
+                      <option value="">Select one region</option>
+                      {operatingRegions.map((region) => (
+                        <option key={region.code} value={region.code}>
+                          {region.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
                 <div className="profile-onboarding-field">
                   <label className="profile-onboarding-label" htmlFor="serviceRadius">
                     SERVICE RADIUS (MI)
                   </label>
-                  <input
+                  <select
                     id="serviceRadius"
-                    className="profile-onboarding-input"
+                    className="profile-onboarding-select"
                     value={extras.serviceRadiusMi}
                     onChange={(e) => patchExtras({ serviceRadiusMi: e.target.value })}
                     disabled={fieldsLocked || loading}
-                    placeholder="120"
-                  />
+                  >
+                    <option value="">Select radius</option>
+                    {extras.serviceRadiusMi &&
+                    !(SERVICE_RADIUS_MI_OPTIONS as readonly number[]).includes(
+                      Number(extras.serviceRadiusMi),
+                    ) ? (
+                      <option value={extras.serviceRadiusMi}>
+                        {extras.serviceRadiusMi} mi
+                      </option>
+                    ) : null}
+                    {SERVICE_RADIUS_MI_OPTIONS.map((mi) => (
+                      <option key={mi} value={String(mi)}>
+                        {mi} mi
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div className="profile-onboarding-field">
                   <label className="profile-onboarding-label" htmlFor="licenseNumber">
@@ -1099,39 +1139,6 @@ export function PilotProfileCompletionView({
                 );
               })}
             </div>
-          </section>
-
-          <section className="profile-onboarding-section">
-            <h2 className="profile-onboarding-section-title">SERVICE REGIONS</h2>
-            <p className="profile-onboarding-section-copy">
-              Choose the regions where you are willing to work (for example North
-              America, Middle East). City and state above are your home base;
-              these chips are where you will take jobs.
-            </p>
-            {operatingRegions.length === 0 ? (
-              <p className="profile-onboarding-section-copy">
-                No operating regions are available yet. An admin can add them under
-                Regions.
-              </p>
-            ) : (
-              <div className="profile-onboarding-chips" role="group" aria-label="Service regions">
-                {operatingRegions.map((region) => {
-                  const selected = extras.operatingRegionCodes.includes(region.code);
-                  return (
-                    <button
-                      key={region.code}
-                      type="button"
-                      className={`profile-onboarding-chip${selected ? " profile-onboarding-chip--active" : ""}`}
-                      disabled={fieldsLocked || loading}
-                      aria-pressed={selected}
-                      onClick={() => toggleOperatingRegion(region.code)}
-                    >
-                      {region.name}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
           </section>
 
           <section className="profile-onboarding-section profile-onboarding-portfolio">

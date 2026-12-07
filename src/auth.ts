@@ -105,10 +105,16 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
           await clearFailedLogins(parsed.email);
 
+          const pilotProfile = await prisma.pilotProfile.findUnique({
+            where: { userId: user.id },
+            select: { id: true },
+          });
+
           return {
             id: user.id,
             email: user.email,
             role: user.role as UserRole,
+            hasPilotProfile: Boolean(pilotProfile),
           };
         } catch (err) {
           if (err instanceof CredentialsSignin) throw err;

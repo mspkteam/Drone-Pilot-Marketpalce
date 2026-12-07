@@ -17,6 +17,7 @@ import {
 } from "@/lib/pilot/profile";
 import { parseProfileExtrasJson } from "@/lib/pilot/profile-extras";
 import { membershipTierRank } from "@/lib/wings/conditions";
+import { isAdminRole, type UserRole } from "@/types/roles";
 
 export default async function PilotDashboardLayout({
   children,
@@ -24,6 +25,7 @@ export default async function PilotDashboardLayout({
   children: React.ReactNode;
 }) {
   const session = await auth();
+  const role = (session?.user?.role ?? "guest") as UserRole;
   let needsOnboarding = false;
   let instructorActive = false;
   let squadronVotingEligible = false;
@@ -36,8 +38,27 @@ export default async function PilotDashboardLayout({
     progressPct: 0,
   });
 
-  if (session?.user?.id && session.user.role === "pilot") {
+  let mayUsePilotShell =
+    Boolean(session?.user?.id) &&
+    (role === "pilot" ||
+      (isAdminRole(role) && session?.user?.hasPilotProfile === true));
+
+  if (
+    session?.user?.id &&
+    isAdminRole(role) &&
+    !mayUsePilotShell
+  ) {
+    const { prisma } = await import("@/lib/db");
+    const existing = await prisma.pilotProfile.findUnique({
+      where: { userId: session.user.id },
+      select: { id: true },
+    });
+    mayUsePilotShell = Boolean(existing);
+  }
+
+  if (session?.user?.id && mayUsePilotShell) {
     // Draft row so Portfolio / Verification work before submit-for-review.
+    // Officers switching into pilot mode already have a profile — still safe.
     const profile = await ensurePilotDraftProfile(session.user.id);
     needsOnboarding = !isOnboardingComplete(profile);
 
@@ -47,7 +68,7 @@ export default async function PilotDashboardLayout({
         profile.displayName === "New Pilot"
           ? (session.user.email?.split("@")[0] ?? "Pilot")
           : profile.displayName,
-      roleSubtitle: "Pilot account",
+      roleSubtitle: isAdminRole(role) ? "Pilot (officer)" : "Pilot account",
       avatarUrl: parseProfileExtrasJson(profile.profileExtrasJson).avatarUrl,
     });
 
@@ -66,7 +87,7 @@ export default async function PilotDashboardLayout({
   }
 
   const milestone = getMilestoneShellProps(
-    session?.user?.role === "pilot" ? "pilot" : undefined,
+    role === "pilot" || mayUsePilotShell ? "pilot" : undefined,
   );
 
   return (

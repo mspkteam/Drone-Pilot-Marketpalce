@@ -2,6 +2,12 @@ import {
   ADMIN_ROUTE_MIN_ROLE,
   getDashboardHomeForRole,
 } from "@/lib/auth/config";
+import {
+  canUseRoleSwitcher,
+  dashboardHomeForMode,
+  resolveDashboardMode,
+  type DashboardMode,
+} from "@/lib/auth/dashboard-mode";
 import type { DashboardRole } from "@/types/roles";
 import { isAdminRole, type UserRole } from "@/types/roles";
 
@@ -16,20 +22,52 @@ export function getDashboardTypeFromPath(
   return null;
 }
 
+export type DashboardAccessContext = {
+  hasPilotProfile?: boolean;
+  dashboardModeCookie?: string | null;
+};
+
 export function canAccessDashboard(
   role: UserRole,
   dashboard: DashboardRole,
+  context: DashboardAccessContext = {},
 ): boolean {
+  const hasPilotProfile = Boolean(context.hasPilotProfile);
+  const mode = resolveDashboardMode({
+    role,
+    hasPilotProfile,
+    cookieValue: context.dashboardModeCookie,
+  });
+
   switch (dashboard) {
     case "pilot":
-      return role === "pilot";
+      if (role === "pilot") return true;
+      return canUseRoleSwitcher({ role, hasPilotProfile }) && mode === "pilot";
     case "client":
       return role === "client";
     case "admin":
-      return isAdminRole(role);
+      if (!isAdminRole(role)) return false;
+      if (!canUseRoleSwitcher({ role, hasPilotProfile })) return true;
+      return mode === "management";
     default:
       return false;
   }
+}
+
+export function resolveDashboardHome(
+  role: UserRole,
+  context: DashboardAccessContext = {},
+): string {
+  const hasPilotProfile = Boolean(context.hasPilotProfile);
+  if (!canUseRoleSwitcher({ role, hasPilotProfile })) {
+    return getDashboardHomeForRole(role);
+  }
+  const mode: DashboardMode = resolveDashboardMode({
+    role,
+    hasPilotProfile,
+    cookieValue: context.dashboardModeCookie,
+  });
+  return dashboardHomeForMode(mode);
 }
 
 /** Super-admin-only routes; null means moderator+ can access */
@@ -72,13 +110,14 @@ export function canAccessAdminPath(
 export function resolvePostLoginRedirect(
   role: UserRole,
   callbackUrl: string | null,
+  context: DashboardAccessContext = {},
 ): string {
-  const fallback = getDashboardHomeForRole(role);
+  const fallback = resolveDashboardHome(role, context);
   if (!callbackUrl || !callbackUrl.startsWith("/dashboard")) {
     return fallback;
   }
   const type = getDashboardTypeFromPath(callbackUrl);
-  if (!type || !canAccessDashboard(role, type)) {
+  if (!type || !canAccessDashboard(role, type, context)) {
     return fallback;
   }
   if (type === "admin" && !canAccessAdminPath(role, callbackUrl)) {

@@ -4,6 +4,20 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.59] — 2026-12-07
+
+### Added
+
+- **Role switcher:** officers with a PilotProfile can toggle Pilot ↔ Management dashboards (cookie + auth gates). Appointments still elevate login role; marketplace pilot access returns via Pilot mode.
+- **Sticky Edit Profile** on the pilot dashboard (settings when onboarded, profile completion otherwise).
+- **North America org tree:** `OrgGroup` / `OrgSquadron` / `OrgFlight` models + Media Kit seed (5 / 64 / 320). Admin org-role assigner picks Group → Squadron → Flight.
+- **Demo purge helper:** `scripts/purge-demo-grade-users.ts` (dry-run by default) for pre-submission QA account cleanup.
+
+### Changed
+
+- Pilot license fields become permanent after onboarding (admin can still edit).
+- Squadron vote eligibility: appointed Squadron Commander **and** grade A-4+.
+
 ## [0.28.58] — 2026-12-04
 
 ### Fixed

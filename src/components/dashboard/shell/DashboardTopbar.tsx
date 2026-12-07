@@ -1,6 +1,7 @@
 "use client";
 
 import { AppIcon } from "@/components/icons/AppIcon";
+import { DashboardModeSwitcher } from "@/components/dashboard/shell/DashboardModeSwitcher";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { ArrowLeft, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -43,7 +44,8 @@ export function DashboardTopbar({
           <span>Back</span>
         </button>
       </div>
-      <div className="ml-auto flex items-center">
+      <div className="ml-auto flex items-center gap-3">
+        <DashboardModeSwitcher />
         <NotificationBell indicator="dot" />
       </div>
     </header>

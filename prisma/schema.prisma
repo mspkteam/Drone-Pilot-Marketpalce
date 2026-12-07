@@ -182,6 +182,56 @@ model PilotProfile {
   orgAppointments                  PilotOrgAppointment[]
 }
 
+/// North America Wing group (Media Kit org tree).
+model OrgGroup {
+  id         String        @id @default(cuid())
+  code       String        @unique
+  name       String
+  sortOrder  Int           @default(0)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  squadrons  OrgSquadron[]
+  appointments PilotOrgAppointment[]
+
+  @@index([sortOrder])
+}
+
+/// State / province squadron under a group.
+model OrgSquadron {
+  id           String               @id @default(cuid())
+  groupId      String
+  group        OrgGroup             @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  code         String               @unique
+  name         String
+  /// ISO-ish region code when known (e.g. AK, WA) for auto-placement.
+  regionCode   String?
+  sortOrder    Int                  @default(0)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  flights      OrgFlight[]
+  appointments PilotOrgAppointment[]
+
+  @@index([groupId])
+  @@index([regionCode])
+  @@index([sortOrder])
+}
+
+/// City flight under a squadron (typically five per Media Kit squadron).
+model OrgFlight {
+  id           String               @id @default(cuid())
+  squadronId   String
+  squadron     OrgSquadron          @relation(fields: [squadronId], references: [id], onDelete: Cascade)
+  code         String               @unique
+  name         String
+  sortOrder    Int                  @default(0)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  appointments PilotOrgAppointment[]
+
+  @@index([squadronId])
+  @@index([sortOrder])
+}
+
 /// Real provider org appointment (RAS v6 roles). Not a display-only label.
 model PilotOrgAppointment {
   id               String       @id @default(cuid())
@@ -191,8 +241,14 @@ model PilotOrgAppointment {
   role             String
   /// none | moderator | admin — mirrored from role definition at assign time
   accessLevel      String       @default("none")
-  /// Optional unit label until full Wing/Group/Squadron/Flight tree is wired (city/state/group name).
+  /// Display fallback when tree FKs are unset.
   unitLabel        String?
+  groupId          String?
+  group            OrgGroup?    @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  squadronId       String?
+  squadron         OrgSquadron? @relation(fields: [squadronId], references: [id], onDelete: SetNull)
+  flightId         String?
+  flight           OrgFlight?   @relation(fields: [flightId], references: [id], onDelete: SetNull)
   assignedByUserId String?
   note             String?
   createdAt        DateTime     @default(now())
@@ -201,6 +257,9 @@ model PilotOrgAppointment {
   @@unique([pilotProfileId, role])
   @@index([role])
   @@index([pilotProfileId])
+  @@index([groupId])
+  @@index([squadronId])
+  @@index([flightId])
 }
 
 model Verification {

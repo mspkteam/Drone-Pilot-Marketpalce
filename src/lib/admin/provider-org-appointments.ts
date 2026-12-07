@@ -19,6 +19,9 @@ export type PilotOrgAppointmentDto = {
   label: string;
   accessLevel: ProviderOrgAccessLevel;
   unitLabel: string | null;
+  groupId: string | null;
+  squadronId: string | null;
+  flightId: string | null;
   note: string | null;
   assignedByUserId: string | null;
   createdAt: string;
@@ -29,6 +32,9 @@ export function toAppointmentDto(row: {
   role: string;
   accessLevel: string;
   unitLabel: string | null;
+  groupId?: string | null;
+  squadronId?: string | null;
+  flightId?: string | null;
   note: string | null;
   assignedByUserId: string | null;
   createdAt: Date;
@@ -40,6 +46,9 @@ export function toAppointmentDto(row: {
     label: providerOrgRoleLabel(row.role),
     accessLevel: (row.accessLevel as ProviderOrgAccessLevel) || "none",
     unitLabel: row.unitLabel,
+    groupId: row.groupId ?? null,
+    squadronId: row.squadronId ?? null,
+    flightId: row.flightId ?? null,
     note: row.note,
     assignedByUserId: row.assignedByUserId,
     createdAt: row.createdAt.toISOString(),
@@ -98,6 +107,9 @@ export async function assignPilotOrgAppointment(input: {
   pilotProfileId: string;
   role: string;
   unitLabel?: string | null;
+  groupId?: string | null;
+  squadronId?: string | null;
+  flightId?: string | null;
   note?: string | null;
   actorUserId: string;
   actorRole: string;
@@ -125,8 +137,49 @@ export async function assignPilotOrgAppointment(input: {
   }
 
   const def = getProviderOrgRoleDefinition(input.role);
-  const unitLabel = input.unitLabel?.trim() || null;
   const note = input.note?.trim() || null;
+  const groupId = input.groupId?.trim() || null;
+  const squadronId = input.squadronId?.trim() || null;
+  const flightId = input.flightId?.trim() || null;
+
+  let unitLabel = input.unitLabel?.trim() || null;
+  if (groupId || squadronId || flightId) {
+    const [group, squadron, flight] = await Promise.all([
+      groupId
+        ? prisma.orgGroup.findUnique({ where: { id: groupId }, select: { name: true } })
+        : null,
+      squadronId
+        ? prisma.orgSquadron.findUnique({
+            where: { id: squadronId },
+            select: { name: true, groupId: true },
+          })
+        : null,
+      flightId
+        ? prisma.orgFlight.findUnique({
+            where: { id: flightId },
+            select: { name: true, squadronId: true },
+          })
+        : null,
+    ]);
+    if (groupId && !group) {
+      return { ok: false, error: "Group not found.", status: 400 };
+    }
+    if (squadronId && !squadron) {
+      return { ok: false, error: "Squadron not found.", status: 400 };
+    }
+    if (flightId && !flight) {
+      return { ok: false, error: "Flight not found.", status: 400 };
+    }
+    if (squadron && groupId && squadron.groupId !== groupId) {
+      return { ok: false, error: "Squadron is not in that group.", status: 400 };
+    }
+    if (flight && squadronId && flight.squadronId !== squadronId) {
+      return { ok: false, error: "Flight is not in that squadron.", status: 400 };
+    }
+    unitLabel = [group?.name, squadron?.name, flight?.name]
+      .filter(Boolean)
+      .join(" · ");
+  }
 
   const row = await prisma.pilotOrgAppointment.upsert({
     where: {
@@ -140,12 +193,18 @@ export async function assignPilotOrgAppointment(input: {
       role: input.role,
       accessLevel: def.accessLevel,
       unitLabel,
+      groupId,
+      squadronId,
+      flightId,
       note,
       assignedByUserId: input.actorUserId,
     },
     update: {
       accessLevel: def.accessLevel,
       unitLabel,
+      groupId,
+      squadronId,
+      flightId,
       note,
       assignedByUserId: input.actorUserId,
     },
@@ -158,6 +217,7 @@ export async function assignPilotOrgAppointment(input: {
   await syncLoginRoleFromAppointments(profile.userId, all);
 
   // Elevated appointments are platform officers — pull off the public marketplace.
+  // They keep PilotProfile and use the dashboard mode switcher for pilot vs management.
   if (isElevatedProviderAccess(def.accessLevel)) {
     await prisma.pilotProfile.update({
       where: { id: profile.id },

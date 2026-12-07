@@ -29,6 +29,32 @@
   flex-shrink: 0;
 }
 
+.pilot-dashboard-edit-profile-sticky {
+  position: sticky;
+  bottom: 1rem;
+  z-index: 20;
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0.625rem 1.125rem;
+  border: 1px solid var(--color-border-gold, rgba(216, 179, 57, 0.45));
+  border-radius: 4px;
+  background: var(--color-gold, #d8b339);
+  color: #12110f;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.pilot-dashboard-edit-profile-sticky:hover {
+  filter: brightness(1.05);
+}
+
 .pilot-dashboard-page {
   /* Aliases only — map layout slots to the live brand palette */
   --pd-card: var(--color-card-warm);

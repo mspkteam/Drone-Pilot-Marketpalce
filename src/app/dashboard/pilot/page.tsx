@@ -9,6 +9,7 @@ import {
 } from "@/lib/pilot/profile";
 import { getProfileStatusLabel } from "@/lib/pilot/status";
 import type { PilotProfileStatus } from "@/types/pilot";
+import { isAdminRole, type UserRole } from "@/types/roles";
 import "@/styles/pilot-dashboard.css";
 
 export const metadata = { title: "Pilot Dashboard" };
@@ -34,7 +35,12 @@ function profileApprovalHint(status: PilotProfileStatus): string {
 
 export default async function PilotDashboardPage({ searchParams }: PageProps) {
   const session = await auth();
-  if (!session?.user?.id || session.user.role !== "pilot") {
+  const role = session?.user?.role as UserRole | undefined;
+  const canPilot =
+    Boolean(session?.user?.id) &&
+    (role === "pilot" ||
+      (role && isAdminRole(role) && session?.user?.hasPilotProfile === true));
+  if (!session?.user?.id || !canPilot) {
     redirect("/login");
   }
 
@@ -42,6 +48,9 @@ export default async function PilotDashboardPage({ searchParams }: PageProps) {
   const profile = await getPilotProfileByUserId(session.user.id);
   const onboardingComplete = isOnboardingComplete(profile);
   const justCompleted = params.onboarding === "complete";
+  const editHref = onboardingComplete
+    ? "/dashboard/pilot/settings"
+    : "/dashboard/pilot/profile";
 
   if (!profile) {
     return (
@@ -54,6 +63,9 @@ export default async function PilotDashboardPage({ searchParams }: PageProps) {
           </a>{" "}
           to continue — this message stays until setup is finished.
         </DashboardStatusBanner>
+        <a href="/dashboard/pilot/profile" className="pilot-dashboard-edit-profile-sticky">
+          Edit Profile
+        </a>
       </DashboardPageLayout>
     );
   }
@@ -97,6 +109,9 @@ export default async function PilotDashboardPage({ searchParams }: PageProps) {
       ) : null}
 
       <PilotDashboardOverview data={pageData} />
+      <a href={editHref} className="pilot-dashboard-edit-profile-sticky">
+        Edit Profile
+      </a>
     </DashboardPageLayout>
   );
 }

@@ -82,8 +82,48 @@ export function AdminPilotMemberProfile({
     "squadron_commander",
   );
   const [orgUnitLabel, setOrgUnitLabel] = useState("");
+  const [orgGroupId, setOrgGroupId] = useState("");
+  const [orgSquadronId, setOrgSquadronId] = useState("");
+  const [orgFlightId, setOrgFlightId] = useState("");
   const [orgNote, setOrgNote] = useState("");
   const [orgBusy, setOrgBusy] = useState(false);
+  const [orgTree, setOrgTree] = useState<
+    Array<{
+      id: string;
+      name: string;
+      squadrons: Array<{
+        id: string;
+        name: string;
+        flights: Array<{ id: string; name: string }>;
+      }>;
+    }>
+  >([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/admin/org-tree");
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          groups?: typeof orgTree;
+        };
+        if (!cancelled) setOrgTree(data.groups ?? []);
+      } catch {
+        /* ignore */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const orgSquadrons = useMemo(() => {
+    return orgTree.find((g) => g.id === orgGroupId)?.squadrons ?? [];
+  }, [orgTree, orgGroupId]);
+  const orgFlights = useMemo(() => {
+    return orgSquadrons.find((s) => s.id === orgSquadronId)?.flights ?? [];
+  }, [orgSquadrons, orgSquadronId]);
 
   const [displayName, setDisplayName] = useState(pilot.displayName);
   const [licenseNumber, setLicenseNumber] = useState(pilot.licenseNumber);
@@ -335,6 +375,9 @@ export function AdminPilotMemberProfile({
         body: JSON.stringify({
           role: orgRole,
           unitLabel: orgUnitLabel.trim() || undefined,
+          groupId: orgGroupId || undefined,
+          squadronId: orgSquadronId || undefined,
+          flightId: orgFlightId || undefined,
           note: orgNote.trim() || undefined,
         }),
       });
@@ -345,6 +388,9 @@ export function AdminPilotMemberProfile({
       }
       setMessage(json.message ?? "Role assigned.");
       setOrgUnitLabel("");
+      setOrgGroupId("");
+      setOrgSquadronId("");
+      setOrgFlightId("");
       setOrgNote("");
       router.refresh();
     } catch {
@@ -563,13 +609,65 @@ export function AdminPilotMemberProfile({
                 </select>
               </label>
               <label className="admin-personnel-edit-field">
-                <span>Unit</span>
+                <span>Group</span>
+                <select
+                  value={orgGroupId}
+                  onChange={(e) => {
+                    setOrgGroupId(e.target.value);
+                    setOrgSquadronId("");
+                    setOrgFlightId("");
+                  }}
+                  disabled={orgBusy || orgTree.length === 0}
+                >
+                  <option value="">Select group</option>
+                  {orgTree.map((group) => (
+                    <option key={group.id} value={group.id}>
+                      {group.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="admin-personnel-edit-field">
+                <span>Squadron</span>
+                <select
+                  value={orgSquadronId}
+                  onChange={(e) => {
+                    setOrgSquadronId(e.target.value);
+                    setOrgFlightId("");
+                  }}
+                  disabled={orgBusy || !orgGroupId}
+                >
+                  <option value="">Select squadron</option>
+                  {orgSquadrons.map((squadron) => (
+                    <option key={squadron.id} value={squadron.id}>
+                      {squadron.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="admin-personnel-edit-field">
+                <span>Flight</span>
+                <select
+                  value={orgFlightId}
+                  onChange={(e) => setOrgFlightId(e.target.value)}
+                  disabled={orgBusy || !orgSquadronId}
+                >
+                  <option value="">Select flight (optional)</option>
+                  {orgFlights.map((flight) => (
+                    <option key={flight.id} value={flight.id}>
+                      {flight.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="admin-personnel-edit-field">
+                <span>Unit label override</span>
                 <input
                   type="text"
                   value={orgUnitLabel}
                   onChange={(e) => setOrgUnitLabel(e.target.value)}
                   disabled={orgBusy}
-                  placeholder="City, squadron, or group"
+                  placeholder="Optional if group/squadron selected"
                 />
               </label>
               <label className="admin-personnel-edit-field">

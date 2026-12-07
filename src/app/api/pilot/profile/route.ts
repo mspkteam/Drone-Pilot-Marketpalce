@@ -127,6 +127,8 @@ export async function PATCH(request: Request) {
     const resubmitRejected =
       !!data.completeOnboarding && existing.status === "rejected";
     const completing = completingFresh || resubmitRejected;
+    // After onboarding, license fields are permanent pilot records (admin may still edit).
+    const licenseLocked = Boolean(existing.onboardingCompletedAt) && !resubmitRejected;
 
     const profile = await prisma.pilotProfile.update({
       where: { userId: authResult.userId },
@@ -156,12 +158,14 @@ export async function PATCH(request: Request) {
         ...(data.hourlyRateMax !== undefined && {
           hourlyRateMax: data.hourlyRateMax,
         }),
-        ...(data.licenseNumber !== undefined && {
-          licenseNumber: data.licenseNumber,
-        }),
-        ...(data.licenseCountry !== undefined && {
-          licenseCountry: data.licenseCountry?.trim() || null,
-        }),
+        ...(!licenseLocked &&
+          data.licenseNumber !== undefined && {
+            licenseNumber: data.licenseNumber,
+          }),
+        ...(!licenseLocked &&
+          data.licenseCountry !== undefined && {
+            licenseCountry: data.licenseCountry?.trim() || null,
+          }),
         ...(data.extras !== undefined && {
           profileExtrasJson: serializeProfileExtrasJson(
             mergePilotProfileExtras(

@@ -2319,6 +2319,44 @@ a.dashboard-card:hover {
   color: var(--dash-heading);
 }
 
+.dashboard-mode-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.125rem;
+  border: 1px solid var(--dash-border);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.dashboard-mode-switcher-btn {
+  height: 1.75rem;
+  padding-inline: 0.625rem;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--dash-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.dashboard-mode-switcher-btn:hover:not(:disabled) {
+  color: var(--dash-heading);
+}
+
+.dashboard-mode-switcher-btn--active {
+  background: rgba(216, 179, 57, 0.16);
+  color: var(--dash-gold, #d8b339);
+}
+
+.dashboard-mode-switcher-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 .dashboard-nav-group + .dashboard-nav-group {
   margin-top: 1.125rem;
 }

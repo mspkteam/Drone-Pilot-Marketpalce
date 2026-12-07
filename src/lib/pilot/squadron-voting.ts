@@ -60,8 +60,10 @@ export async function getPilotSquadronGrade(userId: string): Promise<{
   const plan = profile?.subscriptions[0]?.subscriptionPlan;
   const rank = membershipTierRank(plan?.code);
   const isCommander = (profile?.orgAppointments?.length ?? 0) > 0;
+  // Client call: squadron members vote; grade gate stays A-4+ (Senior Flight Officer).
+  const eligible = isCommander && rank >= 4;
   return {
-    eligible: isCommander,
+    eligible,
     rank,
     gradeLabel: isCommander
       ? "Squadron Commander"

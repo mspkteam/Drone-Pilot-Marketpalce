@@ -19,7 +19,7 @@ describe("profile extras", () => {
       mainDrones: ["DJI Matrice 350 RTK"],
       payloads: ["LiDAR Scanner"],
       localChipIds: ["thermal"],
-      operatingRegionCodes: ["north-america", "middle-east"],
+      operatingRegionCodes: ["north-america"],
       avatarUrl: null,
       notifications: {
         jobAlerts: true,
@@ -30,6 +30,16 @@ describe("profile extras", () => {
     };
     const parsed = parseProfileExtrasJson(serializeProfileExtrasJson(extras));
     assert.deepEqual(parsed, extras);
+  });
+
+  it("keeps only the first operating region code", () => {
+    const parsed = parseProfileExtrasJson(
+      serializeProfileExtrasJson({
+        ...emptyPilotProfileExtras(),
+        operatingRegionCodes: ["north-america", "middle-east"],
+      }),
+    );
+    assert.deepEqual(parsed.operatingRegionCodes, ["north-america"]);
   });
 
   it("defaults missing operatingRegionCodes on legacy extras", () => {

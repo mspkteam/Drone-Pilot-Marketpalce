@@ -2,9 +2,13 @@ import type { NextAuthConfig } from "next-auth";
 import {
   canAccessAdminPath,
   canAccessDashboard,
-  getDashboardHomeForRole,
   getDashboardTypeFromPath,
+  resolveDashboardHome,
 } from "@/lib/auth/permissions";
+import {
+  DASHBOARD_MODE_COOKIE,
+  HAS_PILOT_PROFILE_COOKIE,
+} from "@/lib/auth/dashboard-mode";
 import { getAuthSecret } from "@/lib/auth/secret";
 import type { UserRole } from "@/types/roles";
 
@@ -27,6 +31,9 @@ export const authConfig = {
       if (user) {
         token.id = user.id!;
         token.role = user.role;
+        if (typeof user.hasPilotProfile === "boolean") {
+          token.hasPilotProfile = user.hasPilotProfile;
+        }
       }
       return token;
     },
@@ -34,6 +41,7 @@ export const authConfig = {
       if (session.user) {
         session.user.id = token.id as string;
         session.user.role = token.role as UserRole;
+        session.user.hasPilotProfile = Boolean(token.hasPilotProfile);
       }
       return session;
     },
@@ -54,10 +62,17 @@ export const authConfig = {
         return false;
       }
 
+      const accessContext = {
+        hasPilotProfile:
+          Boolean(auth?.user?.hasPilotProfile) ||
+          request.cookies.get(HAS_PILOT_PROFILE_COOKIE)?.value === "1",
+        dashboardModeCookie: request.cookies.get(DASHBOARD_MODE_COOKIE)?.value,
+      };
+
       const dashboardType = getDashboardTypeFromPath(pathname);
-      if (dashboardType && !canAccessDashboard(role, dashboardType)) {
+      if (dashboardType && !canAccessDashboard(role, dashboardType, accessContext)) {
         return Response.redirect(
-          new URL(getDashboardHomeForRole(role), request.nextUrl),
+          new URL(resolveDashboardHome(role, accessContext), request.nextUrl),
         );
       }
 

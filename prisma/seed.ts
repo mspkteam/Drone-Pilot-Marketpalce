@@ -382,6 +382,14 @@ async function main() {
 
   await seedCmsContent();
 
+  const { seedNorthAmericaOrgTree } = await import(
+    "../src/lib/org/seed-na-org-tree"
+  );
+  const orgTree = await seedNorthAmericaOrgTree(prisma);
+  console.log(
+    `NA org tree: ${orgTree.groups} groups, ${orgTree.squadrons} squadrons, ${orgTree.flights} flights`,
+  );
+
   console.log("Seed complete. Demo password for all accounts:", SEED_PASSWORD);
   console.log(
     "Staff:",

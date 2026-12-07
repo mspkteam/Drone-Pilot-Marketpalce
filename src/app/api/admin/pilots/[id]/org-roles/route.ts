@@ -39,7 +39,14 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   const { id: pilotProfileId } = await context.params;
-  let body: { role?: string; unitLabel?: string; note?: string };
+  let body: {
+    role?: string;
+    unitLabel?: string;
+    groupId?: string;
+    squadronId?: string;
+    flightId?: string;
+    note?: string;
+  };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -50,6 +57,9 @@ export async function POST(request: Request, context: RouteContext) {
     pilotProfileId,
     role: body.role ?? "",
     unitLabel: body.unitLabel,
+    groupId: body.groupId,
+    squadronId: body.squadronId,
+    flightId: body.flightId,
     note: body.note,
     actorUserId: auth.userId,
     actorRole: auth.role,

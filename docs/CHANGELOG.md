@@ -4,6 +4,12 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.60] — 2026-12-08
+
+### Fixed
+
+- **Role switcher reliability:** Pilot ↔ Management switches without signing out (cookie + full dashboard remount). Optimistic toggle, sessionStorage keep-alive so the control does not flash away, abort-safe fetch, and clear error if a switch fails.
+
 ## [0.28.59] — 2026-12-07
 
 ### Added

@@ -190,8 +190,8 @@ export const EMAIL_TEMPLATE_CATALOG: ReadonlyArray<{
   {
     id: "invoice_receipt",
     eyebrow: "Invoice",
-    ctaLabel: "View payment",
-    description: "Paid job or Uniform Shop invoice PDF attachment.",
+    ctaLabel: "Download invoice",
+    description: "Paid job or Uniform Shop invoice with direct download link.",
   },
 ];
 
@@ -381,9 +381,9 @@ export function buildInvoiceReceiptTemplate(input: {
   return {
     subject: `Invoice ${input.invoiceLabel} — ${EMAIL_BRAND_NAME}`,
     title: `Invoice ${input.invoiceLabel}`,
-    body: `${input.summary}\n\nYour PDF invoice is attached to this email for your records.`,
+    body: `${input.summary}\n\nUse the button below to download your invoice PDF (sign in if prompted).`,
     ctaHref: input.ctaHref,
-    ctaLabel: input.ctaLabel ?? "View payment",
+    ctaLabel: input.ctaLabel ?? "Download invoice",
     eyebrow: "Invoice",
     badge: "Receipt",
     badgeTone: "gold",
@@ -420,7 +420,11 @@ export function buildNotificationEmail(input: {
       ctaLabel = "Open background check";
     } else if (input.payload?.bookingId) ctaLabel = "View booking";
   } else if (input.type === "welcome") {
-    badge = "Welcome";
+    badge =
+      input.payload?.orgAppointment === true ? "Management" : "Welcome";
+    if (input.payload?.orgAppointment === true) {
+      ctaLabel = "Open management dashboard";
+    }
   } else if (input.type === "booking_status") {
     const lower = input.title.toLowerCase();
     if (lower.includes("fund") || lower.includes("payment") || lower.includes("payout") || lower.includes("escrow")) {

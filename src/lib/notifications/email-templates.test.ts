@@ -43,19 +43,20 @@ describe("email templates catalog", () => {
     assert.match(html, /Drone Pilot Platform/);
   });
 
-  it("builds invoice receipt template for PDF emails", () => {
+  it("builds invoice receipt template with download link", () => {
     const content = buildInvoiceReceiptTemplate({
       invoiceLabel: "SHOP-INV-ABC123",
       summary: "Payment received for Uniform Shop order U-100.",
-      ctaHref: "/dashboard/pilot/shop/orders/ord-1",
-      ctaLabel: "View order",
+      ctaHref: "/api/pilot/shop/orders/ord-1/invoice",
+      ctaLabel: "Download invoice",
     });
     assert.match(content.subject, /SHOP-INV-ABC123/);
     assert.equal(content.eyebrow, "Invoice");
     assert.equal(content.badge, "Receipt");
     const html = renderRasEmailHtml(content);
-    assert.match(html, /PDF invoice is attached/);
-    assert.match(html, /View order/);
+    assert.match(html, /download your invoice PDF/i);
+    assert.match(html, /Download invoice/);
+    assert.match(html, /\/api\/pilot\/shop\/orders\/ord-1\/invoice/);
     assert.match(renderRasEmailText(content), /SHOP-INV-ABC123/);
   });
 

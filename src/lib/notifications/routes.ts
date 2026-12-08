@@ -145,6 +145,10 @@ function welcomeHref(
   const certificateId = payloadId(payload, "certificateId");
   if (certificateId && area === "pilot") return `/dashboard/pilot/certificates`;
 
+  if (payload?.orgAppointment === true) {
+    if (area === "admin" || area === "pilot") return "/dashboard/admin";
+  }
+
   if (payloadId(payload, "pilotProfileId") && area === "pilot") {
     return "/dashboard/pilot/profile";
   }

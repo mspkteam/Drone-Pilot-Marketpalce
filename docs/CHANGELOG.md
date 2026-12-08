@@ -4,17 +4,27 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.64] — 2026-12-08
+
+### Changed
+
+- **Invoice emails:** send a direct **Download invoice** link in the branded RAS template instead of attaching the PDF.
+
+### Added
+
+- **Management promotion notices:** appointing a Moderator/Admin org role sends in-app + forced email telling the pilot they have Management access.
+
 ## [0.28.63] — 2026-12-08
 
 ### Added
 
-- **Invoice emails:** paid Uniform Shop orders and funded job escrow send a branded RAS `invoice_receipt` email with the PDF attached (same dark-aviation shell as all other transactional mail).
+- **Invoice emails:** paid Uniform Shop orders and funded job escrow send a branded RAS `invoice_receipt` email with a download link (same dark-aviation shell as all other transactional mail).
 - **Bid accepted / rejected notifications:** accepting an offer emails the winning pilot and notifies declined applicants (`bid_rejected`).
 - **Admin queue alerts:** staff are notified when a pilot submits onboarding for approval or verification documents for review.
 
 ### Changed
 
-- Transactional email sender supports PDF attachments; notification types include `bid_rejected`.
+- Notification types include `bid_rejected`.
 
 ## [0.28.62] — 2026-12-08
 

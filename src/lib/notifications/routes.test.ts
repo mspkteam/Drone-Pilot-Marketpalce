@@ -114,6 +114,16 @@ describe("getNotificationHref", () => {
     assert.equal(href, "/dashboard/admin/verifications");
   });
 
+  it("routes management promotion welcome to admin dashboard", () => {
+    const href = getNotificationHref(
+      "welcome",
+      { orgAppointment: true, appointmentId: "appt-1" },
+      "moderator",
+      { hasPilotProfile: true, dashboardMode: "management" },
+    );
+    assert.equal(href, "/dashboard/admin");
+  });
+
   it("routes officer messages to pilot inbox in Pilot mode", () => {
     const href = getNotificationHref(
       "message_received",

@@ -496,9 +496,9 @@ export async function finalizeEscrowHeld(input: {
       userId: payment.payerUserId,
       type: "payment_update",
       title: "Payment received",
-      body: `Your payment for "${title}" is held in escrow until you approve delivery. Your invoice PDF was emailed to you.`,
+      body: `Your payment for "${title}" is held in escrow until you approve delivery. Your invoice download link was emailed to you.`,
       payload: { ...bookingLink(payment.bookingId), invoice: true },
-      // Client gets the branded invoice_receipt email with PDF instead.
+      // Client gets the branded invoice_receipt email with download link instead.
       sendEmail: false,
     });
     const { emailJobPaymentInvoice } = await import(

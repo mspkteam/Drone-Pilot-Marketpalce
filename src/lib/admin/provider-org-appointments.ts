@@ -229,6 +229,31 @@ export async function assignPilotOrgAppointment(input: {
   if (!dto) {
     return { ok: false, error: "Could not map appointment.", status: 500 };
   }
+
+  if (isElevatedProviderAccess(def.accessLevel)) {
+    const unitNote = dto.unitLabel ? ` (${dto.unitLabel})` : "";
+    const accessLabel =
+      def.accessLevel === "admin" ? "Admin" : "Moderator";
+    const { notifyAsync, sendNotification } = await import(
+      "@/lib/notifications/notify"
+    );
+    notifyAsync(async () => {
+      await sendNotification({
+        userId: profile.userId,
+        type: "welcome",
+        title: "Promoted to Management",
+        body: `You were appointed ${dto.label}${unitNote}. Your account now has ${accessLabel} management access — use the Pilot / Management switcher in the dashboard.`,
+        payload: {
+          orgAppointment: true,
+          appointmentId: dto.id,
+          accessLevel: def.accessLevel,
+          pilotProfileId: profile.id,
+        },
+        forceEmail: true,
+      });
+    });
+  }
+
   return { ok: true, appointment: dto };
 }
 

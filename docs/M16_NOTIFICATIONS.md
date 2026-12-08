@@ -33,7 +33,7 @@ Catalog export: `EMAIL_TEMPLATE_CATALOG`
 | `password_reset` | Email only | Reset link |
 | `waitlist_confirm` | Email only | Waitlist signup |
 | `contact_inbox` | Email only | Contact form → support |
-| `invoice_receipt` | Email only (+ PDF) | Job escrow + Uniform Shop invoices |
+| `invoice_receipt` | Email only (download link) | Job escrow + Uniform Shop invoices |
 
 ---
 
@@ -55,11 +55,12 @@ Catalog export: `EMAIL_TEMPLATE_CATALOG`
 | Wing / verification review | Pilot / staff | Critical |
 | Support chat | Staff / requester | Critical |
 | Membership / FF / Instructor paid | Pilot | `payment_update` force |
-| Escrow fund / release / change order | Client + pilot | `payment_update` force + **invoice PDF** to client |
+| Escrow fund / release / change order | Client + pilot | `payment_update` force + **invoice download link** to client |
 | Payment failed | Payer | `payment_update` force |
 | Connect payouts enabled | Pilot | `payment_update` force |
 | Background check paid | Pilot | `payment_update` force |
-| Uniform order place / pay / status | Pilot | `payment_update` force + **invoice PDF** on pay |
+| Uniform order place / pay / status | Pilot | `payment_update` force + **invoice download link** on pay |
+| Management org appointment (Moderator/Admin) | Pilot → officer | Force email + in-app |
 | Password reset | User | Branded template |
 | Waitlist | Subscriber | Branded template |
 | Contact form | Support inbox | Branded template |
@@ -82,8 +83,8 @@ Officer accounts with a PilotProfile resolve pilot-scoped deep links (shop order
 ## Email delivery
 
 - **Template shell:** `renderRasEmailHtml` / `renderRasEmailText` (all transactional mail, including invoices)
-- **Attachments:** nodemailer PDF attachments via `sendTransactionalEmail` / `sendBrandedEmail` (`invoice_receipt` for shop + job payments)
-- **Dev:** logs `[email] …` when SMTP is unset (includes attachment filenames)
+- **Invoice emails:** branded `invoice_receipt` with a signed-in download CTA (no PDF attachment)
+- **Dev:** logs `[email] …` when SMTP is unset
 - **Production:** `SMTP_HOST` / `SMTP_USER` / `SMTP_PASSWORD` (or `SMTP_URL`) + `EMAIL_FROM`
 - **Idempotency:** Checkout success emails are claimed once per `session.id` (`fulfill:{sessionId}`); payment-failure emails once per payment/session key. Webhook + client confirm-checkout share the same fulfillment path without double-sending.
 

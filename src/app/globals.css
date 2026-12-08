@@ -2319,6 +2319,13 @@ a.dashboard-card:hover {
   color: var(--dash-heading);
 }
 
+.dashboard-mode-switcher-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+}
+
 .dashboard-mode-switcher {
   display: inline-flex;
   align-items: center;
@@ -2327,6 +2334,15 @@ a.dashboard-card:hover {
   border: 1px solid var(--dash-border);
   border-radius: 4px;
   background: rgba(0, 0, 0, 0.25);
+}
+
+.dashboard-mode-switcher-error {
+  margin: 0;
+  max-width: 12rem;
+  color: #f0a8a8;
+  font-size: 0.625rem;
+  line-height: 1.2;
+  text-align: right;
 }
 
 .dashboard-mode-switcher-btn {

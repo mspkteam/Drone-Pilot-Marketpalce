@@ -2,7 +2,10 @@ import type { Notification } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { parseClientProfilePreferences } from "@/lib/client/preferences";
 import { emailUser } from "@/lib/notifications/email";
-import { getNotificationHref } from "@/lib/notifications/routes";
+import {
+  getNotificationHref,
+  type NotificationHrefContext,
+} from "@/lib/notifications/routes";
 import { parseProfileExtrasJson } from "@/lib/pilot/profile-extras";
 import {
   CRITICAL_EMAIL_NOTIFICATION_TYPES,
@@ -15,7 +18,7 @@ const CRITICAL_EMAIL_SET = new Set<string>(CRITICAL_EMAIL_NOTIFICATION_TYPES);
 
 export function toNotificationDto(
   n: Notification,
-  options?: { role?: UserRole },
+  options?: { role?: UserRole } & NotificationHrefContext,
 ): NotificationDto {
   let payload: Record<string, unknown> | null = null;
   if (n.payload) {
@@ -28,7 +31,10 @@ export function toNotificationDto(
   const type = n.type as NotificationType;
   const href =
     options?.role != null
-      ? getNotificationHref(type, payload, options.role)
+      ? getNotificationHref(type, payload, options.role, {
+          hasPilotProfile: options.hasPilotProfile,
+          dashboardMode: options.dashboardMode,
+        })
       : null;
 
   return {
@@ -171,11 +177,16 @@ export async function sendNotification(input: NotifyInput) {
     if (allow) {
       const user = await prisma.user.findUnique({
         where: { id: input.userId },
-        select: { role: true },
+        select: {
+          role: true,
+          pilotProfile: { select: { id: true } },
+        },
       });
       const href =
         user?.role && isUserRole(user.role)
-          ? getNotificationHref(input.type, input.payload ?? null, user.role)
+          ? getNotificationHref(input.type, input.payload ?? null, user.role, {
+              hasPilotProfile: Boolean(user.pilotProfile),
+            })
           : null;
       await emailUser(input.userId, input.title, input.body, {
         ctaHref: href,
@@ -217,7 +228,11 @@ export function notifyAsync(fn: () => Promise<void>) {
 
 export async function listNotificationsForUser(
   userId: string,
-  options?: { unreadOnly?: boolean; limit?: number; role?: UserRole },
+  options?: {
+    unreadOnly?: boolean;
+    limit?: number;
+    role?: UserRole;
+  } & NotificationHrefContext,
 ) {
   const notifications = await prisma.notification.findMany({
     where: {
@@ -229,7 +244,11 @@ export async function listNotificationsForUser(
     take: options?.limit ?? 50,
   });
   return notifications.map((n) =>
-    toNotificationDto(n, { role: options?.role }),
+    toNotificationDto(n, {
+      role: options?.role,
+      hasPilotProfile: options?.hasPilotProfile,
+      dashboardMode: options?.dashboardMode,
+    }),
   );
 }
 

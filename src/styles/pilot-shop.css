@@ -908,6 +908,29 @@
   cursor: not-allowed;
 }
 
+.pilot-shop-order-invoice-actions {
+  margin: 0.85rem 0 0;
+}
+
+.pilot-shop-order-invoice-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--color-border-gold, rgba(216, 179, 57, 0.45));
+  border-radius: 4px;
+  color: var(--color-gold, #d8b339);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.pilot-shop-order-invoice-link:hover {
+  background: rgba(216, 179, 57, 0.08);
+}
+
 .pilot-shop-order-section {
   margin-top: 1rem;
   border: 1px solid var(--dashboard-card-border);

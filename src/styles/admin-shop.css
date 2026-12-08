@@ -1291,6 +1291,20 @@
   text-transform: capitalize;
 }
 
+.admin-shop-order-invoice-link {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-gold, #d8b339);
+  text-decoration: none;
+}
+
+.admin-shop-order-invoice-link:hover {
+  text-decoration: underline;
+}
+
 .admin-shop-order-row-error {
   margin: 0.75rem 0 0;
   font-size: 0.75rem;

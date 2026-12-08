@@ -67,9 +67,11 @@ Catalog export: `EMAIL_TEMPLATE_CATALOG`
 | Route | Description |
 |-------|-------------|
 | Header bell (all dashboards) | Unread count + dropdown list |
-| `GET /api/notifications` | List + unread count |
+| `GET /api/notifications` | List + unread count + `dashboardMode` / `hasPilotProfile` for link routing |
 | `POST /api/notifications` | Mark all read |
 | `POST /api/notifications/[id]/read` | Mark one read |
+
+Officer accounts with a PilotProfile resolve pilot-scoped deep links (shop orders, jobs, messages) correctly. Clicking a pilot link while in Management mode switches to Pilot mode first so middleware does not bounce the navigation.
 
 ---
 

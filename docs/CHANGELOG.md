@@ -4,6 +4,16 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.62] — 2026-12-08
+
+### Fixed
+
+- **Notification deep links for officers:** pilot-scoped notices (Uniform Shop orders, jobs, messages, etc.) resolve to pilot paths when the officer has a PilotProfile; the bell switches Pilot/Management mode before navigating so links are not bounced.
+
+### Added
+
+- **Uniform Shop invoices:** paid orders download a branded PDF receipt (`SHOP-INV-…`) from pilot order detail and admin shop orders (`GET …/shop/orders/[id]/invoice`).
+
 ## [0.28.61] — 2026-12-08
 
 ### Fixed

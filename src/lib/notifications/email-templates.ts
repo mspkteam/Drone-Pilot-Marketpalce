@@ -31,7 +31,8 @@ export type StandaloneEmailTemplateId =
   | "email_verify"
   | "password_reset"
   | "waitlist_confirm"
-  | "contact_inbox";
+  | "contact_inbox"
+  | "invoice_receipt";
 
 export type EmailTemplateId = NotificationType | StandaloneEmailTemplateId;
 
@@ -76,6 +77,11 @@ const NOTIFICATION_TEMPLATES: Record<NotificationType, TemplateMeta> = {
     eyebrow: "Bookings",
     ctaLabel: "Open booking",
     badgeTone: "success",
+  },
+  bid_rejected: {
+    eyebrow: "Offers",
+    ctaLabel: "Browse missions",
+    badgeTone: "info",
   },
   booking_status: {
     eyebrow: "Bookings",
@@ -180,6 +186,12 @@ export const EMAIL_TEMPLATE_CATALOG: ReadonlyArray<{
     eyebrow: "Contact",
     ctaLabel: "Open inbox",
     description: "Public contact form → support inbox.",
+  },
+  {
+    id: "invoice_receipt",
+    eyebrow: "Invoice",
+    ctaLabel: "View payment",
+    description: "Paid job or Uniform Shop invoice PDF attachment.",
   },
 ];
 
@@ -344,6 +356,9 @@ function paymentBadge(
   if (payload?.payouts === true || lower.includes("payout")) {
     return { badge: "Payouts", tone: "success" };
   }
+  if (payload?.invoice === true || lower.includes("invoice")) {
+    return { badge: "Invoice", tone: "gold" };
+  }
   if (payload?.orderId || lower.includes("uniform") || lower.includes("order")) {
     return { badge: "Shop order", tone: "info" };
   }
@@ -354,6 +369,25 @@ function paymentBadge(
     return { badge: "Escrow", tone: "gold" };
   }
   return { badge: "Payment", tone: "gold" };
+}
+
+/** Branded invoice / receipt email (PDF attached separately). */
+export function buildInvoiceReceiptTemplate(input: {
+  invoiceLabel: string;
+  summary: string;
+  ctaHref?: string | null;
+  ctaLabel?: string;
+}): RasEmailContent {
+  return {
+    subject: `Invoice ${input.invoiceLabel} — ${EMAIL_BRAND_NAME}`,
+    title: `Invoice ${input.invoiceLabel}`,
+    body: `${input.summary}\n\nYour PDF invoice is attached to this email for your records.`,
+    ctaHref: input.ctaHref,
+    ctaLabel: input.ctaLabel ?? "View payment",
+    eyebrow: "Invoice",
+    badge: "Receipt",
+    badgeTone: "gold",
+  };
 }
 
 /** Build branded content for a notification-driven email. */

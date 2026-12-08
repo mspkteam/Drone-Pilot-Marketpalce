@@ -1,7 +1,10 @@
 import type { Notification } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { parseClientProfilePreferences } from "@/lib/client/preferences";
-import { emailUser } from "@/lib/notifications/email";
+import {
+  emailUser,
+  type EmailAttachment,
+} from "@/lib/notifications/email";
 import {
   getNotificationHref,
   type NotificationHrefContext,
@@ -62,6 +65,8 @@ export type NotifyInput = {
   sendEmail?: boolean;
   /** Skip user preference gates (use for profile approval / critical account mail). */
   forceEmail?: boolean;
+  /** Optional PDF / file attachments on the transactional email. */
+  emailAttachments?: EmailAttachment[];
 };
 
 function pilotPrefAllowsEmail(
@@ -75,6 +80,7 @@ function pilotPrefAllowsEmail(
     case "job_unlocked":
     case "bid_received":
     case "bid_accepted":
+    case "bid_rejected":
       return prefs.jobAlerts;
     case "message_received":
     case "support_chat":
@@ -192,6 +198,7 @@ export async function sendNotification(input: NotifyInput) {
         ctaHref: href,
         notificationType: input.type,
         payload: input.payload ?? null,
+        attachments: input.emailAttachments,
       });
     }
   }

@@ -417,6 +417,19 @@ export async function submitDraftVerificationsForReview(
     orderBy: { updatedAt: "desc" },
   });
 
+  const pilot = await prisma.pilotProfile.findUnique({
+    where: { id: pilotProfileId },
+    select: { displayName: true },
+  });
+  const { triggerVerificationSubmitted } = await import(
+    "@/lib/notifications/triggers"
+  );
+  triggerVerificationSubmitted(
+    pilot?.displayName ?? "A pilot",
+    updated.length,
+    pilotProfileId,
+  );
+
   return {
     ok: true,
     count: updated.length,

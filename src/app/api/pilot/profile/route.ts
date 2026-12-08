@@ -80,6 +80,13 @@ export async function POST(request: Request) {
       },
     });
 
+    if (completing) {
+      const { triggerPilotPendingReview } = await import(
+        "@/lib/notifications/triggers"
+      );
+      triggerPilotPendingReview(profile.displayName, profile.id);
+    }
+
     return NextResponse.json(
       { profile: toPilotProfileDto(profile) },
       { status: 201 },
@@ -182,6 +189,13 @@ export async function PATCH(request: Request) {
         }),
       },
     });
+
+    if (completing) {
+      const { triggerPilotPendingReview } = await import(
+        "@/lib/notifications/triggers"
+      );
+      triggerPilotPendingReview(profile.displayName, profile.id);
+    }
 
     return NextResponse.json({ profile: toPilotProfileDto(profile) });
   } catch {

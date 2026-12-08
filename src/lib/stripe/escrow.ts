@@ -496,10 +496,15 @@ export async function finalizeEscrowHeld(input: {
       userId: payment.payerUserId,
       type: "payment_update",
       title: "Payment received",
-      body: `Your payment for "${title}" is held in escrow until you approve delivery.`,
-      payload: bookingLink(payment.bookingId),
-      forceEmail: true,
+      body: `Your payment for "${title}" is held in escrow until you approve delivery. Your invoice PDF was emailed to you.`,
+      payload: { ...bookingLink(payment.bookingId), invoice: true },
+      // Client gets the branded invoice_receipt email with PDF instead.
+      sendEmail: false,
     });
+    const { emailJobPaymentInvoice } = await import(
+      "@/lib/notifications/invoice-email"
+    );
+    await emailJobPaymentInvoice(payment.payerUserId, payment.id);
   }
 
   // Booking may already be completed (paid late) — keep held for pilot request + admin Run Payouts.

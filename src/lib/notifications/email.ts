@@ -12,11 +12,18 @@ import {
 } from "@/lib/notifications/smtp-config";
 import type { NotificationType } from "@/types/notification";
 
+export type EmailAttachment = {
+  filename: string;
+  content: Buffer;
+  contentType?: string;
+};
+
 export type EmailPayload = {
   to: string;
   subject: string;
   text: string;
   html?: string;
+  attachments?: EmailAttachment[];
 };
 
 export { isDeliverableEmailAddress };
@@ -30,6 +37,10 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<boo
   }
 
   const smtp = getSmtpConfig();
+  const attachmentNote =
+    payload.attachments && payload.attachments.length > 0
+      ? `\n  Attachments: ${payload.attachments.map((a) => a.filename).join(", ")}`
+      : "";
 
   if (!smtp) {
     if (process.env.NODE_ENV === "production") {
@@ -43,7 +54,7 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<boo
     }
 
     console.info(
-      `[email] (dev log) ${process.env.EMAIL_FROM ?? "noreply@remoteairservice.com"} → ${payload.to}\n  Subject: ${payload.subject}\n  ${payload.text}`,
+      `[email] (dev log) ${process.env.EMAIL_FROM ?? "noreply@remoteairservice.com"} → ${payload.to}\n  Subject: ${payload.subject}\n  ${payload.text}${attachmentNote}`,
     );
     return true;
   }
@@ -69,9 +80,14 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<boo
       subject: payload.subject,
       text: payload.text,
       html: payload.html,
+      attachments: payload.attachments?.map((file) => ({
+        filename: file.filename,
+        content: file.content,
+        contentType: file.contentType ?? "application/pdf",
+      })),
     });
 
-    console.info(`[email] sent ${payload.subject} → ${payload.to}`);
+    console.info(`[email] sent ${payload.subject} → ${payload.to}${attachmentNote}`);
     return true;
   } catch (error) {
     console.error("[email] SMTP send failed:", error);
@@ -87,6 +103,7 @@ export type EmailUserOptions = {
   eyebrow?: string;
   notificationType?: NotificationType;
   payload?: Record<string, unknown> | null;
+  attachments?: EmailAttachment[];
 };
 
 /**
@@ -134,6 +151,7 @@ export async function emailUser(
     subject: content.subject,
     text: plain,
     html,
+    attachments: options?.attachments,
   });
 }
 
@@ -141,12 +159,14 @@ export async function emailUser(
 export async function sendBrandedEmail(
   to: string,
   content: RasEmailContent,
+  options?: { attachments?: EmailAttachment[] },
 ): Promise<boolean> {
   return sendTransactionalEmail({
     to,
     subject: content.subject,
     text: renderRasEmailText(content),
     html: renderRasEmailHtml(content),
+    attachments: options?.attachments,
   });
 }
 

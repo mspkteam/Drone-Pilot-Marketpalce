@@ -31,6 +31,7 @@ function isPilotScopedPayload(
   switch (type) {
     case "job_unlocked":
     case "bid_accepted":
+    case "bid_rejected":
     case "verification_approved":
     case "verification_rejected":
     case "wing_earned":
@@ -147,6 +148,9 @@ function welcomeHref(
   if (payloadId(payload, "pilotProfileId") && area === "pilot") {
     return "/dashboard/pilot/profile";
   }
+  if (payloadId(payload, "pilotProfileId") && area === "admin") {
+    return "/dashboard/admin/pilots";
+  }
 
   if (area === "client") return "/dashboard/client/onboarding";
   if (area === "pilot") return "/dashboard/pilot/onboarding";
@@ -235,6 +239,12 @@ export function getNotificationHref(
         return `/dashboard/pilot/bookings/${bookingId}`;
       }
       return area === "pilot" ? "/dashboard/pilot/contracts" : null;
+
+    case "bid_rejected":
+      if (area === "pilot" && jobId) {
+        return `/dashboard/pilot/jobs/${jobId}`;
+      }
+      return area === "pilot" ? "/dashboard/pilot/jobs" : null;
 
     case "booking_status":
     case "booking_completed":

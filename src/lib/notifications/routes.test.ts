@@ -30,6 +30,15 @@ describe("getNotificationHref", () => {
     assert.equal(href, "/dashboard/pilot/bookings/bk-1");
   });
 
+  it("routes pilot bid rejected to job", () => {
+    const href = getNotificationHref(
+      "bid_rejected",
+      { jobId: "job-9" },
+      "pilot",
+    );
+    assert.equal(href, "/dashboard/pilot/jobs/job-9");
+  });
+
   it("routes message to conversation thread", () => {
     const href = getNotificationHref(
       "message_received",

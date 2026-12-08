@@ -1005,10 +1005,15 @@ export async function payUniformOrder(
         userId,
         type: "payment_update",
         title: "Uniform order paid",
-        body: `Payment received for ${order.orderNumber}. We will process your order soon.`,
-        payload: { orderId },
-        forceEmail: true,
+        body: `Payment received for ${order.orderNumber}. We will process your order soon. Your invoice PDF was emailed to you.`,
+        payload: { orderId, invoice: true },
+        // Invoice email below uses the shared RAS template + PDF attachment.
+        sendEmail: false,
       });
+      const { emailShopOrderInvoice } = await import(
+        "@/lib/notifications/invoice-email"
+      );
+      await emailShopOrderInvoice(userId, orderId);
     });
   }
 

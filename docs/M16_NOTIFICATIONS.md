@@ -20,7 +20,7 @@ Catalog export: `EMAIL_TEMPLATE_CATALOG`
 |-------------|---------|--------|
 | `welcome` | In-app + email | Account ready after verify |
 | `job_submitted` / `job_approved` / `job_rejected` | In-app + email | Job lifecycle |
-| `bid_received` / `bid_accepted` | In-app + email | Offers |
+| `bid_received` / `bid_accepted` / `bid_rejected` | In-app + email | Offers |
 | `booking_status` / `booking_completed` | In-app + email | Booking lifecycle |
 | `review_received` | In-app + email | Ratings |
 | `message_received` | In-app + email | Client↔pilot messages |
@@ -33,6 +33,7 @@ Catalog export: `EMAIL_TEMPLATE_CATALOG`
 | `password_reset` | Email only | Reset link |
 | `waitlist_confirm` | Email only | Waitlist signup |
 | `contact_inbox` | Email only | Contact form → support |
+| `invoice_receipt` | Email only (+ PDF) | Job escrow + Uniform Shop invoices |
 
 ---
 
@@ -45,17 +46,20 @@ Catalog export: `EMAIL_TEMPLATE_CATALOG`
 | Job approved / rejected | Client | Yes (critical) |
 | New bid | Client | Preference-gated |
 | Bid accepted | Pilot | Yes (critical) |
+| Bid rejected (other applicants) | Pilot | Preference-gated |
+| Pilot onboarding submitted | Staff | Force |
+| Verification docs submitted | Staff | Force |
 | Booking status / completed | Parties | Status gated / completed critical |
 | Review submitted | Target | Preference-gated |
 | Dispute / squadron | Parties + voters + staff | Force |
-| Wing / verification | Pilot / staff | Critical |
+| Wing / verification review | Pilot / staff | Critical |
 | Support chat | Staff / requester | Critical |
 | Membership / FF / Instructor paid | Pilot | `payment_update` force |
-| Escrow fund / release / change order | Client + pilot | `payment_update` force |
+| Escrow fund / release / change order | Client + pilot | `payment_update` force + **invoice PDF** to client |
 | Payment failed | Payer | `payment_update` force |
 | Connect payouts enabled | Pilot | `payment_update` force |
 | Background check paid | Pilot | `payment_update` force |
-| Uniform order place / pay / status | Pilot | `payment_update` force |
+| Uniform order place / pay / status | Pilot | `payment_update` force + **invoice PDF** on pay |
 | Password reset | User | Branded template |
 | Waitlist | Subscriber | Branded template |
 | Contact form | Support inbox | Branded template |
@@ -77,8 +81,9 @@ Officer accounts with a PilotProfile resolve pilot-scoped deep links (shop order
 
 ## Email delivery
 
-- **Template shell:** `renderRasEmailHtml` / `renderRasEmailText`
-- **Dev:** logs `[email] …` when SMTP is unset
+- **Template shell:** `renderRasEmailHtml` / `renderRasEmailText` (all transactional mail, including invoices)
+- **Attachments:** nodemailer PDF attachments via `sendTransactionalEmail` / `sendBrandedEmail` (`invoice_receipt` for shop + job payments)
+- **Dev:** logs `[email] …` when SMTP is unset (includes attachment filenames)
 - **Production:** `SMTP_HOST` / `SMTP_USER` / `SMTP_PASSWORD` (or `SMTP_URL`) + `EMAIL_FROM`
 - **Idempotency:** Checkout success emails are claimed once per `session.id` (`fulfill:{sessionId}`); payment-failure emails once per payment/session key. Webhook + client confirm-checkout share the same fulfillment path without double-sending.
 

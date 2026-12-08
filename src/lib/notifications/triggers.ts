@@ -147,7 +147,61 @@ export function triggerBidAccepted(
       title: "Your offer was accepted",
       body: `The client accepted your bid on "${jobTitle}". A booking has been created.`,
       payload: { bookingId },
+      forceEmail: true,
     });
+  });
+}
+
+export function triggerBidRejected(
+  pilotUserId: string,
+  jobTitle: string,
+  jobId: string,
+) {
+  notifyAsync(async () => {
+    await sendNotification({
+      userId: pilotUserId,
+      type: "bid_rejected",
+      title: "Offer not selected",
+      body: `The client chose another pilot for "${jobTitle}". Keep bidding on open missions.`,
+      payload: { jobId },
+    });
+  });
+}
+
+export function triggerVerificationSubmitted(
+  pilotDisplayName: string,
+  count: number,
+  pilotProfileId: string,
+) {
+  notifyAsync(async () => {
+    for (const adminId of await activeStaffUserIds()) {
+      await sendNotification({
+        userId: adminId,
+        type: "wing_request",
+        title: "Verification documents submitted",
+        body: `${pilotDisplayName} submitted ${count} document${count === 1 ? "" : "s"} for review.`,
+        payload: { pilotProfileId, verificationSubmitted: true },
+        forceEmail: true,
+      });
+    }
+  });
+}
+
+export function triggerPilotPendingReview(
+  pilotDisplayName: string,
+  pilotProfileId: string,
+) {
+  notifyAsync(async () => {
+    for (const adminId of await activeStaffUserIds()) {
+      await sendNotification({
+        userId: adminId,
+        type: "welcome",
+        title: "Pilot pending approval",
+        body: `${pilotDisplayName} completed onboarding and is waiting in Pilot Approvals.`,
+        payload: { pilotProfileId },
+        forceEmail: true,
+      });
+    }
   });
 }
 

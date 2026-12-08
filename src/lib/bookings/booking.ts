@@ -3,6 +3,7 @@ import { isPilotMarketplacePaused } from "@/lib/background-check/service";
 import { prisma } from "@/lib/db";
 import {
   triggerBidAccepted,
+  triggerBidRejected,
   triggerBookingCompleted,
   triggerBookingStatus,
 } from "@/lib/notifications/triggers";
@@ -254,6 +255,26 @@ export async function acceptJobApplication(
 
   await linkBookingToConversation(application.id, result.id);
   await ensureEscrowPaymentForBooking(result.id);
+
+  const [pilot, declined] = await Promise.all([
+    prisma.pilotProfile.findUnique({
+      where: { id: application.pilotProfileId },
+      select: { userId: true },
+    }),
+    prisma.jobApplication.findMany({
+      where: { jobId, status: "rejected" },
+      select: {
+        pilotProfile: { select: { userId: true } },
+      },
+    }),
+  ]);
+
+  if (pilot) {
+    triggerBidAccepted(pilot.userId, job.title, result.id);
+  }
+  for (const row of declined) {
+    triggerBidRejected(row.pilotProfile.userId, job.title, jobId);
+  }
 
   return { ok: true, booking: toListItem(result) };
 }

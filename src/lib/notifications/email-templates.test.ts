@@ -3,9 +3,11 @@ import { describe, it } from "node:test";
 import {
   EMAIL_TEMPLATE_CATALOG,
   buildEmailVerifyTemplate,
+  buildInvoiceReceiptTemplate,
   buildNotificationEmail,
   buildPasswordResetTemplate,
   renderRasEmailHtml,
+  renderRasEmailText,
 } from "@/lib/notifications/email-templates";
 import { NOTIFICATION_TYPES } from "@/types/notification";
 
@@ -15,6 +17,12 @@ describe("email templates catalog", () => {
       const row = EMAIL_TEMPLATE_CATALOG.find((t) => t.id === type);
       assert.ok(row, `missing catalog entry for ${type}`);
     }
+  });
+
+  it("includes invoice_receipt standalone template", () => {
+    const row = EMAIL_TEMPLATE_CATALOG.find((t) => t.id === "invoice_receipt");
+    assert.ok(row);
+    assert.equal(row?.eyebrow, "Invoice");
   });
 
   it("builds branded notification email with badge", () => {
@@ -33,6 +41,22 @@ describe("email templates catalog", () => {
     assert.match(html, /logo-email\.png/);
     assert.match(html, /href="https:\/\/www\.remoteairservice\.com"/);
     assert.match(html, /Drone Pilot Platform/);
+  });
+
+  it("builds invoice receipt template for PDF emails", () => {
+    const content = buildInvoiceReceiptTemplate({
+      invoiceLabel: "SHOP-INV-ABC123",
+      summary: "Payment received for Uniform Shop order U-100.",
+      ctaHref: "/dashboard/pilot/shop/orders/ord-1",
+      ctaLabel: "View order",
+    });
+    assert.match(content.subject, /SHOP-INV-ABC123/);
+    assert.equal(content.eyebrow, "Invoice");
+    assert.equal(content.badge, "Receipt");
+    const html = renderRasEmailHtml(content);
+    assert.match(html, /PDF invoice is attached/);
+    assert.match(html, /View order/);
+    assert.match(renderRasEmailText(content), /SHOP-INV-ABC123/);
   });
 
   it("builds auth verify and reset templates", () => {

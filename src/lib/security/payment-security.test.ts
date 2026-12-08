@@ -34,6 +34,15 @@ describe("payment route security", () => {
     assert.match(src, /getInvoiceForClientPayment/);
   });
 
+  it("uniform shop invoice PDF is scoped to the authenticated pilot owner", () => {
+    const pilot = read("src/app/api/pilot/shop/orders/[id]/invoice/route.ts");
+    const admin = read("src/app/api/admin/shop/orders/[id]/invoice/route.ts");
+    assert.match(pilot, /requirePilotSession/);
+    assert.match(pilot, /getPaidShopOrderInvoiceForPilot/);
+    assert.match(admin, /requireAdminModuleView/);
+    assert.match(admin, /getPaidShopOrderInvoiceForAdmin/);
+  });
+
   it("change-order accept requires step-up and passes client into Stripe Checkout", () => {
     const route = read(
       "src/app/api/client/bookings/[id]/change-orders/[changeOrderId]/route.ts",

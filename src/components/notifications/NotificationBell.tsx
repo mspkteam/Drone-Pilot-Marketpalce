@@ -13,6 +13,11 @@ type NotificationBellProps = {
   className?: string;
 };
 
+type LoadMeta = {
+  canSwitch: boolean;
+  dashboardMode: "pilot" | "management" | null;
+};
+
 export function NotificationBell({
   indicator = "count",
   className,
@@ -22,6 +27,10 @@ export function NotificationBell({
   const [notifications, setNotifications] = useState<NotificationDto[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [timezone, setTimezone] = useState<string | null>(null);
+  const [meta, setMeta] = useState<LoadMeta>({
+    canSwitch: false,
+    dashboardMode: null,
+  });
   const [loading, setLoading] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -35,6 +44,7 @@ export function NotificationBell({
       const res = await fetch("/api/notifications", {
         signal: controller.signal,
         cache: "no-store",
+        credentials: "same-origin",
       });
       if (!res.ok) return;
 
@@ -43,11 +53,17 @@ export function NotificationBell({
         notifications?: NotificationDto[];
         unreadCount?: number;
         timezone?: string;
+        canSwitch?: boolean;
+        dashboardMode?: "pilot" | "management";
       };
       if (data.error) return;
 
       setNotifications(data.notifications ?? []);
       setUnreadCount(data.unreadCount ?? 0);
+      setMeta({
+        canSwitch: Boolean(data.canSwitch),
+        dashboardMode: data.dashboardMode ?? null,
+      });
       if (typeof data.timezone === "string" && data.timezone.trim()) {
         setTimezone(data.timezone.trim());
       }
@@ -97,12 +113,37 @@ export function NotificationBell({
     }
   }
 
+  async function ensureModeForHref(href: string) {
+    if (!meta.canSwitch) return;
+    const wantsPilot = href.startsWith("/dashboard/pilot");
+    const wantsAdmin = href.startsWith("/dashboard/admin");
+    const nextMode = wantsPilot
+      ? "pilot"
+      : wantsAdmin
+        ? "management"
+        : null;
+    if (!nextMode || meta.dashboardMode === nextMode) return;
+
+    try {
+      await fetch("/api/account/dashboard-mode", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ mode: nextMode }),
+      });
+      setMeta((prev) => ({ ...prev, dashboardMode: nextMode }));
+    } catch {
+      /* navigation still attempted */
+    }
+  }
+
   async function handleNotificationClick(n: NotificationDto) {
     if (!n.readAt) {
       await markRead(n.id);
     }
     if (n.href) {
       setOpen(false);
+      await ensureModeForHref(n.href);
       // Soft-nav alone can leave RSC booking/delivery data stale until a hard refresh.
       router.push(n.href);
       router.refresh();
@@ -151,13 +192,13 @@ export function NotificationBell({
             <div className="flex items-center justify-between border-b border-border px-4 py-3">
               <p className="text-sm font-semibold">Notifications</p>
               <button
-                  type="button"
-                  className="text-xs text-gold-dark hover:text-gold disabled:opacity-50"
-                  disabled={unreadCount === 0}
-                  onClick={() => void markAllRead()}
-                >
-                  Mark all read
-                </button>
+                type="button"
+                className="text-xs text-gold-dark hover:text-gold disabled:opacity-50"
+                disabled={unreadCount === 0}
+                onClick={() => void markAllRead()}
+              >
+                Mark all read
+              </button>
             </div>
             <div className="max-h-80 overflow-y-auto">
               {loading && notifications.length === 0 ? (

@@ -39,12 +39,14 @@ Unset fields = no restriction. Admin configures these on product Advanced tab.
 | GET | `/api/pilot/shop/products` | Pilot |
 | GET/POST | `/api/pilot/shop/orders` | Pilot |
 | GET | `/api/pilot/shop/orders/[id]` | Pilot |
+| GET | `/api/pilot/shop/orders/[id]/invoice` | Pilot (paid orders — PDF receipt) |
 | POST | `/api/pilot/shop/orders/[id]/pay` | Pilot (demo internal pay) |
 | GET/POST | `/api/admin/shop/products` | Super Admin |
 | PATCH | `/api/admin/shop/products/[id]` | Super Admin |
 | POST | `/api/admin/shop/products/[id]/variants` | Super Admin |
 | PATCH | `/api/admin/shop/variants/[id]` | Super Admin |
 | GET | `/api/admin/shop/orders` | Moderator+ |
+| GET | `/api/admin/shop/orders/[id]/invoice` | Moderator+ (paid orders — PDF) |
 | PATCH | `/api/admin/shop/orders/[id]` | Moderator+ |
 
 ## UI

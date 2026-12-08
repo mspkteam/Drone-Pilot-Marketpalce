@@ -1,6 +1,12 @@
 import type { NotificationType } from "@/types/notification";
 import type { UserRole } from "@/types/roles";
 import { isAdminRole } from "@/types/roles";
+import type { DashboardMode } from "@/lib/auth/dashboard-mode";
+
+export type NotificationHrefContext = {
+  hasPilotProfile?: boolean;
+  dashboardMode?: DashboardMode | null;
+};
 
 function payloadId(
   payload: Record<string, unknown> | null,
@@ -10,69 +16,160 @@ function payloadId(
   return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
-function dashboardArea(
+function isPilotScopedPayload(
+  type: NotificationType,
+  payload: Record<string, unknown> | null,
+): boolean {
+  if (payloadId(payload, "orderId")) return true;
+  if (payload?.membership === true) return true;
+  if (payload?.instructor === true) return true;
+  if (payload?.backgroundCheck === true) return true;
+  if (payloadId(payload, "backgroundCheckId")) return true;
+  if (payloadId(payload, "wingRequestId") && type !== "wing_request") return true;
+  if (payloadId(payload, "certificateId")) return true;
+
+  switch (type) {
+    case "job_unlocked":
+    case "bid_accepted":
+    case "verification_approved":
+    case "verification_rejected":
+    case "wing_earned":
+    case "instructor_invite":
+      return true;
+    case "payment_update":
+      return (
+        payload?.payouts === true ||
+        Boolean(payloadId(payload, "bookingId")) ||
+        Boolean(payloadId(payload, "orderId"))
+      );
+    case "booking_status":
+    case "booking_completed":
+    case "review_received":
+      return Boolean(payloadId(payload, "bookingId"));
+    case "squadron_vote":
+      return Boolean(payloadId(payload, "ballotId"));
+    default:
+      return false;
+  }
+}
+
+function isAdminScopedNotification(
+  type: NotificationType,
+  payload: Record<string, unknown> | null,
+): boolean {
+  if (type === "wing_request") return true;
+  if (type === "job_submitted" || type === "job_approved" || type === "job_rejected") {
+    // Staff copies of job_submitted are admin-targeted; clients also get these types.
+    return false;
+  }
+  if (type === "support_chat" && payloadId(payload, "supportChatId")) {
+    return true;
+  }
+  if (type === "dispute_update" && payloadId(payload, "disputeId")) {
+    return true;
+  }
+  if (payload?.payouts === true && type === "payment_update") {
+    // Admin "request payout" notices use payouts flag too; prefer mode.
+    return false;
+  }
+  return false;
+}
+
+/**
+ * Resolve which dashboard area to use for links.
+ * Officers with a PilotProfile in Pilot mode (or opening pilot-scoped payloads)
+ * get pilot hrefs so shop/jobs/messages deep-links work without a second account.
+ */
+export function resolveNotificationArea(
   role: UserRole,
+  type: NotificationType,
+  payload: Record<string, unknown> | null,
+  context: NotificationHrefContext = {},
 ): "client" | "pilot" | "admin" | null {
   if (role === "client") return "client";
   if (role === "pilot") return "pilot";
-  if (isAdminRole(role)) return "admin";
-  return null;
+  if (!isAdminRole(role)) return null;
+
+  const hasPilotProfile = Boolean(context.hasPilotProfile);
+  const mode = context.dashboardMode;
+
+  if (isAdminScopedNotification(type, payload) && mode !== "pilot") {
+    return "admin";
+  }
+
+  if (hasPilotProfile && mode === "pilot") {
+    return "pilot";
+  }
+
+  if (hasPilotProfile && isPilotScopedPayload(type, payload)) {
+    return "pilot";
+  }
+
+  if (mode === "management" || mode == null) {
+    return "admin";
+  }
+
+  return "admin";
 }
 
 function welcomeHref(
   payload: Record<string, unknown> | null,
   role: UserRole,
+  context: NotificationHrefContext,
 ): string | null {
-  if (payloadId(payload, "backgroundCheckId") && role === "pilot") {
+  const area = resolveNotificationArea(role, "welcome", payload, context);
+
+  if (payloadId(payload, "backgroundCheckId") && area === "pilot") {
     return "/dashboard/pilot/background-check";
   }
-  if (payload?.backgroundCheck === true && role === "pilot") {
+  if (payload?.backgroundCheck === true && area === "pilot") {
     return "/dashboard/pilot/background-check";
   }
 
   const orderId = payloadId(payload, "orderId");
-  if (orderId) return `/dashboard/pilot/shop/orders/${orderId}`;
+  if (orderId && (area === "pilot" || Boolean(context.hasPilotProfile))) {
+    return `/dashboard/pilot/shop/orders/${orderId}`;
+  }
 
-  if (payload?.membership === true && role === "pilot") {
+  if (payload?.membership === true && area === "pilot") {
     return "/dashboard/pilot/subscription";
   }
-  if (payload?.instructor === true && role === "pilot") {
+  if (payload?.instructor === true && area === "pilot") {
     return "/dashboard/pilot/instructor";
   }
-  if (payload?.payouts === true && role === "pilot") {
+  if (payload?.payouts === true && area === "pilot") {
     return "/dashboard/pilot/payouts";
   }
 
   const certificateId = payloadId(payload, "certificateId");
-  if (certificateId) return `/dashboard/pilot/certificates`;
+  if (certificateId && area === "pilot") return `/dashboard/pilot/certificates`;
 
-  if (payloadId(payload, "pilotProfileId")) {
+  if (payloadId(payload, "pilotProfileId") && area === "pilot") {
     return "/dashboard/pilot/profile";
   }
 
-  const area = dashboardArea(role);
   if (area === "client") return "/dashboard/client/onboarding";
   if (area === "pilot") return "/dashboard/pilot/onboarding";
   if (area === "admin") return "/dashboard/admin";
   return null;
 }
 
-/** Resolve in-app path for a notification click (role-aware). */
+/** Resolve in-app path for a notification click (role + dashboard-mode aware). */
 export function getNotificationHref(
   type: NotificationType,
   payload: Record<string, unknown> | null,
   role: UserRole,
+  context: NotificationHrefContext = {},
 ): string | null {
-  const area = dashboardArea(role);
+  const area = resolveNotificationArea(role, type, payload, context);
   const jobId = payloadId(payload, "jobId");
   const bookingId = payloadId(payload, "bookingId");
   const conversationId = payloadId(payload, "conversationId");
   const disputeId = payloadId(payload, "disputeId");
-  const verificationId = payloadId(payload, "verificationId");
 
   switch (type) {
     case "welcome":
-      return welcomeHref(payload, role);
+      return welcomeHref(payload, role, context);
 
     case "payment_update":
       if (payload?.payouts === true && area === "admin") {

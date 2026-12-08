@@ -304,6 +304,14 @@ export function AdminShopOrdersPortal({
                         Payment: {order.paymentStatus}
                       </span>
                     )}
+                    {order.paymentStatus === "paid" ? (
+                      <a
+                        className="admin-shop-order-invoice-link"
+                        href={`/api/admin/shop/orders/${order.id}/invoice`}
+                      >
+                        Download invoice
+                      </a>
+                    ) : null}
                   </div>
 
                   {rowError[order.id] ? (

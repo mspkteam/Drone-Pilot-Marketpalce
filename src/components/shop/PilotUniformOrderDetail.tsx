@@ -179,6 +179,17 @@ export function PilotUniformOrderDetail({
           </div>
         ) : null}
 
+        {order.paymentStatus === "paid" ? (
+          <p className="pilot-shop-order-invoice-actions">
+            <a
+              className="pilot-shop-order-invoice-link"
+              href={`/api/pilot/shop/orders/${order.id}/invoice`}
+            >
+              Download invoice PDF
+            </a>
+          </p>
+        ) : null}
+
         <section className="pilot-shop-order-section">
           <h3 className="pilot-shop-order-section-title">Items</h3>
           <ul className="pilot-shop-order-items">

@@ -74,4 +74,44 @@ describe("getNotificationHref", () => {
     );
     assert.equal(href, "/dashboard/pilot/verifications/request-wings");
   });
+
+  it("routes officer shop order to pilot path when they have a pilot profile", () => {
+    const href = getNotificationHref(
+      "payment_update",
+      { orderId: "ord-9" },
+      "admin",
+      { hasPilotProfile: true, dashboardMode: "management" },
+    );
+    assert.equal(href, "/dashboard/pilot/shop/orders/ord-9");
+  });
+
+  it("routes officer in Pilot mode to pilot job unlock", () => {
+    const href = getNotificationHref(
+      "job_unlocked",
+      { jobId: "job-9" },
+      "admin",
+      { hasPilotProfile: true, dashboardMode: "pilot" },
+    );
+    assert.equal(href, "/dashboard/pilot/jobs/job-9");
+  });
+
+  it("keeps officer wing_request on admin when in management mode", () => {
+    const href = getNotificationHref(
+      "wing_request",
+      { wingRequestId: "wr-2" },
+      "admin",
+      { hasPilotProfile: true, dashboardMode: "management" },
+    );
+    assert.equal(href, "/dashboard/admin/verifications");
+  });
+
+  it("routes officer messages to pilot inbox in Pilot mode", () => {
+    const href = getNotificationHref(
+      "message_received",
+      { conversationId: "conv-9" },
+      "moderator",
+      { hasPilotProfile: true, dashboardMode: "pilot" },
+    );
+    assert.equal(href, "/dashboard/pilot/messages/conv-9");
+  });
 });

@@ -1487,10 +1487,54 @@
   margin-top: 1.25rem;
 }
 
+.admin-member-org-step-label {
+  margin: 0 0 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dash-muted, #a69f91);
+}
+
 .admin-member-org-assign-fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
+}
+
+.admin-member-org-access-preview {
+  margin: 0.85rem 0 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--dash-border, rgba(255, 255, 255, 0.1));
+  border-radius: 4px;
+  background: rgba(216, 179, 57, 0.06);
+  color: var(--dash-muted, #a69f91);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.admin-member-org-access-preview strong {
+  color: var(--dash-heading, #f4f1ea);
+  font-weight: 600;
+}
+
+.admin-member-org-advanced {
+  margin: 0.85rem 0 0;
+  color: var(--dash-muted, #a69f91);
+  font-size: 0.8125rem;
+}
+
+.admin-member-org-advanced summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.admin-member-org-advanced summary::-webkit-details-marker {
+  display: none;
+}
+
+.admin-member-org-advanced[open] summary {
+  margin-bottom: 0.5rem;
 }
 
 @media (min-width: 720px) {

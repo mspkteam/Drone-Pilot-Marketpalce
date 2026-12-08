@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { requirePilotPage } from "@/lib/auth/require-pilot-page";
 import { PilotMissionMarketplace } from "@/components/dashboard/pilot/marketplace/PilotMissionMarketplace";
 import { DashboardPageLayout, DashboardStatusBanner } from "@/components/dashboard";
 import { getPilotProfileByUserId } from "@/lib/pilot/profile";
@@ -10,10 +9,7 @@ import "@/styles/pilot-marketplace.css";
 export const metadata = { title: "Mission Marketplace" };
 
 export default async function PilotJobsPage() {
-  const session = await auth();
-  if (!session?.user?.id || session.user.role !== "pilot") {
-    redirect("/login");
-  }
+  const { session } = await requirePilotPage();
 
   const profile = await getPilotProfileByUserId(session.user.id);
 

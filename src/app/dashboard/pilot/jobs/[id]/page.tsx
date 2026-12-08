@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { requirePilotPage } from "@/lib/auth/require-pilot-page";
 import { PilotJobDetailView } from "@/components/dashboard/pilot/marketplace/PilotJobDetailView";
 import { DashboardPageLayout } from "@/components/dashboard";
 import { getOpenJobForPilot } from "@/lib/applications/application";
@@ -14,10 +14,7 @@ type PageProps = {
 };
 
 export default async function PilotJobDetailPage({ params }: PageProps) {
-  const session = await auth();
-  if (!session?.user?.id || session.user.role !== "pilot") {
-    redirect("/login");
-  }
+  const { session } = await requirePilotPage();
 
   const profile = await getPilotProfileByUserId(session.user.id);
   if (!profile) {

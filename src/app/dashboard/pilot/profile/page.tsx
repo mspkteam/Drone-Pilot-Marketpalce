@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { requirePilotPage } from "@/lib/auth/require-pilot-page";
 import { PilotProfileCompletionView } from "@/components/dashboard/pilot/profile/PilotProfileCompletionView";
 import { DashboardPageLayout } from "@/components/dashboard";
 import { listActiveOperatingRegions } from "@/lib/admin/regions";
@@ -21,10 +20,7 @@ import "@/styles/pilot-portfolio.css";
 export const metadata = { title: "Profile" };
 
 export default async function PilotProfilePage() {
-  const session = await auth();
-  if (!session?.user?.id || session.user.role !== "pilot") {
-    redirect("/login");
-  }
+  const { session } = await requirePilotPage();
 
   const profile = await ensurePilotDraftProfile(session.user.id);
   const profileDto = toPilotProfileDto(profile);

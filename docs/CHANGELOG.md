@@ -4,6 +4,17 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.61] — 2026-12-08
+
+### Fixed
+
+- **Officer Pilot mode:** almost all `/dashboard/pilot/*` pages required `role === "pilot"`, so officers who switched to Pilot were bounced to login on Marketplace, Settings, etc. Pages now use the shared Pilot-mode gate (same session).
+- **Edit Profile control:** smaller, left-aligned sticky CTA so it no longer collides with the support edge tab.
+
+### Changed
+
+- **Admin org appointments:** clearer step labels, required Group, access preview (Admin/Moderator/none), A-4+ voting note for Squadron Commander, and advanced unit-label override collapsed by default.
+
 ## [0.28.60] — 2026-12-08
 
 ### Fixed

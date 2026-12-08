@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { requirePilotPage } from "@/lib/auth/require-pilot-page";
 import { PilotLockedJobsView } from "@/components/dashboard/pilot/locked-jobs/PilotLockedJobsView";
 import { DashboardPageLayout, DashboardStatusBanner } from "@/components/dashboard";
 import { getPilotProfileByUserId } from "@/lib/pilot/profile";
@@ -10,10 +9,7 @@ import "@/styles/pilot-locked-jobs.css";
 export const metadata = { title: "Locked Jobs" };
 
 export default async function PilotLockedJobsPage() {
-  const session = await auth();
-  if (!session?.user?.id || session.user.role !== "pilot") {
-    redirect("/login");
-  }
+  const { session } = await requirePilotPage();
 
   const profile = await getPilotProfileByUserId(session.user.id);
 

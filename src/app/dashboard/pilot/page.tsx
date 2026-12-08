@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { requirePilotPage } from "@/lib/auth/require-pilot-page";
 import { PilotDashboardOverview } from "@/components/dashboard/pilot/PilotDashboardOverview";
 import { DashboardPageLayout, DashboardStatusBanner } from "@/components/dashboard";
 import { getPilotDashboardPageData } from "@/lib/pilot/dashboard-page-data";
@@ -34,15 +33,9 @@ function profileApprovalHint(status: PilotProfileStatus): string {
 }
 
 export default async function PilotDashboardPage({ searchParams }: PageProps) {
-  const session = await auth();
-  const role = session?.user?.role as UserRole | undefined;
-  const canPilot =
-    Boolean(session?.user?.id) &&
-    (role === "pilot" ||
-      (role && isAdminRole(role) && session?.user?.hasPilotProfile === true));
-  if (!session?.user?.id || !canPilot) {
-    redirect("/login");
-  }
+  const { session } = await requirePilotPage();
+  const role = session.user.role as UserRole;
+  const officerPilot = isAdminRole(role);
 
   const params = await searchParams;
   const profile = await getPilotProfileByUserId(session.user.id);
@@ -82,6 +75,14 @@ export default async function PilotDashboardPage({ searchParams }: PageProps) {
 
   return (
     <DashboardPageLayout className="pilot-dashboard-shell">
+      {officerPilot ? (
+        <DashboardStatusBanner variant="muted">
+          You are in <strong>Pilot</strong> mode on your officer account. Use the
+          top-bar toggle to return to <strong>Management</strong> anytime — no
+          need to sign out.
+        </DashboardStatusBanner>
+      ) : null}
+
       {!onboardingComplete ? (
         <DashboardStatusBanner>
           Complete your pilot profile to unlock jobs, proposals, and the rest of
@@ -102,9 +103,7 @@ export default async function PilotDashboardPage({ searchParams }: PageProps) {
 
       {onboardingComplete && !approved ? (
         <DashboardStatusBanner variant="muted">
-          {profileApprovalHint(status)} Demo tip: use{" "}
-          <span className="font-mono text-foreground">pilot@dronepilot.local</span>{" "}
-          for a pre-approved Captain account.
+          {profileApprovalHint(status)}
         </DashboardStatusBanner>
       ) : null}
 

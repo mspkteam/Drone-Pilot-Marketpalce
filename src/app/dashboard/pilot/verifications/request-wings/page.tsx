@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { requirePilotPage } from "@/lib/auth/require-pilot-page";
 import { PilotRequestWingsView } from "@/components/dashboard/pilot/verifications/PilotRequestWingsView";
 import { DashboardPageLayout } from "@/components/dashboard";
 import { getPilotProfileByUserId } from "@/lib/pilot/profile";
@@ -9,10 +8,7 @@ import "@/styles/pilot-request-wings.css";
 export const metadata = { title: "Request Wings" };
 
 export default async function PilotRequestWingsPage() {
-  const session = await auth();
-  if (!session?.user?.id || session.user.role !== "pilot") {
-    redirect("/login");
-  }
+  const { session } = await requirePilotPage();
 
   const profile = await getPilotProfileByUserId(session.user.id);
 

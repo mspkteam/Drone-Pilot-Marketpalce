@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { requirePilotPage } from "@/lib/auth/require-pilot-page";
 import { PilotProposalDetailView } from "@/components/dashboard/pilot/proposals/PilotProposalDetailView";
 import { DashboardPageLayout } from "@/components/dashboard";
 import { getApplicationForPilot } from "@/lib/applications/application";
@@ -13,10 +13,7 @@ type PageProps = {
 };
 
 export default async function PilotProposalDetailPage({ params }: PageProps) {
-  const session = await auth();
-  if (!session?.user?.id || session.user.role !== "pilot") {
-    redirect("/login");
-  }
+  const { session } = await requirePilotPage();
 
   const profile = await getPilotProfileByUserId(session.user.id);
   if (!profile) {

@@ -124,6 +124,19 @@ export function AdminPilotMemberProfile({
   const orgFlights = useMemo(() => {
     return orgSquadrons.find((s) => s.id === orgSquadronId)?.flights ?? [];
   }, [orgSquadrons, orgSquadronId]);
+  const selectedOrgRoleDef = useMemo(
+    () =>
+      orgRole
+        ? PROVIDER_ORG_ROLE_DEFINITIONS.find((entry) => entry.role === orgRole)
+        : null,
+    [orgRole],
+  );
+  const selectedOrgAccessLabel =
+    selectedOrgRoleDef?.accessLevel === "admin"
+      ? "Admin dashboard"
+      : selectedOrgRoleDef?.accessLevel === "moderator"
+        ? "Moderator dashboard"
+        : "Pilot only (no staff elevation)";
 
   const [displayName, setDisplayName] = useState(pilot.displayName);
   const [licenseNumber, setLicenseNumber] = useState(pilot.licenseNumber);
@@ -386,7 +399,10 @@ export function AdminPilotMemberProfile({
         setError(json.error ?? "Could not assign role.");
         return;
       }
-      setMessage(json.message ?? "Role assigned.");
+      setMessage(
+        json.message ??
+          "Position assigned. If staff access changed, ask them to sign out and back in once, then use Pilot | Management.",
+      );
       setOrgUnitLabel("");
       setOrgGroupId("");
       setOrgSquadronId("");
@@ -537,12 +553,17 @@ export function AdminPilotMemberProfile({
           Organizational roles
         </h2>
         <p className="admin-personnel-edit-hint">
-          {elevatedStaff
-            ? "Platform officer appointment. Assigning or removing roles updates Moderator/Admin dashboard access. Grades apply to Pilot accounts only."
-            : "Assign Flight / Squadron / Group Commanders, XOs, or Staff Officers. Moderator or Admin access updates with the appointment."}
+          Appoint this pilot to a Group / Squadron / Flight post. They keep the
+          same login. After elevation they use the top-bar{" "}
+          <strong>Pilot | Management</strong> toggle — no second account.
         </p>
+        {orgTree.length === 0 ? (
+          <p className="admin-personnel-edit-hint" role="status">
+            Org tree not loaded yet. Refresh the page if Group options stay empty.
+          </p>
+        ) : null}
         {pilot.orgAppointments.length === 0 ? (
-          <p className="admin-member-empty">No organizational appointments.</p>
+          <p className="admin-member-empty">No organizational appointments yet.</p>
         ) : (
           <ul className="admin-member-list admin-member-org-list">
             {pilot.orgAppointments.map((appointment) => (
@@ -558,7 +579,10 @@ export function AdminPilotMemberProfile({
                     ) : null}
                   </p>
                   <p className="admin-member-org-item-meta">
-                    Access: {appointment.accessLevel}
+                    Staff access:{" "}
+                    {appointment.accessLevel === "none"
+                      ? "none (pilot only)"
+                      : appointment.accessLevel}
                     {appointment.note ? ` · ${appointment.note}` : ""}
                   </p>
                 </div>
@@ -581,9 +605,10 @@ export function AdminPilotMemberProfile({
             className="admin-pilot-wing-assign admin-member-org-assign"
             onSubmit={handleAssignOrgRole}
           >
+            <p className="admin-member-org-step-label">Assign a position</p>
             <div className="admin-pilot-wing-assign-fields admin-member-org-assign-fields">
               <label className="admin-personnel-edit-field">
-                <span>Role</span>
+                <span>1. Position</span>
                 <select
                   value={orgRole}
                   onChange={(e) =>
@@ -609,7 +634,7 @@ export function AdminPilotMemberProfile({
                 </select>
               </label>
               <label className="admin-personnel-edit-field">
-                <span>Group</span>
+                <span>2. Group</span>
                 <select
                   value={orgGroupId}
                   onChange={(e) => {
@@ -618,6 +643,7 @@ export function AdminPilotMemberProfile({
                     setOrgFlightId("");
                   }}
                   disabled={orgBusy || orgTree.length === 0}
+                  required
                 >
                   <option value="">Select group</option>
                   {orgTree.map((group) => (
@@ -628,7 +654,7 @@ export function AdminPilotMemberProfile({
                 </select>
               </label>
               <label className="admin-personnel-edit-field">
-                <span>Squadron</span>
+                <span>3. Squadron</span>
                 <select
                   value={orgSquadronId}
                   onChange={(e) => {
@@ -637,7 +663,7 @@ export function AdminPilotMemberProfile({
                   }}
                   disabled={orgBusy || !orgGroupId}
                 >
-                  <option value="">Select squadron</option>
+                  <option value="">Select squadron (recommended)</option>
                   {orgSquadrons.map((squadron) => (
                     <option key={squadron.id} value={squadron.id}>
                       {squadron.name}
@@ -646,13 +672,13 @@ export function AdminPilotMemberProfile({
                 </select>
               </label>
               <label className="admin-personnel-edit-field">
-                <span>Flight</span>
+                <span>4. Flight</span>
                 <select
                   value={orgFlightId}
                   onChange={(e) => setOrgFlightId(e.target.value)}
                   disabled={orgBusy || !orgSquadronId}
                 >
-                  <option value="">Select flight (optional)</option>
+                  <option value="">Optional — city flight</option>
                   {orgFlights.map((flight) => (
                     <option key={flight.id} value={flight.id}>
                       {flight.name}
@@ -661,32 +687,45 @@ export function AdminPilotMemberProfile({
                 </select>
               </label>
               <label className="admin-personnel-edit-field">
+                <span>Note (optional)</span>
+                <input
+                  type="text"
+                  value={orgNote}
+                  onChange={(e) => setOrgNote(e.target.value)}
+                  disabled={orgBusy}
+                  placeholder="Internal note for ops"
+                />
+              </label>
+            </div>
+            {selectedOrgRoleDef ? (
+              <p className="admin-member-org-access-preview" role="status">
+                This position grants: <strong>{selectedOrgAccessLabel}</strong>.
+                {selectedOrgRoleDef.role === "squadron_commander"
+                  ? " Squadron Commanders with grade A-4+ can vote on disputes."
+                  : ""}{" "}
+                Ask the member to sign out and back in once if the Pilot |
+                Management toggle does not appear immediately.
+              </p>
+            ) : null}
+            <details className="admin-member-org-advanced">
+              <summary>Advanced — custom unit label</summary>
+              <label className="admin-personnel-edit-field">
                 <span>Unit label override</span>
                 <input
                   type="text"
                   value={orgUnitLabel}
                   onChange={(e) => setOrgUnitLabel(e.target.value)}
                   disabled={orgBusy}
-                  placeholder="Optional if group/squadron selected"
+                  placeholder="Leave blank to use Group · Squadron · Flight"
                 />
               </label>
-              <label className="admin-personnel-edit-field">
-                <span>Note</span>
-                <input
-                  type="text"
-                  value={orgNote}
-                  onChange={(e) => setOrgNote(e.target.value)}
-                  disabled={orgBusy}
-                  placeholder="Optional"
-                />
-              </label>
-            </div>
+            </details>
             <button
               type="submit"
               className="admin-personnel-edit-save"
-              disabled={orgBusy || !orgRole}
+              disabled={orgBusy || !orgRole || !orgGroupId}
             >
-              {orgBusy ? "Saving…" : "Assign role"}
+              {orgBusy ? "Saving…" : "Assign position"}
             </button>
           </form>
         ) : null}

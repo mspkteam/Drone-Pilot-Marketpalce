@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { requirePilotPage } from "@/lib/auth/require-pilot-page";
 import { PilotPaymentsView } from "@/components/dashboard/pilot/payments/PilotPaymentsView";
 import { DashboardPageLayout } from "@/components/dashboard";
 import { DEFAULT_COMMISSION_RATE } from "@/lib/commission/constants";
@@ -9,10 +8,7 @@ import "@/styles/pilot-payments.css";
 export const metadata = { title: "Payments" };
 
 export default async function PilotPaymentsPage() {
-  const session = await auth();
-  if (!session?.user?.id || session.user.role !== "pilot") {
-    redirect("/login");
-  }
+  const { session } = await requirePilotPage();
 
   const profile = await getPilotProfileByUserId(session.user.id);
 

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { requirePilotPage } from "@/lib/auth/require-pilot-page";
 import { PilotMessagesView } from "@/components/dashboard/pilot/messages/PilotMessagesView";
 import { DashboardPageLayout } from "@/components/dashboard";
 import "@/styles/client-messages.css";
@@ -15,10 +15,7 @@ const REVISION_DRAFT =
   "Hi — I'd like to request a revision on the current scope/deliverables. Please review the details below and confirm how you'd like to proceed:\n\n";
 
 export default async function PilotMessagesPage({ searchParams }: PageProps) {
-  const session = await auth();
-  if (!session?.user?.id || session.user.role !== "pilot") {
-    redirect("/login");
-  }
+  await requirePilotPage();
 
   const params = await searchParams;
   if (params.conversation) {

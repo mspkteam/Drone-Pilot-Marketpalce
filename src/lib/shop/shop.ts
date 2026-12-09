@@ -1113,6 +1113,19 @@ export async function updateOrderByAdmin(
     return { ok: false, error: "Invalid payment status.", status: 400 };
   }
 
+  const cancelling =
+    input.status === "cancelled" && order.status !== "cancelled";
+  let refundedNow = false;
+
+  if (cancelling) {
+    const { refundPaidUniformOrder } = await import("@/lib/shop/refund");
+    const refund = await refundPaidUniformOrder(order);
+    if (!refund.ok) {
+      return { ok: false, error: refund.error, status: 400 };
+    }
+    refundedNow = refund.refunded && order.paymentStatus === "paid";
+  }
+
   const now = new Date();
   const data: Record<string, unknown> = {};
 
@@ -1139,6 +1152,10 @@ export async function updateOrderByAdmin(
     }
   }
 
+  if (cancelling && refundedNow) {
+    data.paymentStatus = "refunded";
+  }
+
   const updated = await prisma.uniformOrder.update({
     where: { id: orderId },
     data,
@@ -1154,7 +1171,8 @@ export async function updateOrderByAdmin(
     },
   });
 
-  if (input.status === "cancelled" && order.status !== "cancelled") {
+  // Fulfillment / cancel emails must be awaited so Vercel does not freeze SMTP.
+  if (cancelling) {
     await prisma.$transaction(async (tx) => {
       for (const item of updated.items) {
         await tx.uniformProductVariant.update({
@@ -1164,37 +1182,91 @@ export async function updateOrderByAdmin(
       }
     });
 
-    notifyAsync(async () => {
-      await sendNotification({
-        userId: order.user.id,
-        type: "payment_update",
-        title: "Uniform order cancelled",
-        body: `Order ${order.orderNumber} was cancelled.`,
-        payload: { orderId },
-        forceEmail: true,
-      });
+    const body = refundedNow
+      ? `Order ${order.orderNumber} was cancelled and a refund of ${order.currency} ${order.total.toFixed(2)} was initiated. Allow a few business days for it to appear on your statement.`
+      : order.paymentStatus === "pending"
+        ? `Order ${order.orderNumber} was cancelled. No payment was collected.`
+        : `Order ${order.orderNumber} was cancelled.`;
+
+    await sendNotification({
+      userId: order.user.id,
+      type: "payment_update",
+      title: refundedNow
+        ? "Uniform order cancelled — refund started"
+        : "Uniform order cancelled",
+      body,
+      payload: {
+        orderId,
+        status: "cancelled",
+        refunded: refundedNow,
+      },
+      forceEmail: true,
+    });
+  } else if (input.status === "shipped" && order.status !== "shipped") {
+    const shipTo = [order.shippingCity, order.shippingRegion, order.shippingCountry]
+      .filter(Boolean)
+      .join(", ");
+    await sendNotification({
+      userId: order.user.id,
+      type: "payment_update",
+      title: "Uniform order shipped",
+      body: `Order ${order.orderNumber} is on the way${shipTo ? ` to ${shipTo}` : ""}. Open My Orders for details and your invoice.`,
+      payload: { orderId, status: "shipped" },
+      forceEmail: true,
+    });
+  } else if (input.status === "delivered" && order.status !== "delivered") {
+    await sendNotification({
+      userId: order.user.id,
+      type: "payment_update",
+      title: "Uniform order delivered",
+      body: `Order ${order.orderNumber} was marked delivered. If anything is missing or damaged, reply through Support Chat.`,
+      payload: { orderId, status: "delivered" },
+      forceEmail: true,
     });
   } else if (input.status && input.status !== order.status) {
-    notifyAsync(async () => {
-      await sendNotification({
-        userId: order.user.id,
-        type: "payment_update",
-        title: "Uniform order update",
-        body: `Order ${order.orderNumber} is now ${input.status}.`,
-        payload: { orderId, status: input.status },
-        forceEmail: true,
-      });
+    await sendNotification({
+      userId: order.user.id,
+      type: "payment_update",
+      title: "Uniform order update",
+      body: `Order ${order.orderNumber} is now ${input.status}.`,
+      payload: { orderId, status: input.status },
+      forceEmail: true,
+    });
+  } else if (
+    input.paymentStatus === "refunded" &&
+    order.paymentStatus !== "refunded"
+  ) {
+    await sendNotification({
+      userId: order.user.id,
+      type: "payment_update",
+      title: "Uniform order refunded",
+      body: `A refund was recorded for order ${order.orderNumber} (${order.currency} ${order.total.toFixed(2)}).`,
+      payload: { orderId, refunded: true },
+      forceEmail: true,
     });
   }
+
+  const fresh = await prisma.uniformOrder.findUniqueOrThrow({
+    where: { id: orderId },
+    include: {
+      items: true,
+      user: {
+        select: {
+          email: true,
+          pilotProfile: { select: { displayName: true } },
+        },
+      },
+    },
+  });
 
   return {
     ok: true,
     order: {
-      ...toOrderDto(updated),
+      ...toOrderDto(fresh),
       pilot: {
         displayName:
-          updated.user.pilotProfile?.displayName ?? updated.user.email,
-        email: updated.user.email,
+          fresh.user.pilotProfile?.displayName ?? fresh.user.email,
+        email: fresh.user.email,
       },
     },
   };

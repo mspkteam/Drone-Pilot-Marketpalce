@@ -59,7 +59,8 @@ Catalog export: `EMAIL_TEMPLATE_CATALOG`
 | Payment failed | Payer | `payment_update` force |
 | Connect payouts enabled | Pilot | `payment_update` force |
 | Background check paid | Pilot | `payment_update` force |
-| Uniform order place / pay / status | Pilot | `payment_update` force + **invoice download link** on pay |
+| Uniform order place / pay / status | Pilot | `payment_update` force + **invoice link** on pay; **shipped/delivered/cancelled awaited** |
+| Uniform order cancel (paid) | Pilot | Stripe refund + `payment_update` refund email |
 | Management org appointment (Moderator/Admin) | Pilot → officer | Force email + in-app |
 | Password reset | User | Branded template |
 | Waitlist | Subscriber | Branded template |

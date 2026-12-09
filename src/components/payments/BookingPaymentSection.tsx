@@ -275,7 +275,6 @@ export function BookingPaymentSection({
         title={checkout.clientSecret ? "Secure payment" : "Escrow payment"}
         onClose={checkout.close}
         onComplete={() => {
-          checkout.close();
           void load();
         }}
       />

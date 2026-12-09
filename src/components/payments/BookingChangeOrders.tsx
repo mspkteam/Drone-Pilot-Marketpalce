@@ -87,7 +87,6 @@ export function BookingChangeOrders({
         title="Change order payment"
         onClose={checkout.close}
         onComplete={() => {
-          checkout.close();
           onChanged();
         }}
       />

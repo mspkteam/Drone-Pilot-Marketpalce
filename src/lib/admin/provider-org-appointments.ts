@@ -223,6 +223,25 @@ export async function assignPilotOrgAppointment(input: {
       where: { id: profile.id },
       data: { isPublic: false },
     });
+
+    // Ensure a permission record exists so Super Admin limits persist immediately.
+    const existingPerm = await prisma.moderatorPermissionRecord.findUnique({
+      where: { userId: profile.userId },
+      select: { id: true },
+    });
+    if (!existingPerm) {
+      const { buildPresetPermissions } = await import(
+        "@/lib/auth/moderator-permissions"
+      );
+      await prisma.moderatorPermissionRecord.create({
+        data: {
+          userId: profile.userId,
+          preset: "full",
+          permissionsJson: JSON.stringify(buildPresetPermissions("full")),
+          updatedByUserId: input.actorUserId,
+        },
+      });
+    }
   }
 
   const dto = toAppointmentDto(row);

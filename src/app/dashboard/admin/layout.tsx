@@ -15,6 +15,9 @@ import { adminNavGroups } from "@/lib/navigation/dashboard-admin";
 import type { UserRole } from "@/types/roles";
 import "@/styles/admin-permissions.css";
 
+/** Always load the latest permission map for Moderators/Admins. */
+export const dynamic = "force-dynamic";
+
 export default async function AdminDashboardLayout({
   children,
 }: {

@@ -89,7 +89,7 @@ export function PilotUniformOrderDetail({
         title="Order payment"
         onClose={checkout.close}
         onComplete={() => {
-          checkout.close();
+          // Panel holds the "Payment done" confirmation, then closes itself.
           void load();
         }}
       />

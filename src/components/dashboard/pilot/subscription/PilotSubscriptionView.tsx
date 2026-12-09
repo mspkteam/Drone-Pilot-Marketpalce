@@ -333,7 +333,6 @@ export function PilotSubscriptionView() {
         title="Membership payment"
         onClose={checkout.close}
         onComplete={() => {
-          checkout.close();
           void load();
           router.refresh();
         }}

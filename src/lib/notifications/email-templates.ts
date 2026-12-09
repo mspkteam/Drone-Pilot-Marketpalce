@@ -190,8 +190,8 @@ export const EMAIL_TEMPLATE_CATALOG: ReadonlyArray<{
   {
     id: "invoice_receipt",
     eyebrow: "Invoice",
-    ctaLabel: "Download invoice",
-    description: "Paid job or Uniform Shop invoice with direct download link.",
+    ctaLabel: "View order",
+    description: "Paid job or Uniform Shop invoice with dashboard deep link.",
   },
 ];
 
@@ -381,9 +381,9 @@ export function buildInvoiceReceiptTemplate(input: {
   return {
     subject: `Invoice ${input.invoiceLabel} — ${EMAIL_BRAND_NAME}`,
     title: `Invoice ${input.invoiceLabel}`,
-    body: `${input.summary}\n\nUse the button below to download your invoice PDF (sign in if prompted).`,
+    body: `${input.summary}\n\nUse the button below to open your order or payments page (sign in if prompted).`,
     ctaHref: input.ctaHref,
-    ctaLabel: input.ctaLabel ?? "Download invoice",
+    ctaLabel: input.ctaLabel ?? "View order",
     eyebrow: "Invoice",
     badge: "Receipt",
     badgeTone: "gold",

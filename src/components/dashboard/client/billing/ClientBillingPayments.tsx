@@ -167,7 +167,6 @@ export function ClientBillingPayments() {
         title="Secure payment"
         onClose={checkout.close}
         onComplete={() => {
-          checkout.close();
           void (async () => {
             for (let i = 0; i < 6; i += 1) {
               const result = await refreshBilling();

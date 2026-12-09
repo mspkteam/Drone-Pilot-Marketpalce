@@ -181,7 +181,6 @@ export function PilotBackgroundCheckView() {
         title="Background check payment"
         onClose={checkout.close}
         onComplete={() => {
-          checkout.close();
           void load();
         }}
       />

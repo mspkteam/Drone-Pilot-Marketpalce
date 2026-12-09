@@ -244,6 +244,7 @@ export function AdminModeratorPermissionsPortal({
   async function handleSaveConfirm() {
     if (!draft || !selectedId) return;
     setSaving(true);
+    setError(null);
     try {
       const res = await fetch(
         `/api/admin/permissions/${encodeURIComponent(selectedId)}`,
@@ -254,6 +255,7 @@ export function AdminModeratorPermissionsPortal({
             preset: draft.preset,
             permissions: draft.permissions,
           }),
+          cache: "no-store",
         },
       );
       const json = (await res.json()) as {
@@ -265,10 +267,25 @@ export function AdminModeratorPermissionsPortal({
         setError(json.error ?? "Failed to save permissions.");
         return;
       }
-      if (json.config) setDraft(json.config);
+      if (json.config) {
+        setDraft(json.config);
+        setData((prev) =>
+          prev
+            ? {
+                ...prev,
+                config: json.config ?? prev.config,
+                moderators: prev.moderators.map((mod) =>
+                  mod.id === selectedId
+                    ? { ...mod, preset: json.config!.preset }
+                    : mod,
+                ),
+              }
+            : prev,
+        );
+      }
       setNotice(json.message ?? "Permissions saved.");
       setShowSaveConfirm(false);
-      void load(selectedId);
+      await load(selectedId);
     } catch {
       setError("Failed to save permissions.");
     } finally {

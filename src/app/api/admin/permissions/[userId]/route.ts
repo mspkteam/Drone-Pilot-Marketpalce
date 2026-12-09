@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { buildPresetPermissions } from "@/lib/auth/moderator-permissions";
 import {
   getModeratorPermissionsFromDb,
@@ -67,11 +68,9 @@ export async function PATCH(request: Request, context: RouteContext) {
   const current = await getModeratorPermissionsFromDb(userId);
   const preset = body.preset ?? current.preset;
   const permissions =
-    preset === "custom" && body.permissions
-      ? body.permissions
-      : preset !== "custom"
-        ? buildPresetPermissions(preset)
-        : current.permissions;
+    preset === "custom"
+      ? (body.permissions ?? current.permissions)
+      : buildPresetPermissions(preset);
 
   const saved = await saveModeratorPermissionsToDb(
     {
@@ -84,11 +83,15 @@ export async function PATCH(request: Request, context: RouteContext) {
     authResult.userId,
   );
 
+  // Bust the moderator's cached admin layout so nav + route guards pick up maps.
+  revalidatePath("/dashboard/admin", "layout");
+  revalidatePath("/dashboard/admin/permissions");
+
   const roleLabel = user.role === "admin" ? "Admin" : "Moderator";
 
   return NextResponse.json({
     config: saved,
     persistenceMode: "persisted" as const,
-    message: `${roleLabel} permissions saved.`,
+    message: `${roleLabel} permissions saved. Ask them to refresh if a dashboard tab is already open.`,
   });
 }

@@ -1,4 +1,5 @@
 import type { NextAuthConfig } from "next-auth";
+import { NextResponse } from "next/server";
 import {
   canAccessAdminPath,
   canAccessDashboard,
@@ -6,11 +7,32 @@ import {
   resolveDashboardHome,
 } from "@/lib/auth/permissions";
 import {
+  canUseRoleSwitcher,
   DASHBOARD_MODE_COOKIE,
+  dashboardModeCookieOptions,
   HAS_PILOT_PROFILE_COOKIE,
+  resolveDashboardMode,
+  type DashboardMode,
 } from "@/lib/auth/dashboard-mode";
 import { getAuthSecret } from "@/lib/auth/secret";
 import type { UserRole } from "@/types/roles";
+
+/** Deep-link / email CTA: flip Pilot↔Management cookie then re-enter the same URL. */
+function redirectWithDashboardMode(
+  request: Request & { nextUrl: URL },
+  mode: DashboardMode,
+) {
+  const response = NextResponse.redirect(request.nextUrl);
+  const opts = dashboardModeCookieOptions(mode);
+  response.cookies.set(opts.name, opts.value, {
+    httpOnly: opts.httpOnly,
+    sameSite: opts.sameSite,
+    path: opts.path,
+    secure: opts.secure,
+    maxAge: opts.maxAge,
+  });
+  return response;
+}
 
 /**
  * Edge-safe Auth.js config (no Prisma).
@@ -62,14 +84,35 @@ export const authConfig = {
         return false;
       }
 
+      const hasPilotProfile =
+        Boolean(auth?.user?.hasPilotProfile) ||
+        request.cookies.get(HAS_PILOT_PROFILE_COOKIE)?.value === "1";
       const accessContext = {
-        hasPilotProfile:
-          Boolean(auth?.user?.hasPilotProfile) ||
-          request.cookies.get(HAS_PILOT_PROFILE_COOKIE)?.value === "1",
+        hasPilotProfile,
         dashboardModeCookie: request.cookies.get(DASHBOARD_MODE_COOKIE)?.value,
       };
 
       const dashboardType = getDashboardTypeFromPath(pathname);
+      const canSwitch = canUseRoleSwitcher({ role, hasPilotProfile });
+      const mode = resolveDashboardMode({
+        role,
+        hasPilotProfile,
+        cookieValue: accessContext.dashboardModeCookie,
+      });
+
+      // Email / bookmark deep links: auto-enter the matching dashboard mode
+      // instead of bouncing officers to the opposite home.
+      if (
+        canSwitch &&
+        dashboardType === "pilot" &&
+        mode === "management"
+      ) {
+        return redirectWithDashboardMode(request, "pilot");
+      }
+      if (canSwitch && dashboardType === "admin" && mode === "pilot") {
+        return redirectWithDashboardMode(request, "management");
+      }
+
       if (dashboardType && !canAccessDashboard(role, dashboardType, accessContext)) {
         return Response.redirect(
           new URL(resolveDashboardHome(role, accessContext), request.nextUrl),

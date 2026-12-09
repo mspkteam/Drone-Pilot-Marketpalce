@@ -72,6 +72,8 @@ type StripeCheckoutPanelProps = {
 /**
  * Full-viewport overlay hosting Embedded Checkout (no hosted checkout.stripe.com).
  */
+const SUCCESS_HOLD_MS = 8000;
+
 export function StripeCheckoutPanel({
   clientSecret,
   publishableKey,
@@ -81,8 +83,14 @@ export function StripeCheckoutPanel({
   onComplete,
 }: StripeCheckoutPanelProps) {
   const [completing, setCompleting] = useState(false);
+  const [paymentDone, setPaymentDone] = useState(false);
 
   if (!clientSecret || !publishableKey) return null;
+
+  const finishAndClose = () => {
+    onComplete?.();
+    onClose();
+  };
 
   const handleComplete = async () => {
     setCompleting(true);
@@ -94,7 +102,11 @@ export function StripeCheckoutPanel({
           body: JSON.stringify({ sessionId }),
         }).catch(() => undefined);
       }
-      onComplete?.();
+      setPaymentDone(true);
+      // Keep Stripe's success state + our confirmation visible long enough to read.
+      window.setTimeout(() => {
+        finishAndClose();
+      }, SUCCESS_HOLD_MS);
     } finally {
       setCompleting(false);
     }
@@ -106,7 +118,7 @@ export function StripeCheckoutPanel({
         type="button"
         className="stripe-checkout-overlay-backdrop"
         aria-label="Close payment"
-        onClick={onClose}
+        onClick={paymentDone ? finishAndClose : onClose}
       />
       <div className="stripe-checkout-overlay-card">
         <div className="stripe-checkout-panel-head">
@@ -117,10 +129,10 @@ export function StripeCheckoutPanel({
           <button
             type="button"
             className="stripe-checkout-panel-close"
-            onClick={onClose}
+            onClick={paymentDone ? finishAndClose : onClose}
             disabled={completing}
           >
-            Close
+            {paymentDone ? "Done" : "Close"}
           </button>
         </div>
         {completing ? (
@@ -128,11 +140,18 @@ export function StripeCheckoutPanel({
             Confirming payment…
           </p>
         ) : null}
-        <StripeEmbeddedCheckout
-          clientSecret={clientSecret}
-          publishableKey={publishableKey}
-          onComplete={handleComplete}
-        />
+        {paymentDone ? (
+          <p className="stripe-checkout-panel-lead stripe-checkout-panel-lead--success" role="status">
+            Payment done — your payment was successful. This window will close shortly, or click Done.
+          </p>
+        ) : null}
+        {!paymentDone ? (
+          <StripeEmbeddedCheckout
+            clientSecret={clientSecret}
+            publishableKey={publishableKey}
+            onComplete={handleComplete}
+          />
+        ) : null}
       </div>
     </div>
   );

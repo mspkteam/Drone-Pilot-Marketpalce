@@ -203,7 +203,6 @@ export function PilotInstructorDashboard() {
         title="Instructor add-on payment"
         onClose={checkout.close}
         onComplete={() => {
-          checkout.close();
           void load().then(() => {
             window.location.assign("/dashboard/pilot/students");
           });

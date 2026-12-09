@@ -4,11 +4,19 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.65] — 2026-12-09
+
+### Fixed
+
+- **Invoice “View order” deep links:** officers in Management mode are auto-switched into Pilot mode when opening `/dashboard/pilot/*` (email CTAs land on Pilot Orders instead of bouncing to Management).
+- **Payment confirmation:** embedded checkout keeps a “Payment done” confirmation visible for ~8 seconds (and return banners no longer vanish on remount).
+- **Moderator permissions:** admin layout is always dynamic; saving permissions revalidates the admin shell so limited access is reflected after refresh.
+
 ## [0.28.64] — 2026-12-08
 
 ### Changed
 
-- **Invoice emails:** send a direct **Download invoice** link in the branded RAS template instead of attaching the PDF.
+- **Invoice emails:** send a direct **View order** / payments link in the branded RAS template instead of attaching the PDF.
 
 ### Added
 

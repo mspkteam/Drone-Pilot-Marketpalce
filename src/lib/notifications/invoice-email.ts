@@ -15,7 +15,7 @@ async function userEmail(userId: string): Promise<string | null> {
   return user?.email ?? null;
 }
 
-/** Email Uniform Shop invoice with a direct download link (no PDF attachment). */
+/** Email Uniform Shop invoice with a Pilot Orders deep link (no PDF attachment). */
 export async function emailShopOrderInvoice(
   userId: string,
   orderId: string,
@@ -28,19 +28,20 @@ export async function emailShopOrderInvoice(
 
   const invoiceLabel = invoiceLabelForShopOrderId(order.id);
   const totalLabel = `${order.currency} ${order.total.toFixed(2)}`;
-  const ctaHref = `/api/pilot/shop/orders/${orderId}/invoice`;
+  // Dashboard order page (not /api) so officers auto-enter Pilot mode via middleware.
+  const ctaHref = `/dashboard/pilot/shop/orders/${orderId}`;
 
   const content = buildInvoiceReceiptTemplate({
     invoiceLabel,
-    summary: `Payment received for Uniform Shop order ${order.orderNumber} (${totalLabel}).`,
+    summary: `Payment received for Uniform Shop order ${order.orderNumber} (${totalLabel}). Open the order to download your invoice PDF.`,
     ctaHref,
-    ctaLabel: "Download invoice",
+    ctaLabel: "View order",
   });
 
   return sendBrandedEmail(to, content);
 }
 
-/** Email job/escrow payment invoice with a direct download link (no PDF attachment). */
+/** Email job/escrow payment invoice with a client payments deep link (no PDF attachment). */
 export async function emailJobPaymentInvoice(
   userId: string,
   paymentId: string,
@@ -52,13 +53,13 @@ export async function emailJobPaymentInvoice(
   if (!to) return false;
 
   const invoiceLabel = invoice.invoiceLabel || invoiceLabelForPaymentId(paymentId);
-  const ctaHref = `/api/client/payments/${paymentId}/invoice`;
+  const ctaHref = `/dashboard/client/payments`;
 
   const content = buildInvoiceReceiptTemplate({
     invoiceLabel,
-    summary: `Payment for "${invoice.booking.job.title}" (${invoice.currency} ${invoice.amountGross.toFixed(2)}) is on file. Funds remain in escrow until you approve delivery.`,
+    summary: `Payment for "${invoice.booking.job.title}" (${invoice.currency} ${invoice.amountGross.toFixed(2)}) is on file. Funds remain in escrow until you approve delivery. Open Payments to download your invoice PDF.`,
     ctaHref,
-    ctaLabel: "Download invoice",
+    ctaLabel: "View payments",
   });
 
   return sendBrandedEmail(to, content);

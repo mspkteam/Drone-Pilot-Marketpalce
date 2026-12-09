@@ -359,6 +359,18 @@ function paymentBadge(
   if (payload?.invoice === true || lower.includes("invoice")) {
     return { badge: "Invoice", tone: "gold" };
   }
+  if (lower.includes("deliver") || payload?.status === "delivered") {
+    return { badge: "Delivered", tone: "success" };
+  }
+  if (lower.includes("shipped") || payload?.status === "shipped") {
+    return { badge: "Shipped", tone: "info" };
+  }
+  if (lower.includes("refund") || payload?.refunded === true) {
+    return { badge: "Refund", tone: "danger" };
+  }
+  if (lower.includes("cancel") || payload?.status === "cancelled") {
+    return { badge: "Cancelled", tone: "danger" };
+  }
   if (payload?.orderId || lower.includes("uniform") || lower.includes("order")) {
     return { badge: "Shop order", tone: "info" };
   }
@@ -419,6 +431,14 @@ export function buildNotificationEmail(input: {
     else if (input.payload?.backgroundCheck || input.payload?.backgroundCheckId) {
       ctaLabel = "Open background check";
     } else if (input.payload?.bookingId) ctaLabel = "View booking";
+    if (
+      typeof input.payload?.status === "string" &&
+      (input.payload.status === "shipped" ||
+        input.payload.status === "delivered" ||
+        input.payload.status === "cancelled")
+    ) {
+      ctaLabel = "View order";
+    }
   } else if (input.type === "welcome") {
     badge =
       input.payload?.orgAppointment === true ? "Management" : "Welcome";

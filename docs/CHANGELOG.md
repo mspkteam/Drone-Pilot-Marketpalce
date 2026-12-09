@@ -4,6 +4,16 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.66] — 2026-12-09
+
+### Fixed
+
+- **Uniform Shop fulfillment emails:** shipped / delivered / cancelled notices are awaited (so SMTP completes on Vercel) with clear branded copy and a View order CTA.
+
+### Added
+
+- **Cancel + refund:** cancelling a paid Uniform Shop order attempts a Stripe refund (idempotent), sets payment to `refunded`, restores stock, and emails the pilot with refund details. Unpaid cancels note that no charge was taken.
+
 ## [0.28.65] — 2026-12-09
 
 ### Fixed

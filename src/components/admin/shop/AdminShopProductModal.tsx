@@ -483,21 +483,13 @@ function ShopModalDialog({
 
 function ShopModalPublishRows({ isActive }: { isActive: boolean }) {
   return (
-    <>
-      <div className="admin-shop-wc-publish-row">
-        <span>Status</span>
-        <strong>{isActive ? "Published" : "Draft"}</strong>
-      </div>
-      <ShopModalPublishRow isActive={isActive} />
-    </>
-  );
-}
-
-function ShopModalPublishRow({ isActive }: { isActive: boolean }) {
-  return (
     <div className="admin-shop-wc-publish-row">
-      <span>Visibility</span>
-      <strong>{isActive ? "Shop catalog" : "Hidden"}</strong>
+      <span>Status</span>
+      <span
+        className={`admin-shop-product-status${isActive ? " admin-shop-product-status--live" : " admin-shop-product-status--draft"}`}
+      >
+        {isActive ? "Published" : "Draft"}
+      </span>
     </div>
   );
 }
@@ -522,43 +514,48 @@ function ShopModalPublishActions({
   onDelete?: () => void;
 }) {
   const busy = saving || deleting;
+  const primaryLabel = saving
+    ? "Saving…"
+    : mode === "create" || !isActive
+      ? "Publish"
+      : "Update";
   return (
     <div className="admin-shop-wc-publish-actions">
-      {canDelete && onDelete ? (
+      <div className="admin-shop-wc-publish-primary">
+        <button type="submit" className="admin-shop-btn-save" disabled={busy}>
+          {primaryLabel}
+        </button>
         <button
           type="button"
-          className="admin-shop-btn-danger"
-          onClick={onDelete}
+          className="admin-shop-btn-draft"
+          onClick={onSaveDraft}
           disabled={busy}
         >
-          {deleting ? "Deleting…" : "Delete"}
+          {saving ? "Saving…" : "Save draft"}
         </button>
-      ) : null}
-      <button
-        type="button"
-        className="admin-shop-btn-cancel"
-        onClick={onClose}
-        disabled={busy}
-      >
-        Cancel
-      </button>
-      <button
-        type="button"
-        className="admin-shop-btn-draft"
-        onClick={onSaveDraft}
-        disabled={busy}
-      >
-        {saving ? "Saving…" : "Save draft"}
-      </button>
-      <button type="submit" className="admin-shop-btn-save" disabled={busy}>
-        {saving
-          ? "Saving…"
-          : mode === "create"
-            ? "Publish"
-            : isActive
-              ? "Update"
-              : "Publish"}
-      </button>
+      </div>
+      <div className="admin-shop-wc-publish-secondary">
+        {canDelete && onDelete ? (
+          <button
+            type="button"
+            className="admin-shop-btn-danger"
+            onClick={onDelete}
+            disabled={busy}
+          >
+            {deleting ? "Deleting…" : "Delete"}
+          </button>
+        ) : (
+          <span />
+        )}
+        <button
+          type="button"
+          className="admin-shop-btn-cancel"
+          onClick={onClose}
+          disabled={busy}
+        >
+          Cancel
+        </button>
+      </div>
     </div>
   );
 }

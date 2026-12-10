@@ -321,8 +321,47 @@
   color: var(--color-text-soft);
 }
 
+.admin-shop-inventory-row--draft {
+  opacity: 0.88;
+  border-style: dashed;
+}
+
+.admin-shop-inventory-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-shop-product-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0.2rem 0.45rem;
+  border-radius: 0.25rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.admin-shop-product-status--live {
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  background: rgba(34, 197, 94, 0.1);
+  color: var(--color-success-bright);
+}
+
+.admin-shop-product-status--draft {
+  border: 1px solid rgba(216, 179, 57, 0.35);
+  background: rgba(216, 179, 57, 0.1);
+  color: var(--color-gold);
+}
+
 .admin-shop-inventory-price-block {
   flex-shrink: 0;
+  min-width: 4.5rem;
   text-align: right;
 }
 
@@ -340,12 +379,18 @@
 }
 
 .admin-shop-stock {
+  display: inline-flex;
   flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
   padding: 0.25rem 0.5rem;
   border-radius: 0.25rem;
   font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .admin-shop-stock--in {
@@ -366,14 +411,50 @@
   color: var(--color-danger);
 }
 
+.admin-shop-status-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 0.875rem;
+}
+
+.admin-shop-status-filter {
+  min-height: 2rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--color-border-divider);
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--color-text-soft);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.admin-shop-status-filter:hover {
+  border-color: rgba(216, 179, 57, 0.28);
+  color: var(--color-text);
+}
+
+.admin-shop-status-filter--active {
+  border-color: rgba(216, 179, 57, 0.4);
+  background: rgba(216, 179, 57, 0.12);
+  color: var(--color-gold);
+}
+
 @media (max-width: 640px) {
   .admin-shop-inventory-row {
     flex-wrap: wrap;
   }
 
   .admin-shop-stock {
-    width: 100%;
-    text-align: center;
+    order: 3;
+  }
+
+  .admin-shop-inventory-price-block {
+    margin-left: auto;
+    order: 4;
   }
 }
 
@@ -796,6 +877,7 @@
 
 .admin-shop-wc-publish-row {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   font-size: 0.75rem;
@@ -809,12 +891,26 @@
 
 .admin-shop-wc-publish-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  justify-content: flex-end;
+  flex-direction: column;
+  gap: 0.75rem;
   margin-top: 0.25rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--dashboard-card-border);
+}
+
+.admin-shop-wc-publish-primary,
+.admin-shop-wc-publish-secondary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.admin-shop-wc-publish-primary .admin-shop-btn-save,
+.admin-shop-wc-publish-primary .admin-shop-btn-draft,
+.admin-shop-wc-publish-secondary .admin-shop-btn-danger,
+.admin-shop-wc-publish-secondary .admin-shop-btn-cancel {
+  width: 100%;
+  margin: 0;
 }
 
 .admin-shop-wc-image-preview {
@@ -1124,7 +1220,6 @@
   border: 1px solid rgba(229, 115, 115, 0.45);
   background: transparent;
   color: #e57373;
-  margin-right: auto;
 }
 
 .admin-shop-btn-danger:hover:not(:disabled) {
@@ -1139,21 +1234,6 @@
   cursor: not-allowed;
 }
 
-.admin-shop-draft-badge {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 0.45rem;
-  padding: 0.12rem 0.4rem;
-  border-radius: 0.25rem;
-  border: 1px solid rgba(216, 179, 57, 0.35);
-  background: rgba(216, 179, 57, 0.1);
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-gold);
-  vertical-align: middle;
-}
 
 /* All Orders page */
 .admin-shop-orders-back {

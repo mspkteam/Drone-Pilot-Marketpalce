@@ -34,6 +34,9 @@ export function AdminUniformShopPortal({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [inventorySearch, setInventorySearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft">(
+    "all",
+  );
   const [modalMode, setModalMode] = useState<"create" | "edit" | null>(null);
   const [editingProduct, setEditingProduct] = useState<AdminInventoryRowDto | null>(
     null,
@@ -66,17 +69,29 @@ export function AdminUniformShopPortal({
     void load();
   }, [load]);
 
+  const statusCounts = useMemo(() => {
+    const rows = data?.inventory ?? [];
+    return {
+      all: rows.length,
+      published: rows.filter((row) => row.isActive).length,
+      draft: rows.filter((row) => !row.isActive).length,
+    };
+  }, [data?.inventory]);
+
   const filteredInventory = useMemo(() => {
     const query = inventorySearch.trim().toLowerCase();
     const rows = data?.inventory ?? [];
-    if (!query) return rows;
-    return rows.filter(
-      (row) =>
+    return rows.filter((row) => {
+      if (statusFilter === "published" && !row.isActive) return false;
+      if (statusFilter === "draft" && row.isActive) return false;
+      if (!query) return true;
+      return (
         row.name.toLowerCase().includes(query) ||
         row.sku.toLowerCase().includes(query) ||
-        row.category.toLowerCase().includes(query),
-    );
-  }, [data?.inventory, inventorySearch]);
+        row.category.toLowerCase().includes(query)
+      );
+    });
+  }, [data?.inventory, inventorySearch, statusFilter]);
 
   async function handleSaveProduct(input: ShopProductFormInput) {
     if (modalMode === "create" && !canCreateProducts) return;
@@ -313,6 +328,34 @@ export function AdminUniformShopPortal({
               onChange={(event) => setInventorySearch(event.target.value)}
               aria-label="Filter inventory"
             />
+          </div>
+          <div
+            className="admin-shop-status-filters"
+            role="tablist"
+            aria-label="Product status"
+          >
+            {(
+              [
+                { id: "all", label: "All", count: statusCounts.all },
+                {
+                  id: "published",
+                  label: "Published",
+                  count: statusCounts.published,
+                },
+                { id: "draft", label: "Draft", count: statusCounts.draft },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={statusFilter === tab.id}
+                className={`admin-shop-status-filter${statusFilter === tab.id ? " admin-shop-status-filter--active" : ""}`}
+                onClick={() => setStatusFilter(tab.id)}
+              >
+                {tab.label} ({tab.count})
+              </button>
+            ))}
           </div>
           <div className="admin-shop-inventory-list">
             {filteredInventory.length === 0 ? (

@@ -15,11 +15,21 @@
   gap: 1.25rem;
 }
 
+.pilot-subscription-promo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.55rem;
+  width: 100%;
+  max-width: 32rem;
+  margin-top: 0.5rem;
+}
+
 .pilot-subscription-promo-input {
   display: block;
-  width: 100%;
-  max-width: 28rem;
-  margin-top: 0.5rem;
+  flex: 1 1 12rem;
+  width: auto;
+  min-width: 0;
   min-height: 2.5rem;
   border: 1px solid var(--dashboard-card-border, rgba(255, 255, 255, 0.12));
   border-radius: 0.375rem;
@@ -28,6 +38,23 @@
   font-size: 0.875rem;
   letter-spacing: 0.04em;
   padding: 0.5rem 0.75rem;
+}
+
+.pilot-subscription-promo-row .pilot-subscription-btn-outline {
+  flex: 0 0 auto;
+  min-height: 2.5rem;
+}
+
+.pilot-subscription-promo-hint {
+  margin: 0.55rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--color-text-muted, #a8a29a);
+}
+
+.pilot-subscription-promo-hint--ok {
+  color: var(--color-gold, #d8b339);
+  font-weight: 600;
 }
 
 .pilot-subscription-bracket-card {

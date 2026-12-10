@@ -15,6 +15,7 @@ import type { InstructorDashboardDto } from "@/lib/instructor/dashboard";
 import type { InstructorProfilePreview } from "@/components/dashboard/pilot/subscription/PilotInstructorAddonSection";
 import { SubscriptionStatusBadge } from "@/components/subscriptions/SubscriptionStatusBadge";
 import type { InstructorAddonStatus } from "@/lib/membership/instructor-addon";
+import { instructorMembershipDiscountUsd } from "@/lib/instructor/constants";
 import {
   formatMembershipUsd,
   getFastForwardFeeUsd,
@@ -63,6 +64,9 @@ export function PilotSubscriptionView() {
   });
   const [instructorCode, setInstructorCode] = useState("");
   const [promoCode, setPromoCode] = useState("");
+  const [promoHint, setPromoHint] = useState<string | null>(null);
+  const [promoMembershipOffUsd, setPromoMembershipOffUsd] = useState(0);
+  const [promoValidating, setPromoValidating] = useState(false);
   const [instructorMembershipDueUsd, setInstructorMembershipDueUsd] = useState<
     number | null
   >(null);
@@ -138,6 +142,16 @@ export function PilotSubscriptionView() {
     }
     if (!dashboardData.error && dashboardData.student) {
       setInstructorStudent(dashboardData.student);
+      if (dashboardData.student.instructorActive) {
+        const instructorOff = instructorMembershipDiscountUsd(
+          PILOT_ANNUAL_MEMBERSHIP_FEE_USD,
+        );
+        setInstructorMembershipDueUsd(
+          Math.max(0, PILOT_ANNUAL_MEMBERSHIP_FEE_USD - instructorOff),
+        );
+      } else {
+        setInstructorMembershipDueUsd(null);
+      }
       if (subData.subscription?.instructorDiscountCode) {
         setInstructorCode(subData.subscription.instructorDiscountCode);
       }
@@ -170,6 +184,56 @@ export function PilotSubscriptionView() {
   );
 
   const currentTierCode = subscription?.plan.code ?? null;
+
+  const membershipBaseDueUsd =
+    instructorMembershipDueUsd ?? PILOT_ANNUAL_MEMBERSHIP_FEE_USD;
+  const membershipDueWithPromoUsd = Math.max(
+    0,
+    Math.round((membershipBaseDueUsd - promoMembershipOffUsd) * 100) / 100,
+  );
+
+  async function handleApplyPromo() {
+    setPromoHint(null);
+    setPromoMembershipOffUsd(0);
+    const code = promoCode.trim();
+    if (!code) {
+      setPromoHint("Enter a discount code.");
+      return;
+    }
+    setPromoValidating(true);
+    try {
+      const res = await fetch("/api/discounts/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code,
+          scope: "membership",
+          amountUsd: membershipBaseDueUsd,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPromoHint(data.error ?? "Invalid code.");
+        return;
+      }
+      const off =
+        typeof data.discountUsd === "number" ? Number(data.discountUsd) : 0;
+      const due =
+        typeof data.dueUsd === "number"
+          ? Number(data.dueUsd)
+          : Math.max(0, membershipBaseDueUsd - off);
+      setPromoMembershipOffUsd(off);
+      setPromoHint(
+        off > 0
+          ? `${data.code} applied — ${formatMembershipUsd(off)} off membership. Due ${formatMembershipUsd(due)}.`
+          : `${data.code} is valid for this purchase.`,
+      );
+    } catch {
+      setPromoHint("Could not validate code.");
+    } finally {
+      setPromoValidating(false);
+    }
+  }
 
   const upgradeExample = useMemo(() => {
     const targetTier = "A6_CAPTAIN";
@@ -522,18 +586,42 @@ export function PilotSubscriptionView() {
             <label className="pilot-subscription-current-eyebrow" htmlFor="membership-promo">
               Discount / promo code
             </label>
-            <input
-              id="membership-promo"
-              className="pilot-subscription-promo-input"
-              value={promoCode}
-              onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-              placeholder="Optional — membership, Fast Forward, or instructor"
-              autoComplete="off"
-            />
-            <p className="pilot-subscription-hero-lead mt-2">
-              Applies at checkout for membership, Fast Forward upgrades, and
-              instructor add-on when the code allows that purchase.
-            </p>
+            <div className="pilot-subscription-promo-row">
+              <input
+                id="membership-promo"
+                className="pilot-subscription-promo-input"
+                value={promoCode}
+                onChange={(e) => {
+                  setPromoCode(e.target.value.toUpperCase());
+                  setPromoHint(null);
+                  setPromoMembershipOffUsd(0);
+                }}
+                placeholder="e.g. MEMBER15"
+                autoComplete="off"
+              />
+              <button
+                type="button"
+                className="pilot-subscription-btn-outline"
+                disabled={promoValidating || !promoCode.trim()}
+                onClick={() => void handleApplyPromo()}
+              >
+                {promoValidating ? "Checking…" : "Apply"}
+              </button>
+            </div>
+            {promoHint ? (
+              <p
+                className={`pilot-subscription-promo-hint${promoMembershipOffUsd > 0 ? " pilot-subscription-promo-hint--ok" : ""}`}
+                role="status"
+              >
+                {promoHint}
+              </p>
+            ) : (
+              <p className="pilot-subscription-hero-lead mt-2">
+                Apply a code to preview savings. It is charged at checkout for
+                membership, Fast Forward, or instructor when the code allows that
+                purchase.
+              </p>
+            )}
           </section>
 
           <section className="pilot-subscription-section" aria-label="Annual membership">
@@ -544,9 +632,7 @@ export function PilotSubscriptionView() {
             <div className="pilot-subscription-annual pilot-subscription-bracket-card">
               <div className="pilot-subscription-annual-main">
                 <p className="pilot-subscription-annual-price">
-                  {formatMembershipUsd(
-                    instructorMembershipDueUsd ?? PILOT_ANNUAL_MEMBERSHIP_FEE_USD,
-                  )}{" "}
+                  {formatMembershipUsd(membershipDueWithPromoUsd)}{" "}
                   <span>/ Year</span>
                 </p>
                 <p className="pilot-subscription-annual-copy">
@@ -554,6 +640,9 @@ export function PilotSubscriptionView() {
                   {instructorMembershipDueUsd != null &&
                   instructorMembershipDueUsd < PILOT_ANNUAL_MEMBERSHIP_FEE_USD
                     ? ` Instructor discount applied (was ${formatMembershipUsd(PILOT_ANNUAL_MEMBERSHIP_FEE_USD)}).`
+                    : ""}
+                  {promoMembershipOffUsd > 0
+                    ? ` Promo saves ${formatMembershipUsd(promoMembershipOffUsd)} (was ${formatMembershipUsd(membershipBaseDueUsd)}).`
                     : ""}
                 </p>
               </div>
@@ -571,10 +660,7 @@ export function PilotSubscriptionView() {
                 >
                   {actionLoading === a1PlanId
                     ? "Enrolling…"
-                    : `Enroll — ${formatMembershipUsd(
-                        instructorMembershipDueUsd ??
-                          PILOT_ANNUAL_MEMBERSHIP_FEE_USD,
-                      )}/year`}
+                    : `Enroll — ${formatMembershipUsd(membershipDueWithPromoUsd)}/year`}
                 </button>
               ) : (
                 <p className="pilot-subscription-annual-active" role="status">

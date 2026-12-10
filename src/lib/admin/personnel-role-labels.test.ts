@@ -61,7 +61,7 @@ describe("personnel display role labels", () => {
 
     assert.equal(
       mapPersonnelClientRoleLabel(true).label,
-      PERSONNEL_DISPLAY_ROLE_LABELS.enterpriseClient,
+      PERSONNEL_DISPLAY_ROLE_LABELS.client,
     );
     assert.equal(
       mapPersonnelClientRoleLabel(false).label,

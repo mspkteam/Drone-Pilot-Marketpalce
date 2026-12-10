@@ -24,9 +24,11 @@ type AdminShopProductModalProps = {
   mode: "create" | "edit";
   product: AdminInventoryRowDto | null;
   saving: boolean;
+  deleting?: boolean;
   error: string | null;
   onClose: () => void;
   onSave: (input: ShopProductFormInput) => void;
+  onDelete?: () => void;
 };
 
 function emptyVariant(): ShopVariantFormInput {
@@ -52,9 +54,11 @@ export function AdminShopProductModal({
   mode,
   product,
   saving,
+  deleting = false,
   error,
   onClose,
   onSave,
+  onDelete,
 }: AdminShopProductModalProps) {
   const titleId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -197,8 +201,7 @@ export function AdminShopProductModal({
     }
   }
 
-  function handleSubmit(event: React.FormEvent) {
-    event.preventDefault();
+  function buildPayload(nextActive: boolean): ShopProductFormInput {
     const parsedPrice = parseFloat(price);
     const parsedStock = parseInt(stockQuantity, 10);
     const parsedThreshold = parseInt(stockThreshold, 10);
@@ -229,7 +232,7 @@ export function AdminShopProductModal({
       ];
     }
 
-    onSave({
+    return {
       name: name.trim(),
       sku: sku.trim().toUpperCase(),
       category: isDigital ? "DIGITAL" : category,
@@ -238,14 +241,25 @@ export function AdminShopProductModal({
       stockThreshold: Number.isFinite(parsedThreshold) ? parsedThreshold : 10,
       description: description.trim(),
       imageUrls: imageUrls.filter(Boolean),
-      isActive,
+      isActive: nextActive,
       isDigital,
       isVariable,
       variants: payloadVariants,
       minTierCode,
       exactTierCode,
       requiredWingCode,
-    });
+    };
+  }
+
+  function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    setIsActive(true);
+    onSave(buildPayload(true));
+  }
+
+  function handleSaveDraft() {
+    setIsActive(false);
+    onSave(buildPayload(false));
   }
 
   const primaryPreview = imageUrls[0] ?? "";
@@ -321,18 +335,19 @@ export function AdminShopProductModal({
                     </header>
                     <div className="admin-shop-wc-panel-body admin-shop-wc-publish">
                       <ShopModalPublishRows isActive={isActive} />
-                      <label className="admin-shop-check">
-                        <input
-                          type="checkbox"
-                          checked={isActive}
-                          onChange={(event) => setIsActive(event.target.checked)}
-                        />
-                        Active / visible in pilot shop
-                      </label>
+                      <p className="admin-shop-hint">
+                        Draft products stay hidden from the pilot shop until you
+                        publish.
+                      </p>
                       <ShopModalPublishActions
                         onClose={onClose}
                         saving={saving}
+                        deleting={deleting}
                         mode={mode}
+                        isActive={isActive}
+                        canDelete={mode === "edit" && Boolean(onDelete) && !product?.isMock}
+                        onSaveDraft={handleSaveDraft}
+                        onDelete={onDelete}
                       />
                     </div>
                   </section>
@@ -490,24 +505,59 @@ function ShopModalPublishRow({ isActive }: { isActive: boolean }) {
 function ShopModalPublishActions({
   onClose,
   saving,
+  deleting,
   mode,
+  isActive,
+  canDelete,
+  onSaveDraft,
+  onDelete,
 }: {
   onClose: () => void;
   saving: boolean;
+  deleting: boolean;
   mode: "create" | "edit";
+  isActive: boolean;
+  canDelete: boolean;
+  onSaveDraft: () => void;
+  onDelete?: () => void;
 }) {
+  const busy = saving || deleting;
   return (
     <div className="admin-shop-wc-publish-actions">
+      {canDelete && onDelete ? (
+        <button
+          type="button"
+          className="admin-shop-btn-danger"
+          onClick={onDelete}
+          disabled={busy}
+        >
+          {deleting ? "Deleting…" : "Delete"}
+        </button>
+      ) : null}
       <button
         type="button"
         className="admin-shop-btn-cancel"
         onClick={onClose}
-        disabled={saving}
+        disabled={busy}
       >
         Cancel
       </button>
-      <button type="submit" className="admin-shop-btn-save" disabled={saving}>
-        {saving ? "Saving…" : mode === "create" ? "Publish" : "Update"}
+      <button
+        type="button"
+        className="admin-shop-btn-draft"
+        onClick={onSaveDraft}
+        disabled={busy}
+      >
+        {saving ? "Saving…" : "Save draft"}
+      </button>
+      <button type="submit" className="admin-shop-btn-save" disabled={busy}>
+        {saving
+          ? "Saving…"
+          : mode === "create"
+            ? "Publish"
+            : isActive
+              ? "Update"
+              : "Publish"}
       </button>
     </div>
   );

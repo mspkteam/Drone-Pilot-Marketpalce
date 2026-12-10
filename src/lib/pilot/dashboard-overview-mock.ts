@@ -105,7 +105,7 @@ export const PILOT_MOCK_REVIEWS: readonly PilotMockReview[] = [
 export const PILOT_MOCK_ACTIVITY: readonly PilotDashboardActivityItem[] = [
   {
     id: "mock-act-1",
-    text: "Proposal #2104 was shortlisted by Enterprise Client.",
+    text: "Proposal #2104 was shortlisted by a Client.",
     timeLabel: "12 MIN AGO",
     tone: "success",
   },

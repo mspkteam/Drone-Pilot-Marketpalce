@@ -18,7 +18,6 @@ export const PERSONNEL_DISPLAY_ROLE_LABELS = {
   /** Active instructor add-on — product role, not an org appointment. */
   instructor: "Instructor",
   client: "Client",
-  enterpriseClient: "Enterprise Client",
 } as const;
 
 export type PersonnelDisplayRoleLabel =
@@ -81,19 +80,13 @@ export function mapPersonnelPilotRoleLabel(input: {
   };
 }
 
-export function mapPersonnelClientRoleLabel(hasCompanyName: boolean): {
+export function mapPersonnelClientRoleLabel(_hasCompanyName?: boolean): {
   label: string;
   filter: string;
   gradeLabel: string | null;
 } {
   const labels = PERSONNEL_DISPLAY_ROLE_LABELS;
-  if (hasCompanyName) {
-    return {
-      label: labels.enterpriseClient,
-      filter: labels.enterpriseClient,
-      gradeLabel: null,
-    };
-  }
+  // Company name is profile data only — Role stays "Client" for all clients.
   return {
     label: labels.client,
     filter: labels.client,

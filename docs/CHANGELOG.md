@@ -14,6 +14,7 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 - **Uniform Shop paid email:** order-paid pilot mail (confirmation + invoice) is awaited instead of `notifyAsync`, so SMTP completes on Vercel. Admin marking an order paid also sends the same mail.
 - **Personnel Role:** clients always show as **Client** (removed “Enterprise Client” when a company name is set).
+- **Membership promo UX:** Apply on Membership shows live savings (e.g. MEMBER15 → $84.99) before checkout; Playwright E2E covers validate + enroll.
 
 ## [0.28.68] — 2026-12-10
 

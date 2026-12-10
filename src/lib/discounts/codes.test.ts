@@ -49,6 +49,21 @@ describe("discount codes helpers", () => {
     assert.equal(result.totalOffUsd, 10);
   });
 
+  it("MEMBER15 (15% membership) reduces $99.99 annual fee to $84.99", () => {
+    const member15: DiscountMathInput = {
+      discountType: "percent",
+      percentOff: 15,
+      amountOffUsd: null,
+      appliesTo: ["membership", "fast_forward"],
+    };
+    assert.equal(computeDiscountUsd(member15, 99.99), 15);
+    const result = applyDiscountAcrossAmounts(member15, [
+      { key: "membership", scope: "membership", amountUsd: 99.99 },
+    ]);
+    assert.equal(result.discounted.membership, 84.99);
+    assert.equal(result.totalOffUsd, 15);
+  });
+
   it("applies fixed amount across matching buckets", () => {
     const result = applyDiscountAcrossAmounts(fixed25All, [
       { key: "membership", scope: "membership", amountUsd: 10 },

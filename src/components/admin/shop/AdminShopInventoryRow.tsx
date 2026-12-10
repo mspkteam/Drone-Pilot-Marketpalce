@@ -37,7 +37,12 @@ export function AdminShopInventoryRow({
         />
       </div>
       <div className="admin-shop-inventory-copy">
-        <p className="admin-shop-inventory-name">{row.name}</p>
+        <p className="admin-shop-inventory-name">
+          {row.name}
+          {!row.isActive ? (
+            <span className="admin-shop-draft-badge">Draft</span>
+          ) : null}
+        </p>
         <p className="admin-shop-inventory-sku">{row.sku}</p>
       </div>
       <div className="admin-shop-inventory-price-block">

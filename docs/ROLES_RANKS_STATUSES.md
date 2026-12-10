@@ -80,7 +80,7 @@ Priority for pilots:
 2. Instructor (add-on active)
 3. Membership grade title / Pilot
 
-Clients: Enterprise Client (has company) or Client.
+Clients: always **Client** (company name is profile data, not a separate role label).
 
 ## 6. Profile statuses
 

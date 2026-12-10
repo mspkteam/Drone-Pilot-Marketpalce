@@ -4,6 +4,17 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.69] — 2026-12-10
+
+### Added
+
+- **Uniform Shop product draft / delete:** Save draft (hidden from pilot catalog), Publish, and Delete in the product editor. Delete hard-removes unused products; products with order history are soft-hidden as drafts.
+
+### Fixed
+
+- **Uniform Shop paid email:** order-paid pilot mail (confirmation + invoice) is awaited instead of `notifyAsync`, so SMTP completes on Vercel. Admin marking an order paid also sends the same mail.
+- **Personnel Role:** clients always show as **Client** (removed “Enterprise Client” when a company name is set).
+
 ## [0.28.68] — 2026-12-10
 
 ### Added

@@ -39,6 +39,7 @@ export function AdminUniformShopPortal({
     null,
   );
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -125,7 +126,11 @@ export function AdminUniformShopPortal({
           return;
         }
 
-        setSuccess(`Product "${input.name}" created.`);
+        setSuccess(
+          input.isActive
+            ? `Product "${input.name}" published.`
+            : `Draft "${input.name}" saved.`,
+        );
         setModalMode(null);
         await load();
       } else if (modalMode === "edit" && editingProduct) {
@@ -155,7 +160,11 @@ export function AdminUniformShopPortal({
           return;
         }
 
-        setSuccess(`Product "${input.name}" updated.`);
+        setSuccess(
+          input.isActive
+            ? `Product "${input.name}" published.`
+            : `Draft "${input.name}" saved.`,
+        );
         setModalMode(null);
         setEditingProduct(null);
         await load();
@@ -164,6 +173,36 @@ export function AdminUniformShopPortal({
       setModalError("Save failed.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleDeleteProduct() {
+    if (!editingProduct || editingProduct.isMock || !canEditProducts) return;
+    const confirmed = window.confirm(
+      `Delete "${editingProduct.name}"? Products with past orders are hidden as drafts instead of removed.`,
+    );
+    if (!confirmed) return;
+
+    setDeleting(true);
+    setModalError(null);
+    try {
+      const res = await fetch(
+        `/api/admin/shop/products/${editingProduct.productId}`,
+        { method: "DELETE" },
+      );
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setModalError(json.error ?? "Delete failed.");
+        return;
+      }
+      setSuccess(json.message ?? `Product "${editingProduct.name}" deleted.`);
+      setModalMode(null);
+      setEditingProduct(null);
+      await load();
+    } catch {
+      setModalError("Delete failed.");
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -332,13 +371,20 @@ export function AdminUniformShopPortal({
           mode={modalMode}
           product={editingProduct}
           saving={saving}
+          deleting={deleting}
           error={modalError}
           onClose={() => {
+            if (saving || deleting) return;
             setModalMode(null);
             setEditingProduct(null);
             setModalError(null);
           }}
           onSave={handleSaveProduct}
+          onDelete={
+            modalMode === "edit" && canEditProducts
+              ? () => void handleDeleteProduct()
+              : undefined
+          }
         />
       ) : null}
     </div>

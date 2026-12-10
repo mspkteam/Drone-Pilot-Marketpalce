@@ -12,7 +12,6 @@ export const PERSONNEL_ROLE_FILTERS = [
   L.instructor,
   ...PROVIDER_ORG_ROLE_DEFINITIONS.map((entry) => entry.label),
   L.client,
-  L.enterpriseClient,
 ] as const;
 
 export const PERSONNEL_REGION_FILTERS = [

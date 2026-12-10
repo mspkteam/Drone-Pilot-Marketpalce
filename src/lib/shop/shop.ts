@@ -7,7 +7,7 @@ import type {
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { getPilotActiveTier } from "@/lib/membership/membership";
-import { notifyAsync, sendNotification } from "@/lib/notifications/notify";
+import { sendNotification } from "@/lib/notifications/notify";
 import {
   normalizeTierCode,
   normalizeWingCode,
@@ -688,6 +688,61 @@ export async function updateProduct(
   return { ok: true, product: toProductDtoAdmin(row) };
 }
 
+/**
+ * Delete a catalog product. Hard-deletes when no order lines reference its
+ * variants; otherwise soft-deletes (hides from pilot shop + admin as draft).
+ */
+export async function deleteProduct(
+  id: string,
+): Promise<
+  | { ok: true; mode: "hard" | "soft" }
+  | { ok: false; error: string; status: 404 }
+> {
+  const existing = await prisma.uniformProduct.findUnique({
+    where: { id },
+    include: {
+      variants: { select: { id: true } },
+      images: { select: { id: true } },
+    },
+  });
+  if (!existing) {
+    return { ok: false, error: "Product not found.", status: 404 };
+  }
+
+  const variantIds = existing.variants.map((v) => v.id);
+  const orderItemCount =
+    variantIds.length === 0
+      ? 0
+      : await prisma.uniformOrderItem.count({
+          where: { variantId: { in: variantIds } },
+        });
+
+  if (orderItemCount === 0) {
+    await prisma.$transaction(async (tx) => {
+      if (variantIds.length > 0) {
+        await tx.uniformProductVariant.deleteMany({
+          where: { productId: id },
+        });
+      }
+      await tx.uniformProductImage.deleteMany({ where: { productId: id } });
+      await tx.uniformProduct.delete({ where: { id } });
+    });
+    return { ok: true, mode: "hard" };
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.uniformProductVariant.updateMany({
+      where: { productId: id },
+      data: { isActive: false },
+    });
+    await tx.uniformProduct.update({
+      where: { id },
+      data: { isActive: false },
+    });
+  });
+  return { ok: true, mode: "soft" };
+}
+
 export async function updateVariant(
   id: string,
   input: Partial<{
@@ -971,15 +1026,13 @@ export async function placeUniformOrder(
     };
   }
 
-  notifyAsync(async () => {
-    await sendNotification({
-      userId,
-      type: "payment_update",
-      title: "Uniform order placed",
-      body: `Order ${orderNumber} is awaiting payment ($${total.toFixed(2)}).`,
-      payload: { orderId: order.id },
-      forceEmail: true,
-    });
+  await sendNotification({
+    userId,
+    type: "payment_update",
+    title: "Uniform order placed",
+    body: `Order ${orderNumber} is awaiting payment ($${total.toFixed(2)}).`,
+    payload: { orderId: order.id },
+    forceEmail: true,
   });
 
   return { ok: true, order: toOrderDto(order) };
@@ -1053,24 +1106,34 @@ export async function payUniformOrder(
   });
 
   if (options?.notify !== false) {
-    notifyAsync(async () => {
-      await sendNotification({
-        userId,
-        type: "payment_update",
-        title: "Uniform order paid",
-        body: `Payment received for ${order.orderNumber}. We will process your order soon. Your invoice download link was emailed to you.`,
-        payload: { orderId, invoice: true },
-        // Invoice email below uses the shared RAS template + download link.
-        sendEmail: false,
-      });
-      const { emailShopOrderInvoice } = await import(
-        "@/lib/notifications/invoice-email"
-      );
-      await emailShopOrderInvoice(userId, orderId);
-    });
+    // Await SMTP on serverless — notifyAsync can freeze before mail sends.
+    await notifyUniformOrderPaid(userId, orderId, order.orderNumber, updated.total, updated.currency);
   }
 
   return { ok: true, order: toOrderDto(updated) };
+}
+
+/** In-app + forced paid confirmation email + invoice receipt (awaited). */
+async function notifyUniformOrderPaid(
+  userId: string,
+  orderId: string,
+  orderNumber: string,
+  total: number,
+  currency: string,
+): Promise<void> {
+  const totalLabel = `${currency} ${total.toFixed(2)}`;
+  await sendNotification({
+    userId,
+    type: "payment_update",
+    title: "Uniform order paid",
+    body: `Payment received for ${orderNumber} (${totalLabel}). We will process your order soon. Open the order to download your invoice.`,
+    payload: { orderId, invoice: true },
+    forceEmail: true,
+  });
+  const { emailShopOrderInvoice } = await import(
+    "@/lib/notifications/invoice-email"
+  );
+  await emailShopOrderInvoice(userId, orderId);
 }
 
 export async function listOrdersForUser(userId: string): Promise<UniformOrderDto[]> {
@@ -1297,6 +1360,18 @@ export async function updateOrderByAdmin(
       payload: { orderId, refunded: true },
       forceEmail: true,
     });
+  } else if (
+    input.paymentStatus === "paid" &&
+    order.paymentStatus !== "paid" &&
+    !order.paidAt
+  ) {
+    await notifyUniformOrderPaid(
+      order.user.id,
+      orderId,
+      order.orderNumber,
+      updated.total,
+      updated.currency,
+    );
   }
 
   const fresh = await prisma.uniformOrder.findUniqueOrThrow({

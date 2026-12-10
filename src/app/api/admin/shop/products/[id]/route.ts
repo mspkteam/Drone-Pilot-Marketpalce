@@ -1,14 +1,17 @@
 import { NextResponse } from "next/server";
 import { requireAdminPermission } from "@/lib/auth/require-admin-permission";
-import { updateProduct } from "@/lib/shop/shop";
+import { deleteProduct, updateProduct } from "@/lib/shop/shop";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-export async function PATCH(request: Request, context: RouteContext) {
+async function requireShopProductEditor() {
   const createAuth = await requireAdminPermission("shop", "create");
-  const authResult = createAuth.ok
-    ? createAuth
-    : await requireAdminPermission("shop", "manageInventory");
+  if (createAuth.ok) return createAuth;
+  return requireAdminPermission("shop", "manageInventory");
+}
+
+export async function PATCH(request: Request, context: RouteContext) {
+  const authResult = await requireShopProductEditor();
   if (!authResult.ok) {
     return NextResponse.json(
       { error: authResult.error },
@@ -50,4 +53,32 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
 
   return NextResponse.json({ product: result.product });
+}
+
+export async function DELETE(_request: Request, context: RouteContext) {
+  const authResult = await requireShopProductEditor();
+  if (!authResult.ok) {
+    return NextResponse.json(
+      { error: authResult.error },
+      { status: authResult.status },
+    );
+  }
+
+  const { id } = await context.params;
+  const result = await deleteProduct(id);
+  if (!result.ok) {
+    return NextResponse.json(
+      { error: result.error },
+      { status: result.status },
+    );
+  }
+
+  return NextResponse.json({
+    ok: true,
+    mode: result.mode,
+    message:
+      result.mode === "hard"
+        ? "Product deleted."
+        : "Product moved to draft and hidden from the pilot shop (orders still reference it).",
+  });
 }

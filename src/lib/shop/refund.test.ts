@@ -19,6 +19,26 @@ describe("uniform shop refund + fulfillment emails", () => {
     assert.match(shop, /await sendNotification\(\{[\s\S]*Uniform order delivered/);
   });
 
+  it("paid path awaits pilot confirmation + invoice email", () => {
+    const shop = read("src/lib/shop/shop.ts");
+    assert.match(shop, /notifyUniformOrderPaid/);
+    assert.match(shop, /await notifyUniformOrderPaid\(/);
+    assert.match(shop, /forceEmail:\s*true/);
+    assert.match(shop, /emailShopOrderInvoice/);
+    assert.doesNotMatch(
+      shop,
+      /notifyAsync\(async \(\) => \{[\s\S]*Uniform order paid/,
+    );
+  });
+
+  it("admin product delete soft-hides when order history exists", () => {
+    const shop = read("src/lib/shop/shop.ts");
+    assert.match(shop, /export async function deleteProduct/);
+    assert.match(shop, /mode: "hard" \| "soft"/);
+    const route = read("src/app/api/admin/shop/products/[id]/route.ts");
+    assert.match(route, /export async function DELETE/);
+  });
+
   it("refund helper uses Stripe idempotency keyed by order id", () => {
     const src = read("src/lib/shop/refund.ts");
     assert.match(src, /shop_order_refund_\$\{order\.id\}/);

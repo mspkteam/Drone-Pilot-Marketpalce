@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { PhoneInput } from "@/components/ui/PhoneInput";
 import { CONTACT_ROLE_OPTIONS } from "@/lib/marketing/contact-content";
 import { cn } from "@/lib/utils";
 
@@ -131,13 +132,10 @@ export function ContactForm() {
           />
         </ContactField>
         <ContactField label="Phone Number" htmlFor="contact-phone">
-          <input
+          <PhoneInput
             id="contact-phone"
-            type="tel"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className={contactInputClassName}
-            autoComplete="tel"
+            onChange={setPhone}
           />
         </ContactField>
         <ContactField label="I am a" htmlFor="contact-role">

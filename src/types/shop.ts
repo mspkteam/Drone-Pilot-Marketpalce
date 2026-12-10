@@ -86,6 +86,8 @@ export type UniformOrderDto = {
   shippingCountry: string;
   shippingPhone: string | null;
   notes: string | null;
+  discountCode: string | null;
+  discountAmount: number;
   placedAt: string;
   paidAt: string | null;
   shippedAt: string | null;

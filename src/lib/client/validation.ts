@@ -1,5 +1,6 @@
 import type { ClientBillingAddress } from "@/types/client";
 import type { ClientProfilePreferences } from "@/lib/client/preferences";
+import { validatePhoneValue } from "@/lib/phone/countries";
 
 export type ClientProfileInput = {
   companyName?: string | null;
@@ -14,15 +15,13 @@ export type ValidationResult<T> =
   | { ok: true; data: T }
   | { ok: false; error: string };
 
-const PHONE_RE = /^[\d\s+().-]{7,20}$/;
-
 export function validateClientProfileInput(
   input: ClientProfileInput,
   options: { requireAllForOnboarding: boolean },
 ): ValidationResult<ClientProfileInput> {
   const contactName = input.contactName?.trim() ?? "";
   const companyName = input.companyName?.trim() || null;
-  const phone = input.phone?.trim() || null;
+  const phoneRaw = input.phone?.trim() || null;
 
   if (options.requireAllForOnboarding) {
     if (contactName.length < 2) {
@@ -35,9 +34,11 @@ export function validateClientProfileInput(
     return { ok: false, error: "Contact name must be at least 2 characters." };
   }
 
-  if (phone && !PHONE_RE.test(phone)) {
-    return { ok: false, error: "Enter a valid phone number." };
+  const phoneCheck = validatePhoneValue(phoneRaw);
+  if (!phoneCheck.ok) {
+    return { ok: false, error: phoneCheck.error };
   }
+  const phone = phoneCheck.e164;
 
   const billing = normalizeBillingAddress(input.billingAddress);
   // Keep preferences as a partial patch so PATCH { notifications } does not

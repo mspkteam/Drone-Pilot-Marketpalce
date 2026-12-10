@@ -115,24 +115,43 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const active = body.active === true;
+    const promoCode =
+      typeof body.promoCode === "string" ? body.promoCode : undefined;
     if (active && isStripeConfigured()) {
       const checkout = await createInstructorCheckout({
         userId: authResult.userId,
         pilotProfileId: profile.id,
+        promoCode,
         request,
       });
-      if (!checkout.ok) {
+      if (checkout.ok) {
+        return NextResponse.json({
+          clientSecret: checkout.clientSecret,
+          publishableKey: checkout.publishableKey,
+          sessionId: checkout.sessionId,
+        });
+      }
+      if (!checkout.error.startsWith("Nothing to charge")) {
         return NextResponse.json({ error: checkout.error }, { status: checkout.status });
       }
-      return NextResponse.json({
-        clientSecret: checkout.clientSecret,
-        publishableKey: checkout.publishableKey,
-        sessionId: checkout.sessionId,
-      });
     }
+    let redeemDiscountId: string | null = null;
+    if (active && promoCode?.trim()) {
+      const { lookupDiscountCode } = await import("@/lib/discounts/codes");
+      const promo = await lookupDiscountCode(promoCode, "instructor_addon");
+      if (!promo.ok) {
+        return NextResponse.json({ error: promo.error }, { status: promo.status });
+      }
+      redeemDiscountId = promo.discount.id;
+    }
+
     const result = await setPilotInstructorAddon(profile.id, active);
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: result.status });
+    }
+    if (redeemDiscountId) {
+      const { recordDiscountRedemption } = await import("@/lib/discounts/codes");
+      await recordDiscountRedemption(redeemDiscountId);
     }
 
     const fresh = await prisma.pilotProfile.findUnique({

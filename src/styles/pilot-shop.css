@@ -541,6 +541,23 @@
   border-color: rgba(216, 179, 57, 0.45);
 }
 
+.pilot-shop-promo-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.pilot-shop-promo-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.pilot-shop-promo-hint {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  color: var(--color-gold, #d8b339);
+}
+
 .pilot-shop-form-actions {
   display: flex;
   flex-wrap: wrap;

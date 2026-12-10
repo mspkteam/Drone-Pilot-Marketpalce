@@ -134,14 +134,26 @@ export function renderUniformOrderInvoicePdf(
       align: "right",
     });
 
-    const shipY = subY + 16;
-    doc.text("Shipping", LEFT, shipY);
-    doc.text(money(order.shippingAmount, order.currency), VALUE_X, shipY, {
+    let nextY = subY + 16;
+    if (order.discountAmount > 0) {
+      const label = order.discountCode
+        ? `Discount (${order.discountCode})`
+        : "Discount";
+      doc.text(label, LEFT, nextY);
+      doc.text(`−${money(order.discountAmount, order.currency)}`, VALUE_X, nextY, {
+        width: VALUE_W,
+        align: "right",
+      });
+      nextY += 16;
+    }
+
+    doc.text("Shipping", LEFT, nextY);
+    doc.text(money(order.shippingAmount, order.currency), VALUE_X, nextY, {
       width: VALUE_W,
       align: "right",
     });
 
-    const totalY = shipY + 22;
+    const totalY = nextY + 22;
     doc.font("Helvetica-Bold").fontSize(12).fillColor(INK).text("Total paid", LEFT, totalY);
     doc.text(money(order.total, order.currency), VALUE_X, totalY, {
       width: VALUE_W,

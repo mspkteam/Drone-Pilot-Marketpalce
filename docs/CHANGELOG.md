@@ -4,6 +4,19 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.68] — 2026-12-10
+
+### Added
+
+- **Discount codes at checkout:** admin promos apply to membership / Fast Forward, instructor add-on, and Uniform Shop (validate API + redemption on paid / demo enroll). Admin form gains start/end dates and optional shop product targeting.
+- **Phone country codes:** shared `PhoneInput` with dial code + national digit limits on client profile/onboarding, contact form, admin client edit, and Uniform Shop shipping.
+
+### Fixed
+
+- Discount Codes were admin-only CRUD with no purchase apply path — checkout/order flows now honor scoped codes.
+- **Admin Discount Codes layout:** simplified to Regions-style hero + single directory/form panel; Add Code form uses segmented type control, selectable scope tiles, and visible dark-theme date pickers.
+- **Phone input:** one combined field (compact `US +1` dial select + number), matching common checkout UX.
+
 ## [0.28.67] — 2026-12-10
 
 ### Changed

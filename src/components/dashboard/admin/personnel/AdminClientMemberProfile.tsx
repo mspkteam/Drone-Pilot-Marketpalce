@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { PhoneInput } from "@/components/ui/PhoneInput";
 import type { AdminMemberDetailDto } from "@/lib/admin/member-detail";
 import { CLIENT_BUDGET_RANGES } from "@/lib/client/budget-ranges";
 import {
@@ -371,9 +372,9 @@ export function AdminClientMemberProfile({
               </label>
               <label className="admin-personnel-edit-field">
                 <span>Phone</span>
-                <input
+                <PhoneInput
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={setPhone}
                   disabled={saving}
                 />
               </label>

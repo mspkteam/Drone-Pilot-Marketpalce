@@ -1108,6 +1108,11 @@ model UniformOrder {
   shippingCountry String             @default("United States")
   shippingPhone   String?
   notes           String?
+  /// Admin promo code applied at checkout (uppercase).
+  discountCode    String?
+  discountCodeId  String?
+  /// USD taken off merchandise subtotal (not shipping).
+  discountAmount  Float              @default(0)
   placedAt        DateTime           @default(now())
   paidAt          DateTime?
   shippedAt       DateTime?
@@ -1121,6 +1126,7 @@ model UniformOrder {
   @@index([status])
   @@index([paymentStatus])
   @@index([placedAt])
+  @@index([discountCodeId])
 }
 
 model UniformOrderItem {

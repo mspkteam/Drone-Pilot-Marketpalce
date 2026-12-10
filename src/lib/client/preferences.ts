@@ -1,6 +1,6 @@
 import type { ClientNotificationPreferences } from "@/lib/client/settings-notifications";
 
-export type ClientPreferredContact = "Email" | "Phone" | "Messages";
+export type ClientPreferredContact = "Email" | "Phone" | "Text";
 
 export type ClientProfilePreferences = {
   roleTitle?: string;
@@ -34,11 +34,15 @@ export const CLIENT_PROFILE_PREFERENCES_DEFAULTS: ClientProfilePreferences = {
   notifications: undefined,
 };
 
-const PREFERRED_CONTACTS = new Set<ClientPreferredContact>([
-  "Email",
-  "Phone",
-  "Messages",
-]);
+/** Map legacy stored value "Messages" → "Text". */
+export function normalizePreferredContact(
+  value: string | null | undefined,
+): ClientPreferredContact {
+  if (value === "Messages" || value === "Text") return "Text";
+  if (value === "Phone") return "Phone";
+  if (value === "Email") return "Email";
+  return "Email";
+}
 
 export function parseClientProfilePreferences(
   json: string | null | undefined,
@@ -48,12 +52,10 @@ export function parseClientProfilePreferences(
   }
 
   try {
-    const parsed = JSON.parse(json) as Partial<ClientProfilePreferences>;
-    const preferredContact = PREFERRED_CONTACTS.has(
-      parsed.preferredContact as ClientPreferredContact,
-    )
-      ? parsed.preferredContact
-      : CLIENT_PROFILE_PREFERENCES_DEFAULTS.preferredContact;
+    const parsed = JSON.parse(json) as Partial<ClientProfilePreferences> & {
+      preferredContact?: string;
+    };
+    const preferredContact = normalizePreferredContact(parsed.preferredContact);
 
     return {
       ...CLIENT_PROFILE_PREFERENCES_DEFAULTS,
@@ -106,7 +108,9 @@ export function mergeClientProfilePreferences(
     next.roleTitle = patch.roleTitle?.trim() ?? "";
   }
   if (Object.prototype.hasOwnProperty.call(patch, "preferredContact")) {
-    next.preferredContact = patch.preferredContact;
+    next.preferredContact = normalizePreferredContact(
+      patch.preferredContact as string | undefined,
+    );
   }
   if (Object.prototype.hasOwnProperty.call(patch, "typicalProjectArea")) {
     next.typicalProjectArea = patch.typicalProjectArea?.trim() ?? "";
@@ -147,11 +151,9 @@ export function mergeClientProfilePreferences(
 export function normalizeClientProfilePreferencesInput(
   input: Partial<ClientProfilePreferences>,
 ): ClientProfilePreferences {
-  const preferredContact = PREFERRED_CONTACTS.has(
-    input.preferredContact as ClientPreferredContact,
-  )
-    ? input.preferredContact!
-    : "Email";
+  const preferredContact = normalizePreferredContact(
+    input.preferredContact as string | undefined,
+  );
 
   return {
     roleTitle: input.roleTitle?.trim() ?? "",

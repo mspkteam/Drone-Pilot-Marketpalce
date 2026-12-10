@@ -23,6 +23,7 @@ export type DashboardNavIconId =
   | "clients"
   | "applications"
   | "subscriptions"
+  | "discount"
   | "disputes"
   | "squadron"
   | "achievements"

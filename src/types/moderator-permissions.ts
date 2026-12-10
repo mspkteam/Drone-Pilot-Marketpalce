@@ -11,6 +11,7 @@ export const PERMISSION_MODULE_KEYS = [
   "support",
   "disputes",
   "subscriptions",
+  "discountCodes",
   "commissions",
   "certificates",
   "badges",

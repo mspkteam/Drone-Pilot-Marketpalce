@@ -7,6 +7,7 @@ import { useState } from "react";
 import { RegisterStripeChoice } from "@/components/auth/RegisterStripeChoice";
 import { Button } from "@/components/ui/Button";
 import { PasswordField } from "@/components/ui/PasswordField";
+import { PASSWORD_RULES_HELP, validatePasswordStrength } from "@/lib/auth/validation";
 import { REGISTERABLE_ROLES, type RegisterableRole } from "@/types/roles";
 import { cn } from "@/lib/utils";
 
@@ -57,6 +58,12 @@ export function RegisterForm() {
 
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
+      return;
+    }
+
+    const passwordCheck = validatePasswordStrength(password);
+    if (!passwordCheck.ok) {
+      setError(passwordCheck.error);
       return;
     }
 
@@ -243,15 +250,13 @@ export function RegisterForm() {
           label="Password"
           autoComplete="new-password"
           required
-          minLength={10}
           value={password}
           onChange={setPassword}
           labelClassName="block text-sm font-medium text-[var(--color-text)]"
           inputClassName={inputCls}
         />
-        <p className="ras-help !mt-1">
-          At least 10 characters, with uppercase, lowercase, a number, and a
-          special character.
+        <p className="mt-1.5 text-xs leading-snug text-[var(--color-gold)] sm:text-sm">
+          {PASSWORD_RULES_HELP}
         </p>
 
         <PasswordField

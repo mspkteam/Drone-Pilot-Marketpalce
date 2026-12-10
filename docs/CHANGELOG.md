@@ -4,6 +4,19 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.67] — 2026-12-10
+
+### Changed
+
+- **Client profile — Preferred contact:** option label `Messages` → `Text` (legacy stored `Messages` still maps correctly).
+- **Client profile — Budget range:** free-text replaced with fixed dropdown tiers (`$100–$1,000` … `$10,000+`).
+- **Client profile — Approval contact:** label → **Authorized Representative Name**.
+- **Register (mobile-friendly):** password rules shown in gold helper text; client-side strength check before submit (API still requires 10+ chars with upper/lower/number/special).
+
+### Added
+
+- **Admin Discount Codes:** left-nav section + CRUD for promo codes scoped to membership, Fast Forward, instructor add-on, Uniform Shop, or all (checkout apply wiring next).
+
 ## [0.28.66] — 2026-12-09
 
 ### Fixed

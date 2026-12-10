@@ -1217,3 +1217,33 @@ model StripeWebhookEvent {
 
   @@index([type])
 }
+
+/// Admin-managed promo codes for membership, Fast Forward, instructor add-on, shop, etc.
+model DiscountCode {
+  id               String    @id @default(cuid())
+  /// Uppercase code shown to customers (e.g. RAS-LAUNCH10).
+  code             String    @unique
+  label            String?
+  note             String?
+  /// percent | fixed
+  discountType     String    @default("percent")
+  /// Percent off (1–100) when discountType=percent.
+  percentOff       Float?
+  /// Fixed USD amount off when discountType=fixed.
+  amountOffUsd     Float?
+  /// JSON string array of scopes: membership | fast_forward | instructor_addon | shop | all
+  appliesToJson    String    @default("[\"all\"]")
+  /// Optional JSON array of UniformProduct ids when shop-scoped.
+  productIdsJson   String?
+  maxRedemptions   Int?
+  redemptionCount  Int       @default(0)
+  startsAt         DateTime?
+  endsAt           DateTime?
+  active           Boolean   @default(true)
+  createdByUserId  String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([active])
+  @@index([createdAt])
+}

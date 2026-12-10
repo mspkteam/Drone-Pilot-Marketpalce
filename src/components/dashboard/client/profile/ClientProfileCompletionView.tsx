@@ -13,8 +13,10 @@ import {
 } from "@/components/client/ClientProfileFormFields";
 import { CountrySelect } from "@/components/ui/CountrySelect";
 import { RegionSelect } from "@/components/ui/RegionSelect";
+import { CLIENT_BUDGET_RANGES } from "@/lib/client/budget-ranges";
 import { CLIENT_PROFILE_PROJECT_CHIPS } from "@/lib/client/client-profile-project-chips";
 import { computeClientProfileStrength } from "@/lib/client/client-profile-strength";
+import { normalizePreferredContact } from "@/lib/client/preferences";
 import { getClientProfileStatusLabel } from "@/lib/client/status";
 import { DEFAULT_COUNTRY } from "@/lib/geo/countries";
 import {
@@ -32,7 +34,7 @@ type ClientProfileCompletionViewProps = {
 type ClientUiExtras = {
   roleTitle: string;
   primaryEmail: string;
-  preferredContact: "Email" | "Phone" | "Messages";
+  preferredContact: "Email" | "Phone" | "Text";
   typicalProjectArea: string;
   serviceRegionCode: string;
   defaultBudgetRange: string;
@@ -43,7 +45,7 @@ type ClientUiExtras = {
   logoPreview: string | null;
 };
 
-const PREFERRED_CONTACTS = ["Email", "Phone", "Messages"] as const;
+const PREFERRED_CONTACTS = ["Email", "Phone", "Text"] as const;
 
 function resolveServiceRegionCode(
   typicalProjectArea: string,
@@ -82,7 +84,7 @@ function buildClientExtras(
   return {
     roleTitle: prefs?.roleTitle ?? "",
     primaryEmail: accountEmail ?? "",
-    preferredContact: prefs?.preferredContact ?? "Email",
+    preferredContact: normalizePreferredContact(prefs?.preferredContact),
     typicalProjectArea: selectedRegion?.name || typicalProjectArea,
     serviceRegionCode,
     defaultBudgetRange: prefs?.defaultBudgetRange ?? "",
@@ -599,17 +601,34 @@ export function ClientProfileCompletionView({
                 <label className="profile-onboarding-label" htmlFor="defaultBudgetRange">
                   DEFAULT BUDGET RANGE
                 </label>
-                <input
+                <select
                   id="defaultBudgetRange"
-                  className="profile-onboarding-input"
+                  className="profile-onboarding-select"
                   value={extras.defaultBudgetRange}
-                  onChange={(e) => patchExtras({ defaultBudgetRange: e.target.value })}
+                  onChange={(e) =>
+                    patchExtras({ defaultBudgetRange: e.target.value })
+                  }
                   disabled={fieldsLocked || loading}
-                />
+                >
+                  <option value="">Select a range</option>
+                  {CLIENT_BUDGET_RANGES.map((range) => (
+                    <option key={range} value={range}>
+                      {range}
+                    </option>
+                  ))}
+                  {extras.defaultBudgetRange &&
+                  !(CLIENT_BUDGET_RANGES as readonly string[]).includes(
+                    extras.defaultBudgetRange,
+                  ) ? (
+                    <option value={extras.defaultBudgetRange}>
+                      {extras.defaultBudgetRange} (custom)
+                    </option>
+                  ) : null}
+                </select>
               </div>
               <div className="profile-onboarding-field">
                 <label className="profile-onboarding-label" htmlFor="approvalContact">
-                  APPROVAL CONTACT
+                  AUTHORIZED REPRESENTATIVE NAME
                 </label>
                 <input
                   id="approvalContact"
@@ -617,6 +636,7 @@ export function ClientProfileCompletionView({
                   value={extras.approvalContact}
                   onChange={(e) => patchExtras({ approvalContact: e.target.value })}
                   disabled={fieldsLocked || loading}
+                  autoComplete="name"
                 />
               </div>
             </div>

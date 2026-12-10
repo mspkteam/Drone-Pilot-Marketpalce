@@ -109,6 +109,21 @@ export const PERMISSION_MODULES: PermissionModuleDef[] = [
     ],
   },
   {
+    key: "discountCodes",
+    label: "Discount Codes",
+    actions: [
+      { key: "view", label: "View" },
+      { key: "create", label: "Create" },
+      { key: "edit", label: "Edit" },
+      {
+        key: "delete",
+        label: "Delete",
+        dangerous: true,
+        helperText: "Removing a live promo code can break active campaigns.",
+      },
+    ],
+  },
+  {
     key: "commissions",
     label: "Pilot Commissions",
     actions: [
@@ -213,6 +228,7 @@ const ADMIN_PATH_MODULE_ENTRIES: Array<[string, PermissionModuleKey]> = [
   ["/dashboard/admin/certificates", "certificates"],
   ["/dashboard/admin/payments", "commissions"],
   ["/dashboard/admin/subscriptions", "subscriptions"],
+  ["/dashboard/admin/discount-codes", "discountCodes"],
   ["/dashboard/admin/disputes", "disputes"],
   ["/dashboard/admin/support", "support"],
   ["/dashboard/admin/messages", "messages"],
@@ -242,6 +258,7 @@ const NAV_HREF_MODULE: Record<string, PermissionModuleKey> = {
   "/dashboard/admin/support": "support",
   "/dashboard/admin/disputes": "disputes",
   "/dashboard/admin/subscriptions": "subscriptions",
+  "/dashboard/admin/discount-codes": "discountCodes",
   "/dashboard/admin/payments": "commissions",
   "/dashboard/admin/certificates": "certificates",
   "/dashboard/admin/achievements": "badges",

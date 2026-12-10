@@ -16,6 +16,18 @@ export const DISCOUNT_SCOPE_LABELS: Record<DiscountScope, string> = {
   shop: "Uniform Shop products",
 };
 
+/** Short title + optional hint for admin form tiles. */
+export const DISCOUNT_SCOPE_OPTIONS: Record<
+  DiscountScope,
+  { title: string; hint?: string }
+> = {
+  all: { title: "Everything", hint: "Membership, upgrades, instructor, shop" },
+  membership: { title: "Base membership", hint: "$99.99 / year" },
+  fast_forward: { title: "Fast Forward", hint: "Grade upgrades A-2–A-6" },
+  instructor_addon: { title: "Instructor add-on", hint: "$199.99 / year" },
+  shop: { title: "Uniform Shop", hint: "Product checkout" },
+};
+
 export type DiscountType = "percent" | "fixed";
 
 export type DiscountCodeDto = {

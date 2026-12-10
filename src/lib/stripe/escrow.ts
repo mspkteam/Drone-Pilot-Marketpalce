@@ -130,33 +130,33 @@ export async function createEscrowCheckout(
         `${base}/dashboard/client/bookings/${bookingId}?payment=success&session_id={CHECKOUT_SESSION_ID}`,
         { mode: "payment" },
       ),
-      mode: "payment",
-      customer,
-      line_items: [
-        {
-          quantity: 1,
-          price_data: {
-            currency: STRIPE_CURRENCY,
-            unit_amount: jobCents,
-            product_data: { name: `Job: ${booking.job.title}` },
-          },
+    mode: "payment",
+    customer,
+    line_items: [
+      {
+        quantity: 1,
+        price_data: {
+          currency: STRIPE_CURRENCY,
+          unit_amount: jobCents,
+          product_data: { name: `Job: ${booking.job.title}` },
         },
-        {
-          quantity: 1,
-          price_data: {
-            currency: STRIPE_CURRENCY,
-            unit_amount: feeCents,
-            product_data: { name: "Service fee (6%)" },
-          },
-        },
-      ],
-      payment_intent_data: {
-        transfer_group: `booking_${bookingId}`,
-        setup_future_usage: "off_session",
-        metadata,
       },
+      {
+        quantity: 1,
+        price_data: {
+          currency: STRIPE_CURRENCY,
+          unit_amount: feeCents,
+          product_data: { name: "Service fee (6%)" },
+        },
+      },
+    ],
+    payment_intent_data: {
+      transfer_group: `booking_${bookingId}`,
+        setup_future_usage: "off_session",
       metadata,
-    });
+    },
+    metadata,
+  });
   } catch (err) {
     return stripeCheckoutCreateError(err);
   }
@@ -484,18 +484,18 @@ export async function finalizeEscrowHeld(input: {
 
   if (shouldNotify) {
     const title = booking?.job.title ?? payment.booking.job.title;
-    await sendNotification({
-      userId: payment.payeeUserId,
+  await sendNotification({
+    userId: payment.payeeUserId,
       type: "payment_update",
-      title: "Client funded the booking",
-      body: `Funds for "${title}" are held in escrow. You will be paid when the client approves delivery.`,
-      payload: bookingLink(payment.bookingId),
+    title: "Client funded the booking",
+    body: `Funds for "${title}" are held in escrow. You will be paid when the client approves delivery.`,
+    payload: bookingLink(payment.bookingId),
       forceEmail: true,
-    });
-    await sendNotification({
-      userId: payment.payerUserId,
+  });
+  await sendNotification({
+    userId: payment.payerUserId,
       type: "payment_update",
-      title: "Payment received",
+    title: "Payment received",
       body: `Your payment for "${title}" is held in escrow until you approve delivery. Your invoice download link was emailed to you.`,
       payload: { ...bookingLink(payment.bookingId), invoice: true },
       // Client gets the branded invoice_receipt email with download link instead.

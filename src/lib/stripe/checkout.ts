@@ -21,7 +21,11 @@ import {
 import { getStripePublishableKey } from "@/lib/stripe/connect";
 import { STRIPE_CURRENCY, STRIPE_PRICES_CENTS } from "@/lib/stripe/config";
 import { getOrCreateStripeCustomer } from "@/lib/stripe/customer";
-import { toCents } from "@/lib/stripe/money";
+import { fromCents, toCents } from "@/lib/stripe/money";
+import {
+  applyDiscountAcrossAmounts,
+  lookupDiscountCode,
+} from "@/lib/discounts/codes";
 
 export type EmbeddedCheckoutResult =
   | { ok: true; clientSecret: string; sessionId: string; publishableKey: string }
@@ -122,6 +126,7 @@ export async function createMembershipCheckout(input: {
   pilotProfileId: string;
   planId: string;
   instructorCode?: string | null;
+  promoCode?: string | null;
   request?: Request;
 }): Promise<EmbeddedCheckoutResult> {
   const plan = await prisma.subscriptionPlan.findFirst({
@@ -130,8 +135,13 @@ export async function createMembershipCheckout(input: {
   if (!plan) return { ok: false, error: "Membership tier not found.", status: 404 };
 
   const existing = await getCurrentPilotSubscription(input.pilotProfileId);
-  const items: LineItem[] = [];
   let kind: "membership" | "fast_forward";
+  const buckets: Array<{
+    key: string;
+    scope: "membership" | "fast_forward";
+    amountUsd: number;
+    label: string;
+  }> = [];
 
   if (!existing) {
     kind = "membership";
@@ -139,14 +149,26 @@ export async function createMembershipCheckout(input: {
       input.pilotProfileId,
       input.instructorCode,
     );
-    const membershipCents = Math.max(
+    const membershipUsd = Math.max(
       0,
-      STRIPE_PRICES_CENTS.membership - toCents(discountUsd),
+      fromCents(STRIPE_PRICES_CENTS.membership) - discountUsd,
     );
-    if (membershipCents > 0) items.push(line("Annual membership", membershipCents));
-    const ffCents = toCents(getFastForwardFeeUsd(plan.code ?? ""));
-    if (ffCents > 0) {
-      items.push(line(`Fast Forward ${plan.name ?? plan.code}`, ffCents));
+    if (membershipUsd > 0) {
+      buckets.push({
+        key: "membership",
+        scope: "membership",
+        amountUsd: membershipUsd,
+        label: "Annual membership",
+      });
+    }
+    const ffUsd = getFastForwardFeeUsd(plan.code ?? "");
+    if (ffUsd > 0) {
+      buckets.push({
+        key: "ff",
+        scope: "fast_forward",
+        amountUsd: ffUsd,
+        label: `Fast Forward ${plan.name ?? plan.code}`,
+      });
     }
   } else {
     kind = "fast_forward";
@@ -161,11 +183,44 @@ export async function createMembershipCheckout(input: {
       };
     }
     const diff =
-      toCents(getFastForwardFeeUsd(plan.code ?? "")) -
-      toCents(getFastForwardFeeUsd(existing.plan.code ?? ""));
+      getFastForwardFeeUsd(plan.code ?? "") -
+      getFastForwardFeeUsd(existing.plan.code ?? "");
     if (diff > 0) {
-      items.push(line(`Fast Forward upgrade to ${plan.name ?? plan.code}`, diff));
+      buckets.push({
+        key: "ff",
+        scope: "fast_forward",
+        amountUsd: diff,
+        label: `Fast Forward upgrade to ${plan.name ?? plan.code}`,
+      });
     }
+  }
+
+  let discountCodeId = "";
+  let discountCode = "";
+  let priced = buckets.map((b) => ({ ...b }));
+
+  if (input.promoCode?.trim()) {
+    const lookupScopes =
+      kind === "membership"
+        ? (["membership", "fast_forward"] as const)
+        : (["fast_forward"] as const);
+    const promo = await lookupDiscountCode(input.promoCode, [...lookupScopes]);
+    if (!promo.ok) {
+      return { ok: false, error: promo.error, status: promo.status };
+    }
+    const applied = applyDiscountAcrossAmounts(promo.discount, priced);
+    priced = priced.map((b) => ({
+      ...b,
+      amountUsd: applied.discounted[b.key] ?? b.amountUsd,
+    }));
+    discountCodeId = promo.discount.id;
+    discountCode = promo.discount.code;
+  }
+
+  const items: LineItem[] = [];
+  for (const row of priced) {
+    const cents = toCents(row.amountUsd);
+    if (cents > 0) items.push(line(row.label, cents));
   }
 
   if (items.length === 0) {
@@ -184,6 +239,8 @@ export async function createMembershipCheckout(input: {
       pilotProfileId: input.pilotProfileId,
       planId: plan.id,
       instructorCode: input.instructorCode?.trim() ?? "",
+      discountCodeId,
+      discountCode,
     },
     returnPath: "/dashboard/pilot/subscription?checkout=success",
     request: input.request,
@@ -193,6 +250,7 @@ export async function createMembershipCheckout(input: {
 export async function createInstructorCheckout(input: {
   userId: string;
   pilotProfileId: string;
+  promoCode?: string | null;
   request?: Request;
 }): Promise<EmbeddedCheckoutResult> {
   const profile = await prisma.pilotProfile.findUnique({
@@ -214,10 +272,41 @@ export async function createInstructorCheckout(input: {
   if (profile.instructorAddonActive) {
     return { ok: false, error: "Instructor add-on is already active.", status: 409 };
   }
+
+  let amountUsd = fromCents(STRIPE_PRICES_CENTS.instructorAddon);
+  let discountCodeId = "";
+  let discountCode = "";
+  if (input.promoCode?.trim()) {
+    const promo = await lookupDiscountCode(input.promoCode, "instructor_addon");
+    if (!promo.ok) {
+      return { ok: false, error: promo.error, status: promo.status };
+    }
+    const applied = applyDiscountAcrossAmounts(promo.discount, [
+      { key: "instructor", scope: "instructor_addon", amountUsd },
+    ]);
+    amountUsd = applied.discounted.instructor ?? amountUsd;
+    discountCodeId = promo.discount.id;
+    discountCode = promo.discount.code;
+  }
+
+  const cents = toCents(amountUsd);
+  if (cents <= 0) {
+    return {
+      ok: false,
+      error: "Nothing to charge — use direct enrollment.",
+      status: 400,
+    };
+  }
+
   return createSession({
     userId: input.userId,
-    lineItems: [line("Instructor add-on (annual)", STRIPE_PRICES_CENTS.instructorAddon)],
-    metadata: { kind: "instructor", pilotProfileId: input.pilotProfileId },
+    lineItems: [line("Instructor add-on (annual)", cents)],
+    metadata: {
+      kind: "instructor",
+      pilotProfileId: input.pilotProfileId,
+      discountCodeId,
+      discountCode,
+    },
     returnPath: "/dashboard/pilot/instructor?checkout=success",
     request: input.request,
   });

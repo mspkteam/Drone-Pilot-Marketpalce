@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Info, Plus, ShoppingCart } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { PhoneInput } from "@/components/ui/PhoneInput";
 import {
   formatShopPrice,
   imageForVariant,
@@ -32,6 +33,8 @@ export function PilotUniformShop() {
   const [shippingRegion, setShippingRegion] = useState("");
   const [shippingPostal, setShippingPostal] = useState("");
   const [shippingPhone, setShippingPhone] = useState("");
+  const [promoCode, setPromoCode] = useState("");
+  const [promoPreview, setPromoPreview] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -67,11 +70,18 @@ export function PilotUniformShop() {
   const variantIndex = useMemo(() => {
     const map = new Map<
       string,
-      UniformProductDto["variants"][number] & { productName: string }
+      UniformProductDto["variants"][number] & {
+        productName: string;
+        productId: string;
+      }
     >();
     for (const product of products) {
       for (const variant of product.variants) {
-        map.set(variant.id, { ...variant, productName: product.name });
+        map.set(variant.id, {
+          ...variant,
+          productName: product.name,
+          productId: product.id,
+        });
       }
     }
     return map;
@@ -87,7 +97,10 @@ export function PilotUniformShop() {
       .filter(Boolean) as Array<{
       variantId: string;
       quantity: number;
-      variant: UniformProductDto["variants"][number] & { productName: string };
+      variant: UniformProductDto["variants"][number] & {
+        productName: string;
+        productId: string;
+      };
     }>;
   }, [cart, variantIndex]);
 
@@ -172,6 +185,7 @@ export function PilotUniformShop() {
           shippingRegion: shippingRegion || null,
           shippingPostal,
           shippingPhone: shippingPhone || null,
+          promoCode: promoCode.trim() || undefined,
         }),
       });
       const data = await res.json();
@@ -179,6 +193,8 @@ export function PilotUniformShop() {
         setError(data.error ?? "Checkout failed.");
       } else {
         setCart([]);
+        setPromoCode("");
+        setPromoPreview(null);
         setCheckoutOpen(false);
         window.location.href = `/dashboard/pilot/shop/orders/${data.order.id}`;
       }
@@ -380,11 +396,67 @@ export function PilotUniformShop() {
                   </div>
                   <div className="pilot-shop-field">
                     <label htmlFor="ship-phone">Phone</label>
-                    <input
+                    <PhoneInput
                       id="ship-phone"
                       value={shippingPhone}
-                      onChange={(e) => setShippingPhone(e.target.value)}
+                      onChange={setShippingPhone}
                     />
+                  </div>
+                  <div className="pilot-shop-field">
+                    <label htmlFor="ship-promo">Discount code</label>
+                    <div className="pilot-shop-promo-row">
+                      <input
+                        id="ship-promo"
+                        value={promoCode}
+                        onChange={(e) => {
+                          setPromoCode(e.target.value.toUpperCase());
+                          setPromoPreview(null);
+                        }}
+                        placeholder="Optional"
+                        autoComplete="off"
+                      />
+                      <button
+                        type="button"
+                        className="pilot-shop-cancel-btn"
+                        disabled={submitting || !promoCode.trim()}
+                        onClick={async () => {
+                          setPromoPreview(null);
+                          try {
+                            const res = await fetch("/api/discounts/validate", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                code: promoCode,
+                                scope: "shop",
+                                amountUsd: subtotal,
+                                productIds: [
+                                  ...new Set(
+                                    cartDetails.map((line) => line.variant.productId),
+                                  ),
+                                ],
+                              }),
+                            });
+                            const data = await res.json();
+                            if (!res.ok) {
+                              setPromoPreview(data.error ?? "Invalid code.");
+                              return;
+                            }
+                            setPromoPreview(
+                              data.discountUsd != null
+                                ? `Saves $${Number(data.discountUsd).toFixed(2)} on merchandise`
+                                : "Code applies at checkout",
+                            );
+                          } catch {
+                            setPromoPreview("Could not validate code.");
+                          }
+                        }}
+                      >
+                        Apply
+                      </button>
+                    </div>
+                    {promoPreview ? (
+                      <p className="pilot-shop-promo-hint">{promoPreview}</p>
+                    ) : null}
                   </div>
                   <div className="pilot-shop-form-actions">
                     <button type="submit" className="pilot-shop-place-btn" disabled={submitting}>

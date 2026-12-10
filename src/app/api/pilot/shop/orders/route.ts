@@ -38,6 +38,7 @@ export async function POST(request: Request) {
       shippingCountry: body.shippingCountry,
       shippingPhone: body.shippingPhone,
       notes: body.notes,
+      promoCode: body.promoCode,
     },
   );
 

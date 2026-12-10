@@ -12,6 +12,7 @@ import {
   type ClientFormState,
 } from "@/components/client/ClientProfileFormFields";
 import { CountrySelect } from "@/components/ui/CountrySelect";
+import { PhoneInput } from "@/components/ui/PhoneInput";
 import { RegionSelect } from "@/components/ui/RegionSelect";
 import { CLIENT_BUDGET_RANGES } from "@/lib/client/budget-ranges";
 import { CLIENT_PROFILE_PROJECT_CHIPS } from "@/lib/client/client-profile-project-chips";
@@ -523,12 +524,10 @@ export function ClientProfileCompletionView({
                 <label className="profile-onboarding-label" htmlFor="phone">
                   PHONE
                 </label>
-                <input
+                <PhoneInput
                   id="phone"
-                  type="tel"
-                  className="profile-onboarding-input"
                   value={form.phone}
-                  onChange={(e) => patchForm({ phone: e.target.value })}
+                  onChange={(phone) => patchForm({ phone })}
                   disabled={fieldsLocked || loading}
                 />
               </div>

@@ -28,6 +28,8 @@ function sampleOrder(
     shippingCountry: "United States",
     shippingPhone: null,
     notes: null,
+    discountCode: null,
+    discountAmount: 0,
     placedAt: new Date("2026-01-15T12:00:00.000Z").toISOString(),
     paidAt: new Date("2026-01-15T12:05:00.000Z").toISOString(),
     shippedAt: null,

@@ -1,6 +1,7 @@
 "use client";
 
 import { FormField, inputClassName } from "@/components/ui/FormField";
+import { PhoneInput } from "@/components/ui/PhoneInput";
 import type { ClientProfileDto } from "@/types/client";
 
 export type ClientFormState = {
@@ -92,13 +93,15 @@ export function ClientProfileFormFields({
       {showClientSection(section, "contact") ? (
       <section className="space-y-4">
         <h2 className="text-lg font-semibold text-gold-light">Contact details</h2>
-        <FormField label="Phone" htmlFor="phone" hint="Optional">
-          <input
+        <FormField
+          label="Phone"
+          htmlFor="phone"
+          hint="Country code + national number"
+        >
+          <PhoneInput
             id="phone"
-            type="tel"
-            className={inputClassName}
             value={form.phone}
-            onChange={(e) => onChange({ phone: e.target.value })}
+            onChange={(phone) => onChange({ phone })}
             disabled={disabled}
           />
         </FormField>

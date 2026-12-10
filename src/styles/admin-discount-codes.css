@@ -1,3 +1,13 @@
+/* Admin Discount Codes — clean ops layout */
+
+.admin-discount-shell.dashboard-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  gap: 0;
+}
+
 .admin-discount-page {
   display: flex;
   flex-direction: column;
@@ -6,195 +16,436 @@
   min-width: 0;
 }
 
+@media (min-width: 768px) {
+  .admin-discount-page {
+    gap: 1.5rem;
+  }
+}
+
 .admin-discount-hero {
+  position: relative;
+  overflow: hidden;
   border: 1px solid var(--dashboard-card-border);
   border-radius: var(--radius-card);
   background: var(--color-card-warm);
-  padding: 1.25rem 1.25rem 1.5rem;
+  padding: 1.35rem 1.5rem 1.5rem;
+  box-shadow: var(--shadow-card);
 }
 
-.admin-discount-eyebrow {
-  margin: 0;
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-gold);
+.admin-discount-hero-inner {
+  position: relative;
+  z-index: 2;
 }
 
-.admin-discount-title {
-  margin: 0.35rem 0 0;
-  font-size: 1.35rem;
-  font-weight: 650;
-  color: var(--color-text);
+.admin-discount-hero-copy {
+  min-width: 0;
+  max-width: 44rem;
 }
 
-.admin-discount-lead {
+.admin-discount-hero-title {
   margin: 0.5rem 0 0;
-  max-width: 40rem;
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--color-text-heading, var(--color-text));
+}
+
+.admin-discount-hero-desc {
+  margin: 0.55rem 0 0;
   font-size: 0.9rem;
-  line-height: 1.45;
-  color: var(--color-text-muted, var(--ras-soft, #a8a29a));
+  line-height: 1.55;
+  color: var(--color-text-warm, var(--color-text-muted));
 }
 
 .admin-discount-panel {
   border: 1px solid var(--dashboard-card-border);
   border-radius: var(--radius-card);
-  background: var(--color-panel, var(--color-card-warm));
-  padding: 1.15rem 1.15rem 1.35rem;
+  background: var(--color-card-warm);
+  padding: 1.35rem 1.35rem 1.5rem;
+  box-shadow: var(--shadow-card);
+}
+
+@media (min-width: 768px) {
+  .admin-discount-panel {
+    padding: 1.5rem 1.65rem 1.65rem;
+  }
+}
+
+.admin-discount-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  margin-bottom: 1rem;
 }
 
 .admin-discount-panel-title {
-  margin: 0 0 1rem;
-  font-size: 0.95rem;
-  font-weight: 600;
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: var(--color-text);
+}
+
+.admin-discount-panel-note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
 }
 
 .admin-discount-form {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.35rem;
+}
+
+.admin-discount-section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.admin-discount-section-label {
+  margin: 0;
+  padding: 0;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-soft);
 }
 
 .admin-discount-fields {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.85rem;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 720px) {
   .admin-discount-fields {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 .admin-discount-field {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
+  gap: 0.4rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-text-muted, #a8a29a);
+  color: var(--color-text-soft);
+  min-width: 0;
 }
 
 .admin-discount-field input,
 .admin-discount-field textarea,
-.admin-discount-field select {
-  min-height: 2.75rem;
-  border: 1px solid var(--dashboard-card-border);
-  border-radius: var(--radius-control);
-  background: var(--color-bg, #0a0a0a);
+.admin-discount-field select,
+.admin-discount-input-affix {
+  min-height: 2.65rem;
+  border: 1px solid var(--color-border-strong, var(--dashboard-card-border));
+  border-radius: 0.5rem;
+  background: rgba(0, 0, 0, 0.28);
   color: var(--color-text);
-  padding: 0.65rem 0.75rem;
-  font-size: 0.95rem;
+  padding: 0.6rem 0.85rem;
+  font-size: 0.875rem;
+  font-weight: 500;
   text-transform: none;
   letter-spacing: normal;
+  color-scheme: dark;
+}
+
+.admin-discount-field input:focus,
+.admin-discount-field textarea:focus,
+.admin-discount-field select:focus,
+.admin-discount-input-affix:focus-within {
+  outline: none;
+  border-color: rgba(216, 179, 57, 0.5);
+  box-shadow: 0 0 0 2px rgba(216, 179, 57, 0.14);
 }
 
 .admin-discount-field textarea {
-  min-height: 4.5rem;
+  min-height: 4.25rem;
   resize: vertical;
 }
 
-.admin-discount-field--toggle {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.65rem;
-  text-transform: none;
-  letter-spacing: normal;
-  font-size: 0.9rem;
-  min-height: 2.75rem;
+.admin-discount-field--value {
+  flex: 1 1 10rem;
+  min-width: 0;
 }
 
-.admin-discount-fieldset {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.admin-discount-fieldset legend {
-  margin-bottom: 0.5rem;
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-text-muted, #a8a29a);
-}
-
-.admin-discount-type-row,
-.admin-discount-scopes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.admin-discount-chip {
-  min-height: 2.5rem;
-  border: 1px solid var(--dashboard-card-border);
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--color-text);
-  padding: 0.45rem 0.85rem;
-  font-size: 0.85rem;
-}
-
-.admin-discount-chip--on {
-  border-color: var(--color-gold);
-  background: rgba(216, 179, 57, 0.12);
-  color: var(--color-gold);
-}
-
-.admin-discount-check {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  width: 100%;
-  min-height: 2.5rem;
-  padding: 0.45rem 0.15rem;
-  font-size: 0.9rem;
-  color: var(--color-text);
-  text-transform: none;
-  letter-spacing: normal;
+.admin-discount-type-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: 0.85rem 1rem;
 }
 
 @media (min-width: 640px) {
-  .admin-discount-check {
-    width: calc(50% - 0.25rem);
+  .admin-discount-type-block {
+    grid-template-columns: auto minmax(9rem, 13rem);
   }
 }
 
-.admin-discount-actions,
-.admin-discount-card-actions {
+.admin-discount-segment {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  min-height: 2.65rem;
+  padding: 0.2rem;
+  border: 1px solid var(--color-border-strong, var(--dashboard-card-border));
+  border-radius: 0.5rem;
+  background: rgba(0, 0, 0, 0.28);
+  gap: 0.15rem;
+}
+
+.admin-discount-segment-btn {
+  min-width: 5.75rem;
+  min-height: 2.25rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--color-text-muted);
+  padding: 0 0.95rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.admin-discount-segment-btn:hover:not(:disabled) {
+  color: var(--color-text);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.admin-discount-segment-btn--on {
+  background: rgba(216, 179, 57, 0.18);
+  color: var(--color-gold);
+}
+
+.admin-discount-segment-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.admin-discount-input-affix {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.85rem;
+}
+
+.admin-discount-input-affix input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  margin: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0.55rem 0;
+  color: inherit;
+  font: inherit;
+}
+
+.admin-discount-input-affix input:focus {
+  outline: none;
+  box-shadow: none !important;
+}
+
+.admin-discount-affix {
+  flex: 0 0 auto;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-gold);
+}
+
+.admin-discount-input-affix--prefix {
+  padding-left: 0.75rem;
+}
+
+.admin-discount-scope-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.55rem;
+}
+
+@media (min-width: 720px) {
+  .admin-discount-scope-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.admin-discount-scope {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--color-border-strong, var(--dashboard-card-border));
+  border-radius: 0.5rem;
+  background: rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.admin-discount-scope:hover {
+  border-color: rgba(216, 179, 57, 0.35);
+  background: rgba(216, 179, 57, 0.05);
+}
+
+.admin-discount-scope--on {
+  border-color: rgba(216, 179, 57, 0.5);
+  background: rgba(216, 179, 57, 0.1);
+}
+
+.admin-discount-scope--active {
+  align-items: center;
+  height: 100%;
+  min-height: 4.15rem;
+}
+
+.admin-discount-scope-input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+
+.admin-discount-scope-mark {
+  flex: 0 0 auto;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.1rem;
+  border: 1.5px solid rgba(216, 179, 57, 0.45);
+  border-radius: 0.25rem;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+
+.admin-discount-scope--on .admin-discount-scope-mark {
+  border-color: var(--color-gold);
+  background: var(--color-gold);
+  box-shadow: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3.5 8.2 6.4 11l6.1-6.5' stroke='%23111111' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-size: 0.75rem 0.75rem;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.admin-discount-scope-copy,
+.admin-discount-scope-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.admin-discount-scope-title,
+.admin-discount-scope-text {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-text);
+}
+
+.admin-discount-scope-hint {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--color-text-muted);
+}
+
+.admin-discount-datetime {
+  width: 100%;
+  color-scheme: dark;
+}
+
+.admin-discount-datetime::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 1;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-left: 0.35rem;
+  padding: 0.15rem;
+  border-radius: 0.25rem;
+  background-color: transparent;
+  filter: invert(78%) sepia(42%) saturate(620%) hue-rotate(5deg) brightness(95%);
+}
+
+.admin-discount-datetime::-webkit-calendar-picker-indicator:hover {
+  background-color: rgba(216, 179, 57, 0.12);
+}
+
+.admin-discount-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.65rem;
 }
 
 .admin-discount-btn {
-  min-height: 2.75rem;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--dashboard-card-border);
-  padding: 0.5rem 0.95rem;
-  font-size: 0.875rem;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  border-radius: 0.375rem;
+  border: 1px solid transparent;
+  padding: 0 1.1rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   cursor: pointer;
 }
 
 .admin-discount-btn--gold {
-  border-color: var(--color-gold);
+  border-color: rgba(216, 179, 57, 0.35);
   background: var(--color-gold);
   color: var(--color-cta-dark, #111);
 }
 
+.admin-discount-btn--gold:hover {
+  background: var(--color-gold-soft, #e0c45a);
+}
+
 .admin-discount-btn--mute {
+  border-color: var(--color-border-gold, rgba(216, 179, 57, 0.35));
   background: transparent;
-  color: var(--color-text);
+  color: var(--color-gold);
+}
+
+.admin-discount-btn--mute:hover {
+  background: rgba(216, 179, 57, 0.1);
 }
 
 .admin-discount-btn--danger {
+  border-color: rgba(229, 115, 115, 0.4);
   background: transparent;
-  border-color: rgba(220, 80, 80, 0.45);
-  color: #f0a0a0;
+  color: #e57373;
+}
+
+.admin-discount-btn--danger:hover {
+  background: rgba(229, 115, 115, 0.1);
+}
+
+.admin-discount-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .admin-discount-list {
@@ -203,58 +454,114 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
 }
 
 .admin-discount-card {
-  border: 1px solid var(--dashboard-card-border);
-  border-radius: var(--radius-control);
-  padding: 0.9rem 1rem;
   display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.95rem 0;
+  border-bottom: 1px solid var(--dashboard-card-border);
+}
+
+.admin-discount-card:first-child {
+  padding-top: 0;
+}
+
+.admin-discount-card:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.admin-discount-card-main {
+  min-width: 0;
+  flex: 1 1 14rem;
 }
 
 .admin-discount-card-top {
   display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
 }
 
 .admin-discount-code {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 650;
-  letter-spacing: 0.04em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   color: var(--color-gold);
 }
 
-.admin-discount-meta,
+.admin-discount-meta {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
 .admin-discount-muted {
   margin: 0;
-  font-size: 0.85rem;
-  color: var(--color-text-muted, #a8a29a);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--color-text-muted);
 }
 
 .admin-discount-status {
   flex-shrink: 0;
-  font-size: 0.7rem;
-  letter-spacing: 0.06em;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.25rem;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.1);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #a8a29a;
+  color: var(--color-danger, #ef4444);
 }
 
 .admin-discount-status--on {
-  color: var(--color-gold);
+  border-color: rgba(34, 197, 94, 0.35);
+  background: rgba(34, 197, 94, 0.1);
+  color: var(--color-success-bright, #22c55e);
+}
+
+.admin-discount-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.admin-discount-card-actions .admin-discount-btn {
+  min-height: 2.15rem;
+  padding: 0 0.8rem;
+  font-size: 0.75rem;
 }
 
 .admin-discount-alert {
   margin: 0;
-  padding: 0.75rem 0.9rem;
-  border-radius: var(--radius-control);
-  border: 1px solid rgba(220, 80, 80, 0.4);
-  background: rgba(220, 80, 80, 0.08);
-  color: #f0c0c0;
-  font-size: 0.9rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.375rem;
+  border: 1px solid rgba(229, 115, 115, 0.35);
+  background: rgba(229, 115, 115, 0.12);
+  color: #ffb4b4;
+  font-size: 0.875rem;
+}
+
+.admin-discount-loading {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.admin-discount-form-divider {
+  margin-top: 1.35rem;
+  padding-top: 1.35rem;
+  border-top: 1px solid var(--dashboard-card-border);
 }

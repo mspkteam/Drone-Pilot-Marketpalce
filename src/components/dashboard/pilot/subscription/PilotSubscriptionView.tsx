@@ -62,6 +62,7 @@ export function PilotSubscriptionView() {
     pendingInvites: [],
   });
   const [instructorCode, setInstructorCode] = useState("");
+  const [promoCode, setPromoCode] = useState("");
   const [instructorMembershipDueUsd, setInstructorMembershipDueUsd] = useState<
     number | null
   >(null);
@@ -206,6 +207,7 @@ export function PilotSubscriptionView() {
         body: JSON.stringify({
           planId,
           instructorCode: instructorCode.trim() || undefined,
+          promoCode: promoCode.trim() || undefined,
         }),
       });
       const data = await res.json();
@@ -281,7 +283,10 @@ export function PilotSubscriptionView() {
       const res = await fetch("/api/pilot/subscription/instructor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ active }),
+        body: JSON.stringify({
+          active,
+          promoCode: active ? promoCode.trim() || undefined : undefined,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -509,6 +514,27 @@ export function PilotSubscriptionView() {
               </button>
             </section>
           ) : null}
+
+          <section
+            className="pilot-subscription-info pilot-subscription-bracket-card"
+            aria-label="Promo code"
+          >
+            <label className="pilot-subscription-current-eyebrow" htmlFor="membership-promo">
+              Discount / promo code
+            </label>
+            <input
+              id="membership-promo"
+              className="pilot-subscription-promo-input"
+              value={promoCode}
+              onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+              placeholder="Optional — membership, Fast Forward, or instructor"
+              autoComplete="off"
+            />
+            <p className="pilot-subscription-hero-lead mt-2">
+              Applies at checkout for membership, Fast Forward upgrades, and
+              instructor add-on when the code allows that purchase.
+            </p>
+          </section>
 
           <section className="pilot-subscription-section" aria-label="Annual membership">
             <h2 className="pilot-subscription-section-title">

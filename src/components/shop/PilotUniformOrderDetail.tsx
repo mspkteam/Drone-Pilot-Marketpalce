@@ -207,6 +207,15 @@ export function PilotUniformOrderDetail({
               <dt>Subtotal</dt>
               <dd>${order.subtotal.toFixed(2)}</dd>
             </div>
+            {order.discountAmount > 0 ? (
+              <div className="pilot-shop-order-totals-row">
+                <dt>
+                  Discount
+                  {order.discountCode ? ` (${order.discountCode})` : ""}
+                </dt>
+                <dd>−${order.discountAmount.toFixed(2)}</dd>
+              </div>
+            ) : null}
             <div className="pilot-shop-order-totals-row">
               <dt>Shipping</dt>
               <dd>${order.shippingAmount.toFixed(2)}</dd>

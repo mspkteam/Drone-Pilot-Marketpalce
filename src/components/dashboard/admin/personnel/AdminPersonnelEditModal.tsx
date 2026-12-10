@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { DashboardModalPortal } from "@/components/ui/DashboardModalPortal";
+import { PhoneInput } from "@/components/ui/PhoneInput";
 import type { AdminUserEditDto } from "@/types/admin-user-edit";
 import { USER_ACCOUNT_STATUSES } from "@/types/admin-user-edit";
 
@@ -301,9 +302,9 @@ export function AdminPersonnelEditModal({
                   </label>
                   <label className="admin-personnel-edit-field">
                     <span>Phone</span>
-                    <input
+                    <PhoneInput
                       value={clientPhone}
-                      onChange={(e) => setClientPhone(e.target.value)}
+                      onChange={setClientPhone}
                       disabled={saving}
                     />
                   </label>

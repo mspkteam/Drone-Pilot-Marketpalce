@@ -6035,3 +6035,90 @@ a.dashboard-card:hover {
   background: var(--color-gold, #d8b339);
   color: #0a0a0a;
 }
+
+/* Shared phone input — one combined field (dial select + national) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Combined international phone control (dial + national in one box) */
+div.phone-input {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  border: 1px solid var(--dashboard-input-border, rgba(255, 255, 255, 0.12));
+  border-radius: 0.5rem;
+  background: var(--dashboard-input-bg, rgba(0, 0, 0, 0.25));
+  overflow: hidden;
+  gap: 0;
+}
+
+div.phone-input:focus-within {
+  border-color: rgba(216, 179, 57, 0.45);
+  box-shadow: 0 0 0 2px rgba(216, 179, 57, 0.12);
+}
+
+div.phone-input.phone-input--disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+div.phone-input > select.phone-input-country {
+  flex: 0 0 6.25rem !important;
+  width: 6.25rem !important;
+  max-width: 6.25rem !important;
+  min-width: 5.5rem !important;
+  height: auto;
+  min-height: 2.75rem;
+  margin: 0;
+  border: 0 !important;
+  border-right: 1px solid var(--dashboard-input-border, rgba(255, 255, 255, 0.12)) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--color-gold, #d8b339);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 0.5rem 0.4rem 0.5rem 0.65rem;
+  box-shadow: none !important;
+  cursor: pointer;
+  appearance: auto;
+}
+
+div.phone-input > input.phone-input-national {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: auto;
+  min-height: 2.75rem;
+  margin: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--color-text, #f4f1ea);
+  font-size: 0.875rem;
+  padding: 0.5rem 0.85rem;
+  box-shadow: none !important;
+}
+
+div.phone-input > select.phone-input-country:focus,
+div.phone-input > input.phone-input-national:focus {
+  outline: none;
+}
+
+div.phone-input > input.phone-input-national::placeholder {
+  color: var(--color-text-muted, #a8a29a);
+  opacity: 0.75;
+}

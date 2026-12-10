@@ -88,6 +88,8 @@ export async function getPaidShopOrderInvoiceForAdmin(
     shippingCountry: row.shippingCountry,
     shippingPhone: row.shippingPhone,
     notes: row.notes,
+    discountCode: row.discountCode ?? null,
+    discountAmount: row.discountAmount ?? 0,
     placedAt: row.placedAt.toISOString(),
     paidAt: row.paidAt?.toISOString() ?? null,
     shippedAt: row.shippedAt?.toISOString() ?? null,

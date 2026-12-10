@@ -54,12 +54,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Plan ID is required." }, { status: 400 });
     }
 
+    const promoCode =
+      typeof body.promoCode === "string" ? body.promoCode : undefined;
+
     if (isStripeConfigured()) {
       const checkout = await createMembershipCheckout({
         userId: authResult.userId,
         pilotProfileId: profile.id,
         planId,
         instructorCode: body.instructorCode,
+        promoCode,
         request,
       });
       if (checkout.ok) {
@@ -75,9 +79,27 @@ export async function POST(request: Request) {
       }
     }
 
+    let redeemDiscountId: string | null = null;
+    if (promoCode?.trim()) {
+      const { lookupDiscountCode } = await import("@/lib/discounts/codes");
+      const promo = await lookupDiscountCode(promoCode, [
+        "membership",
+        "fast_forward",
+      ]);
+      if (!promo.ok) {
+        return NextResponse.json({ error: promo.error }, { status: promo.status });
+      }
+      redeemDiscountId = promo.discount.id;
+    }
+
     const result = await setPilotMembershipTier(profile.id, planId, body.instructorCode);
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: result.status });
+    }
+
+    if (redeemDiscountId) {
+      const { recordDiscountRedemption } = await import("@/lib/discounts/codes");
+      await recordDiscountRedemption(redeemDiscountId);
     }
 
     return NextResponse.json(

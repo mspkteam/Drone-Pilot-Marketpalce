@@ -16,7 +16,7 @@ export default async function AdminDiscountCodesPage() {
   }
 
   return (
-    <DashboardPageLayout>
+    <DashboardPageLayout className="admin-discount-shell">
       <AdminDiscountCodesPortal />
     </DashboardPageLayout>
   );

@@ -120,6 +120,10 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       if (!result.ok && result.status !== 409) {
         throw new Error(`Membership fulfillment failed: ${result.error}`);
       }
+      if (shouldNotify && result.ok && meta.discountCodeId) {
+        const { recordDiscountRedemption } = await import("@/lib/discounts/codes");
+        await recordDiscountRedemption(meta.discountCodeId);
+      }
       // Never email on 409 / second confirm path.
       if (shouldNotify && userId && result.ok) {
         await sendNotification({
@@ -141,6 +145,10 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       const result = await setPilotInstructorAddon(meta.pilotProfileId, true);
       if (!result.ok && result.status !== 409) {
         throw new Error(`Instructor fulfillment failed: ${result.error}`);
+      }
+      if (shouldNotify && result.ok && meta.discountCodeId) {
+        const { recordDiscountRedemption } = await import("@/lib/discounts/codes");
+        await recordDiscountRedemption(meta.discountCodeId);
       }
       if (shouldNotify && userId && result.ok) {
         await sendNotification({

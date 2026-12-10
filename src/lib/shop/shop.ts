@@ -290,6 +290,8 @@ function toOrderDto(
     shippingCountry: order.shippingCountry,
     shippingPhone: order.shippingPhone,
     notes: order.notes,
+    discountCode: order.discountCode ?? null,
+    discountAmount: order.discountAmount ?? 0,
     placedAt: order.placedAt.toISOString(),
     paidAt: order.paidAt?.toISOString() ?? null,
     shippedAt: order.shippedAt?.toISOString() ?? null,
@@ -736,6 +738,7 @@ type ShippingInput = {
   shippingCountry?: string;
   shippingPhone?: string | null;
   notes?: string | null;
+  promoCode?: string | null;
 };
 
 export async function placeUniformOrder(
@@ -761,6 +764,13 @@ export async function placeUniformOrder(
       status: 400,
     };
   }
+
+  const { validatePhoneValue } = await import("@/lib/phone/countries");
+  const phoneCheck = validatePhoneValue(shipping.shippingPhone);
+  if (!phoneCheck.ok) {
+    return { ok: false, error: phoneCheck.error, status: 400 };
+  }
+  const shippingPhone = phoneCheck.e164;
 
   const variantIds = lines.map((l) => l.variantId);
   const variants = await prisma.uniformProductVariant.findMany({
@@ -871,7 +881,42 @@ export async function placeUniformOrder(
   }
 
   const shippingAmount = UNIFORM_SHIPPING_FLAT_RATE;
-  const total = subtotal + shippingAmount;
+  let discountAmount = 0;
+  let discountCode: string | null = null;
+  let discountCodeId: string | null = null;
+
+  if (shipping.promoCode?.trim()) {
+    const { applyDiscountAcrossAmounts, lookupDiscountCode } = await import(
+      "@/lib/discounts/codes"
+    );
+    const productIds = [...new Set(variants.map((v) => v.productId))];
+    const promo = await lookupDiscountCode(shipping.promoCode, "shop", {
+      productIds,
+    });
+    if (!promo.ok) {
+      return { ok: false, error: promo.error, status: 400 };
+    }
+
+    // Product-scoped codes: only merchandise lines for listed products.
+    let merchandiseUsd = subtotal;
+    if (promo.discount.productIds.length > 0) {
+      const allowed = new Set(promo.discount.productIds);
+      merchandiseUsd = itemRows.reduce((sum, row) => {
+        const variant = variantMap.get(row.variantId);
+        if (!variant || !allowed.has(variant.productId)) return sum;
+        return sum + row.lineTotal;
+      }, 0);
+    }
+
+    const applied = applyDiscountAcrossAmounts(promo.discount, [
+      { key: "merch", scope: "shop", amountUsd: merchandiseUsd },
+    ]);
+    discountAmount = Math.round((merchandiseUsd - (applied.discounted.merch ?? merchandiseUsd)) * 100) / 100;
+    discountCode = promo.discount.code;
+    discountCodeId = promo.discount.id;
+  }
+
+  const total = Math.max(0, subtotal - discountAmount) + shippingAmount;
   const orderNumber = await generateUniformOrderNumber();
 
   const order = await prisma.$transaction(async (tx) => {
@@ -897,6 +942,9 @@ export async function placeUniformOrder(
         paymentStatus: "pending",
         subtotal,
         shippingAmount,
+        discountAmount,
+        discountCode,
+        discountCodeId,
         total,
         shippingName: name,
         shippingLine1: line1,
@@ -905,7 +953,7 @@ export async function placeUniformOrder(
         shippingRegion: shipping.shippingRegion?.trim() || null,
         shippingPostal: postal,
         shippingCountry: shipping.shippingCountry?.trim() || "United States",
-        shippingPhone: shipping.shippingPhone?.trim() || null,
+        shippingPhone,
         notes: shipping.notes?.trim() || null,
         items: {
           create: itemRows,
@@ -992,6 +1040,11 @@ export async function payUniformOrder(
       error: "Order is not awaiting payment.",
       status: 400,
     };
+  }
+
+  if (order.discountCodeId) {
+    const { recordDiscountRedemption } = await import("@/lib/discounts/codes");
+    await recordDiscountRedemption(order.discountCodeId);
   }
 
   const updated = await prisma.uniformOrder.findFirstOrThrow({

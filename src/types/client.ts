@@ -17,7 +17,7 @@ export type ClientBillingAddress = {
 
 export type ClientProfilePreferencesDto = {
   roleTitle: string;
-  preferredContact: "Email" | "Phone" | "Messages";
+  preferredContact: "Email" | "Phone" | "Text";
   typicalProjectArea: string;
   defaultBudgetRange: string;
   approvalContact: string;

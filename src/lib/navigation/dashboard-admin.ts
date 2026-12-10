@@ -38,6 +38,11 @@ export const adminNavGroups: readonly DashboardNavGroup[] = [
         icon: "subscriptions",
       },
       {
+        label: "Discount Codes",
+        href: "/dashboard/admin/discount-codes",
+        icon: "discount",
+      },
+      {
         label: "Commissions",
         href: "/dashboard/admin/payments",
         icon: "payments",

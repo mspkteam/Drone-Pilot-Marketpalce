@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { AdminMemberDetailDto } from "@/lib/admin/member-detail";
-import type { ClientPreferredContact } from "@/lib/client/preferences";
+import { CLIENT_BUDGET_RANGES } from "@/lib/client/budget-ranges";
+import {
+  normalizePreferredContact,
+  type ClientPreferredContact,
+} from "@/lib/client/preferences";
 import { CLIENT_PROFILE_STATUSES } from "@/types/client";
 
 type ClientDetail = NonNullable<AdminMemberDetailDto["clientDetail"]>;
@@ -59,7 +63,7 @@ export function AdminClientMemberProfile({
   );
   const [preferredContact, setPreferredContact] =
     useState<ClientPreferredContact>(
-      client.preferences.preferredContact ?? "Email",
+      normalizePreferredContact(client.preferences.preferredContact),
     );
   const [typicalProjectArea, setTypicalProjectArea] = useState(
     client.preferences.typicalProjectArea ?? "",
@@ -84,7 +88,9 @@ export function AdminClientMemberProfile({
     setBillingAddress(client.billingAddress ?? "");
     setStatus(client.status);
     setRoleTitle(client.preferences.roleTitle ?? "");
-    setPreferredContact(client.preferences.preferredContact ?? "Email");
+    setPreferredContact(
+      normalizePreferredContact(client.preferences.preferredContact),
+    );
     setTypicalProjectArea(client.preferences.typicalProjectArea ?? "");
     setDefaultBudgetRange(client.preferences.defaultBudgetRange ?? "");
     setApprovalContact(client.preferences.approvalContact ?? "");
@@ -99,7 +105,9 @@ export function AdminClientMemberProfile({
     setBillingAddress(client.billingAddress ?? "");
     setStatus(client.status);
     setRoleTitle(client.preferences.roleTitle ?? "");
-    setPreferredContact(client.preferences.preferredContact ?? "Email");
+    setPreferredContact(
+      normalizePreferredContact(client.preferences.preferredContact),
+    );
     setTypicalProjectArea(client.preferences.typicalProjectArea ?? "");
     setDefaultBudgetRange(client.preferences.defaultBudgetRange ?? "");
     setApprovalContact(client.preferences.approvalContact ?? "");
@@ -402,7 +410,7 @@ export function AdminClientMemberProfile({
                 >
                   <option value="Email">Email</option>
                   <option value="Phone">Phone</option>
-                  <option value="Messages">Messages</option>
+                  <option value="Text">Text</option>
                 </select>
               </label>
               <label className="admin-personnel-edit-field">
@@ -415,14 +423,29 @@ export function AdminClientMemberProfile({
               </label>
               <label className="admin-personnel-edit-field">
                 <span>Default budget range</span>
-                <input
+                <select
                   value={defaultBudgetRange}
                   onChange={(e) => setDefaultBudgetRange(e.target.value)}
                   disabled={saving}
-                />
+                >
+                  <option value="">Select a range</option>
+                  {CLIENT_BUDGET_RANGES.map((range) => (
+                    <option key={range} value={range}>
+                      {range}
+                    </option>
+                  ))}
+                  {defaultBudgetRange &&
+                  !(CLIENT_BUDGET_RANGES as readonly string[]).includes(
+                    defaultBudgetRange,
+                  ) ? (
+                    <option value={defaultBudgetRange}>
+                      {defaultBudgetRange} (custom)
+                    </option>
+                  ) : null}
+                </select>
               </label>
               <label className="admin-personnel-edit-field">
-                <span>Approval contact</span>
+                <span>Authorized representative name</span>
                 <input
                   value={approvalContact}
                   onChange={(e) => setApprovalContact(e.target.value)}
@@ -508,7 +531,10 @@ export function AdminClientMemberProfile({
                 label="Default budget"
                 value={prefs.defaultBudgetRange}
               />
-              <Field label="Approval contact" value={prefs.approvalContact} />
+              <Field
+                label="Authorized representative"
+                value={prefs.approvalContact}
+              />
               <Field label="Billing email" value={prefs.billingEmail} />
               <Field
                 label="Project types"

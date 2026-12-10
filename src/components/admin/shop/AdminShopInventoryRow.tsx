@@ -9,7 +9,7 @@ type AdminShopInventoryRowProps = {
   onEdit?: (row: AdminInventoryRowDto) => void;
 };
 
-function statusClass(status: AdminInventoryRowDto["status"]): string {
+function stockClass(status: AdminInventoryRowDto["status"]): string {
   switch (status) {
     case "IN_STOCK":
       return "admin-shop-stock admin-shop-stock--in";
@@ -37,19 +37,28 @@ export function AdminShopInventoryRow({
         />
       </div>
       <div className="admin-shop-inventory-copy">
-        <p className="admin-shop-inventory-name">
-          {row.name}
-          {!row.isActive ? (
-            <span className="admin-shop-draft-badge">Draft</span>
-          ) : null}
+        <div className="admin-shop-inventory-title-row">
+          <p className="admin-shop-inventory-name">{row.name}</p>
+          <span
+            className={`admin-shop-product-status${row.isActive ? " admin-shop-product-status--live" : " admin-shop-product-status--draft"}`}
+          >
+            {row.isActive ? "Published" : "Draft"}
+          </span>
+        </div>
+        <p className="admin-shop-inventory-sku">
+          {row.sku}
+          {row.category ? ` · ${row.category}` : ""}
         </p>
-        <p className="admin-shop-inventory-sku">{row.sku}</p>
       </div>
+      <span className={stockClass(row.status)}>
+        {row.status.replace("_", " ")}
+      </span>
       <div className="admin-shop-inventory-price-block">
-        <p className="admin-shop-inventory-price">${row.price.toLocaleString()}</p>
+        <p className="admin-shop-inventory-price">
+          ${row.price.toLocaleString()}
+        </p>
         <p className="admin-shop-inventory-stock">{row.stockLabel}</p>
       </div>
-      <span className={statusClass(row.status)}>{row.status.replace("_", " ")}</span>
     </>
   );
 
@@ -57,7 +66,7 @@ export function AdminShopInventoryRow({
     return (
       <button
         type="button"
-        className="admin-shop-inventory-row admin-shop-inventory-row--clickable"
+        className={`admin-shop-inventory-row admin-shop-inventory-row--clickable${!row.isActive ? " admin-shop-inventory-row--draft" : ""}`}
         onClick={() => onEdit(row)}
       >
         {content}
@@ -65,5 +74,11 @@ export function AdminShopInventoryRow({
     );
   }
 
-  return <div className="admin-shop-inventory-row">{content}</div>;
+  return (
+    <div
+      className={`admin-shop-inventory-row${!row.isActive ? " admin-shop-inventory-row--draft" : ""}`}
+    >
+      {content}
+    </div>
+  );
 }

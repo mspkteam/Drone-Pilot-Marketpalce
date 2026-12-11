@@ -44,9 +44,24 @@ export async function POST(_request: Request, { params }: RouteParams) {
       submittedAt: now,
       rejectionReason: null,
     },
+    include: {
+      clientProfile: {
+        select: {
+          companyName: true,
+          contactName: true,
+        },
+      },
+    },
   });
 
-  triggerJobSubmitted(authResult.userId, job.title, job.id);
+  const clientLabel =
+    job.clientProfile.companyName?.trim() ||
+    job.clientProfile.contactName?.trim() ||
+    null;
+
+  await triggerJobSubmitted(authResult.userId, job.title, job.id, {
+    clientLabel,
+  });
 
   return NextResponse.json({ job: toJobDto(job) });
 }

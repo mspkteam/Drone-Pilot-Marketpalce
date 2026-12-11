@@ -14,6 +14,18 @@ import type {
   DeliveryStatus,
 } from "@/types/delivery";
 
+function revisionNotificationBody(jobTitle: string, feedback: string): string {
+  const priority = feedback.match(/^Priority:\s*(.+)$/m)?.[1]?.trim();
+  const reasons = feedback.match(/^Reasons:\s*(.+)$/m)?.[1]?.trim();
+  const bits = [
+    `The client sent a revision brief for "${jobTitle}".`,
+    priority ? `Priority: ${priority}.` : null,
+    reasons ? `Focus: ${reasons}.` : null,
+    "Open the booking deliverables section to resubmit.",
+  ].filter(Boolean);
+  return bits.join(" ");
+}
+
 function parseItems(json: string | null | undefined): DeliveryItem[] {
   if (!json?.trim()) return [];
   try {
@@ -422,7 +434,7 @@ export async function reviewDelivery(
         userId: pilot.userId,
         type: "booking_status",
         title: "Revisions requested",
-        body: `The client requested revisions on "${booking.job.title}".`,
+        body: revisionNotificationBody(booking.job.title, feedback),
         payload: { bookingId },
         forceEmail: true,
       });

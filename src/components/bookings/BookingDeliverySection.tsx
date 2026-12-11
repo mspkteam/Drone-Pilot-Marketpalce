@@ -4,6 +4,15 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { FieldError } from "@/components/ui/FieldError";
 import type { BookingActor } from "@/lib/bookings/status";
+import {
+  parseRevisionFeedback,
+  REVISION_PRIORITY_OPTIONS,
+  REVISION_REASON_OPTIONS,
+  validateRevisionRequest,
+  type RevisionPriorityId,
+  type RevisionReasonId,
+  type RevisionRequestDraft,
+} from "@/lib/deliveries/revision-request";
 import type { BookingDeliveryDto, DeliveryStatus } from "@/types/delivery";
 import type { BookingStatus } from "@/types/booking";
 
@@ -15,11 +24,21 @@ type BookingDeliverySectionProps = {
 
 type FieldErrors = {
   linkUrl?: string;
+  reasons?: string;
+  changes?: string;
+  acceptance?: string;
   feedback?: string;
   deliverables?: string;
   file?: string;
   notes?: string;
   form?: string;
+};
+
+const EMPTY_REVISION: RevisionRequestDraft = {
+  reasons: [],
+  priority: "standard",
+  changes: "",
+  acceptance: "",
 };
 
 function statusLabel(status: DeliveryStatus | null): string {
@@ -51,8 +70,9 @@ export function BookingDeliverySection({
   const [linkUrl, setLinkUrl] = useState("");
   const [linkLabel, setLinkLabel] = useState("");
   const [notes, setNotes] = useState("");
-  const [feedback, setFeedback] = useState("");
   const [revisionMode, setRevisionMode] = useState(false);
+  const [revisionDraft, setRevisionDraft] =
+    useState<RevisionRequestDraft>(EMPTY_REVISION);
 
   useEffect(() => {
     let cancelled = false;
@@ -325,14 +345,30 @@ export function BookingDeliverySection({
     }
   }
 
+  function toggleRevisionReason(id: RevisionReasonId) {
+    setRevisionDraft((prev) => {
+      const selected = prev.reasons.includes(id);
+      return {
+        ...prev,
+        reasons: selected
+          ? prev.reasons.filter((reason) => reason !== id)
+          : [...prev.reasons, id],
+      };
+    });
+    setFieldErrors((prev) => ({ ...prev, reasons: undefined }));
+  }
+
   async function handleReview(decision: "approve" | "reject") {
     setFieldErrors({});
-    if (decision === "reject" && !feedback.trim()) {
+    let feedback: string | undefined;
+    if (decision === "reject") {
       setRevisionMode(true);
-      setFieldErrors({
-        feedback: "Tell the pilot what to change before requesting revisions.",
-      });
-      return;
+      const validated = validateRevisionRequest(revisionDraft);
+      if (!validated.ok) {
+        setFieldErrors({ [validated.field]: validated.error });
+        return;
+      }
+      feedback = validated.feedback;
     }
     setBusy(true);
     try {
@@ -345,15 +381,17 @@ export function BookingDeliverySection({
       if (!res.ok) {
         if (decision === "reject") {
           setFieldErrors({
-            feedback: data.error ?? "Failed to request revisions.",
+            changes: data.error ?? "Failed to request revisions.",
           });
         } else {
-          setFieldErrors({ form: data.error ?? "Failed to approve deliverables." });
+          setFieldErrors({
+            form: data.error ?? "Failed to approve deliverables.",
+          });
         }
         return;
       }
       setDelivery(data.delivery);
-      setFeedback("");
+      setRevisionDraft(EMPTY_REVISION);
       setRevisionMode(false);
       await refreshDelivery();
     } catch {
@@ -384,19 +422,19 @@ export function BookingDeliverySection({
       ) : null}
 
       {delivery?.clientFeedback && actor === "pilot" ? (
-        <div className="ras-alert ras-alert--warn mt-3" role="status">
-          <strong>Client revision notes</strong>
-          <p className="mt-1 whitespace-pre-wrap">{delivery.clientFeedback}</p>
-        </div>
+        <RevisionFeedbackCard
+          title="Client revision brief"
+          feedback={delivery.clientFeedback}
+        />
       ) : null}
 
       {delivery?.clientFeedback &&
       actor === "client" &&
       delivery.status === "rejected" ? (
-        <div className="ras-alert ras-alert--warn mt-3" role="status">
-          <strong>Your revision request</strong>
-          <p className="mt-1 whitespace-pre-wrap">{delivery.clientFeedback}</p>
-        </div>
+        <RevisionFeedbackCard
+          title="Your revision request"
+          feedback={delivery.clientFeedback}
+        />
       ) : null}
 
       {delivery?.items.length ? (
@@ -552,8 +590,9 @@ export function BookingDeliverySection({
         <div className="booking-delivery-review">
           <h4 className="booking-delivery-review-title">Client decision</h4>
           <p className="booking-delivery-review-copy">
-            Approve if the package meets the brief. To ask for changes, open
-            revision request and describe exactly what should be updated.
+            Approve closes the mission and releases the next payment step. A
+            revision request gives the pilot a clear brief: why, what to change,
+            and what “accepted” looks like.
           </p>
 
           {!revisionMode ? (
@@ -580,35 +619,143 @@ export function BookingDeliverySection({
             </div>
           ) : (
             <div className="booking-delivery-revision-panel">
-              <label
-                className="block text-sm font-medium"
-                htmlFor="delivery-revision-notes"
-              >
-                Revision notes <span className="text-gold">*</span>
-              </label>
-              <textarea
-                id="delivery-revision-notes"
-                rows={4}
-                placeholder="Example: Replace stills 3–5 with clearer midday shots and include a 10-second overview clip."
-                value={feedback}
-                disabled={busy}
-                aria-invalid={fieldErrors.feedback ? true : undefined}
-                className={`w-full rounded-md border border-border bg-background px-3 py-2 text-sm${fieldErrors.feedback ? " ras-input--invalid" : ""}`}
-                onChange={(e) => {
-                  setFeedback(e.target.value);
-                  if (fieldErrors.feedback) {
-                    setFieldErrors((prev) => ({
+              <div>
+                <p className="booking-delivery-revision-label">
+                  Why are you requesting revisions?{" "}
+                  <span className="text-gold">*</span>
+                </p>
+                <div
+                  className="booking-delivery-reason-grid"
+                  role="group"
+                  aria-label="Revision reasons"
+                >
+                  {REVISION_REASON_OPTIONS.map((option) => {
+                    const active = revisionDraft.reasons.includes(option.id);
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        disabled={busy}
+                        aria-pressed={active}
+                        className={`booking-delivery-reason${active ? " booking-delivery-reason--active" : ""}`}
+                        onClick={() => toggleRevisionReason(option.id)}
+                      >
+                        <span className="booking-delivery-reason-title">
+                          {option.label}
+                        </span>
+                        <span className="booking-delivery-reason-hint">
+                          {option.hint}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <FieldError>{fieldErrors.reasons}</FieldError>
+              </div>
+
+              <fieldset className="booking-delivery-priority">
+                <legend className="booking-delivery-revision-label">
+                  Priority
+                </legend>
+                <div className="booking-delivery-priority-options">
+                  {REVISION_PRIORITY_OPTIONS.map((option) => {
+                    const active = revisionDraft.priority === option.id;
+                    return (
+                      <label
+                        key={option.id}
+                        className={`booking-delivery-priority-option${active ? " booking-delivery-priority-option--active" : ""}`}
+                      >
+                        <input
+                          type="radio"
+                          name="revision-priority"
+                          value={option.id}
+                          checked={active}
+                          disabled={busy}
+                          onChange={() =>
+                            setRevisionDraft((prev) => ({
+                              ...prev,
+                              priority: option.id as RevisionPriorityId,
+                            }))
+                          }
+                        />
+                        <span>
+                          <strong>{option.label}</strong>
+                          <span className="booking-delivery-reason-hint">
+                            {option.hint}
+                          </span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <div>
+                <label
+                  className="booking-delivery-revision-label"
+                  htmlFor="delivery-revision-changes"
+                >
+                  What must change <span className="text-gold">*</span>
+                </label>
+                <textarea
+                  id="delivery-revision-changes"
+                  rows={4}
+                  placeholder="Be specific: which files/angles, what is wrong, and what the replacement should look like."
+                  value={revisionDraft.changes}
+                  disabled={busy}
+                  aria-invalid={fieldErrors.changes ? true : undefined}
+                  className={`w-full rounded-md border border-border bg-background px-3 py-2 text-sm${fieldErrors.changes ? " ras-input--invalid" : ""}`}
+                  onChange={(e) => {
+                    setRevisionDraft((prev) => ({
                       ...prev,
-                      feedback: undefined,
+                      changes: e.target.value,
                     }));
-                  }
-                }}
-              />
-              <FieldError>{fieldErrors.feedback}</FieldError>
-              <p className="ras-help">
-                Clear notes help the pilot fix the right issues on the first
-                resubmit.
-              </p>
+                    if (fieldErrors.changes) {
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        changes: undefined,
+                      }));
+                    }
+                  }}
+                />
+                <FieldError>{fieldErrors.changes}</FieldError>
+              </div>
+
+              <div>
+                <label
+                  className="booking-delivery-revision-label"
+                  htmlFor="delivery-revision-acceptance"
+                >
+                  Accepted when <span className="text-gold">*</span>
+                </label>
+                <textarea
+                  id="delivery-revision-acceptance"
+                  rows={3}
+                  placeholder="Example: All stills are sharp in daylight, site perimeter is fully covered, and the overview clip is 10–15 seconds."
+                  value={revisionDraft.acceptance}
+                  disabled={busy}
+                  aria-invalid={fieldErrors.acceptance ? true : undefined}
+                  className={`w-full rounded-md border border-border bg-background px-3 py-2 text-sm${fieldErrors.acceptance ? " ras-input--invalid" : ""}`}
+                  onChange={(e) => {
+                    setRevisionDraft((prev) => ({
+                      ...prev,
+                      acceptance: e.target.value,
+                    }));
+                    if (fieldErrors.acceptance) {
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        acceptance: undefined,
+                      }));
+                    }
+                  }}
+                />
+                <FieldError>{fieldErrors.acceptance}</FieldError>
+                <p className="ras-help">
+                  This becomes the pilot’s resubmit checklist. Escrow stays held
+                  until you approve.
+                </p>
+              </div>
+
               <div className="booking-delivery-revision-actions">
                 <button
                   type="button"
@@ -616,7 +763,7 @@ export function BookingDeliverySection({
                   disabled={busy}
                   onClick={() => void handleReview("reject")}
                 >
-                  {busy ? "Sending…" : "Send revision request"}
+                  {busy ? "Sending…" : "Send revision brief"}
                 </button>
                 <button
                   type="button"
@@ -624,10 +771,7 @@ export function BookingDeliverySection({
                   disabled={busy}
                   onClick={() => {
                     setRevisionMode(false);
-                    setFieldErrors((prev) => ({
-                      ...prev,
-                      feedback: undefined,
-                    }));
+                    setFieldErrors({});
                   }}
                 >
                   Cancel
@@ -643,6 +787,56 @@ export function BookingDeliverySection({
           Deliverables approved and contract completed.
         </p>
       ) : null}
+    </div>
+  );
+}
+
+function RevisionFeedbackCard({
+  title,
+  feedback,
+}: {
+  title: string;
+  feedback: string;
+}) {
+  const parsed = parseRevisionFeedback(feedback);
+  if (!parsed.structured) {
+    return (
+      <div className="ras-alert ras-alert--warn mt-3" role="status">
+        <strong>{title}</strong>
+        <p className="mt-1 whitespace-pre-wrap">{parsed.raw}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="booking-delivery-brief mt-3" role="status">
+      <p className="booking-delivery-brief-title">{title}</p>
+      <dl className="booking-delivery-brief-grid">
+        {parsed.priority ? (
+          <div>
+            <dt>Priority</dt>
+            <dd>{parsed.priority}</dd>
+          </div>
+        ) : null}
+        {parsed.reasons ? (
+          <div>
+            <dt>Reasons</dt>
+            <dd>{parsed.reasons}</dd>
+          </div>
+        ) : null}
+        {parsed.changes ? (
+          <div className="booking-delivery-brief-wide">
+            <dt>What to change</dt>
+            <dd className="whitespace-pre-wrap">{parsed.changes}</dd>
+          </div>
+        ) : null}
+        {parsed.acceptance ? (
+          <div className="booking-delivery-brief-wide">
+            <dt>Accepted when</dt>
+            <dd className="whitespace-pre-wrap">{parsed.acceptance}</dd>
+          </div>
+        ) : null}
+      </dl>
     </div>
   );
 }

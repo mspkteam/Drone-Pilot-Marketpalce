@@ -59,8 +59,11 @@ function isAdminScopedNotification(
   payload: Record<string, unknown> | null,
 ): boolean {
   if (type === "wing_request") return true;
+  if (type === "job_submitted" && payload?.adminReview === true) {
+    return true;
+  }
   if (type === "job_submitted" || type === "job_approved" || type === "job_rejected") {
-    // Staff copies of job_submitted are admin-targeted; clients also get these types.
+    // Client copies stay client-scoped; staff copies use adminReview above.
     return false;
   }
   if (type === "support_chat" && payloadId(payload, "supportChatId")) {
@@ -216,6 +219,15 @@ export function getNotificationHref(
       return null;
 
     case "job_submitted":
+      if (area === "admin") {
+        return jobId
+          ? `/dashboard/admin/jobs/${jobId}`
+          : "/dashboard/admin/jobs";
+      }
+      if (area === "client" && jobId) {
+        return `/dashboard/client/jobs/${jobId}`;
+      }
+      return area === "client" ? "/dashboard/client/jobs" : null;
     case "job_approved":
     case "job_rejected":
       if (area === "admin" && jobId) {

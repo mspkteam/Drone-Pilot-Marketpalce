@@ -49,8 +49,8 @@ const NOTIFICATION_TEMPLATES: Record<NotificationType, TemplateMeta> = {
     badgeTone: "gold",
   },
   job_submitted: {
-    eyebrow: "Jobs",
-    ctaLabel: "View job",
+    eyebrow: "Job Approval",
+    ctaLabel: "Review job",
     badgeTone: "info",
   },
   job_approved: {
@@ -438,6 +438,14 @@ export function buildNotificationEmail(input: {
         input.payload.status === "cancelled")
     ) {
       ctaLabel = "View order";
+    }
+  } else if (input.type === "job_submitted") {
+    if (input.payload?.adminReview === true) {
+      badge = "Job Approval";
+      ctaLabel = "Open Job Approval";
+    } else {
+      badge = "Jobs";
+      ctaLabel = "View your job";
     }
   } else if (input.type === "welcome") {
     badge =

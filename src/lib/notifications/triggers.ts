@@ -29,34 +29,39 @@ export function triggerWelcome(userId: string, role: string) {
   });
 }
 
-export function triggerJobSubmitted(clientUserId: string, jobTitle: string, jobId: string) {
-  notifyAsync(async () => {
-    await sendNotification({
-      userId: clientUserId,
-      type: "job_submitted",
-      title: "Job submitted for approval",
-      body: `"${jobTitle}" is pending admin review.`,
-      payload: { jobId },
-    });
-
-    const admins = await prisma.user.findMany({
-      where: {
-        role: { in: ["super_admin", "admin", "moderator"] },
-        status: "active",
-      },
-      select: { id: true },
-    });
-    for (const admin of admins) {
-      await sendNotification({
-        userId: admin.id,
-        type: "job_submitted",
-        title: "Job needs approval",
-        body: `"${jobTitle}" was submitted and is waiting in Job Approval.`,
-        payload: { jobId },
-        forceEmail: true,
-      });
-    }
+/**
+ * Client confirmation + staff Job Approval alerts.
+ * Awaited on submit so Vercel does not freeze before in-app/email delivery.
+ */
+export async function triggerJobSubmitted(
+  clientUserId: string,
+  jobTitle: string,
+  jobId: string,
+  options?: { clientLabel?: string | null },
+) {
+  await sendNotification({
+    userId: clientUserId,
+    type: "job_submitted",
+    title: "Job submitted for approval",
+    body: `"${jobTitle}" is pending admin review.`,
+    payload: { jobId },
   });
+
+  const clientLabel = options?.clientLabel?.trim();
+  const staffBody = clientLabel
+    ? `${clientLabel} submitted "${jobTitle}". Review it in Job Approval.`
+    : `"${jobTitle}" was submitted and is waiting in Job Approval.`;
+
+  for (const adminId of await activeStaffUserIds()) {
+    await sendNotification({
+      userId: adminId,
+      type: "job_submitted",
+      title: "New job received",
+      body: staffBody,
+      payload: { jobId, adminReview: true },
+      forceEmail: true,
+    });
+  }
 }
 
 export function triggerWingRequestSubmitted(

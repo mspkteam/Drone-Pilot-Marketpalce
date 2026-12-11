@@ -8,12 +8,13 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ### Added
 
-- **Delivery revision request panel:** Client review uses a clear Approve vs Request revisions flow with required revision notes beside the field.
+- **Delivery revision brief:** Client revision requests collect reasons, priority, what to change, and acceptance criteria — composed into a structured pilot brief (not a blank notes box).
 - **Invoice PDF branding:** Shared header with marketing logo and default legal name **Remote Air Services** on job and Uniform Shop invoices.
 
 ### Fixed
 
 - **Inline field errors:** Auth (login/register/forgot/reset), delivery actions, and profile save errors show under the related control / actions instead of a page-top banner.
+- **Admin job received:** job submit awaits staff in-app + email alerts (“New job received”), deep-links to Job Approval, and includes the client label.
 
 ## [0.28.69] — 2026-12-10
 

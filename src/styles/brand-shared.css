@@ -789,15 +789,156 @@ form:not(.dashboard-app form) textarea:focus-visible {
 .booking-delivery-revision-panel {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  padding-top: 0.35rem;
+  gap: 1rem;
+  padding-top: 0.75rem;
   border-top: 1px solid var(--dashboard-card-border);
+}
+
+.booking-delivery-revision-label {
+  display: block;
+  margin: 0 0 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.booking-delivery-reason-grid {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  .booking-delivery-reason-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.booking-delivery-reason {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--color-border-divider);
+  border-radius: 0.375rem;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: var(--color-text);
+}
+
+.booking-delivery-reason:hover {
+  border-color: rgba(216, 179, 57, 0.35);
+}
+
+.booking-delivery-reason--active {
+  border-color: rgba(216, 179, 57, 0.45);
+  background: rgba(216, 179, 57, 0.1);
+}
+
+.booking-delivery-reason-title {
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.booking-delivery-reason-hint {
+  display: block;
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.booking-delivery-priority {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.booking-delivery-priority-options {
+  display: grid;
+  gap: 0.5rem;
+}
+
+@media (min-width: 640px) {
+  .booking-delivery-priority-options {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.booking-delivery-priority-option {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--color-border-divider);
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+
+.booking-delivery-priority-option input {
+  margin-top: 0.2rem;
+}
+
+.booking-delivery-priority-option--active {
+  border-color: rgba(216, 179, 57, 0.45);
+  background: rgba(216, 179, 57, 0.08);
+}
+
+.booking-delivery-priority-option strong {
+  display: block;
+  font-size: 0.8125rem;
 }
 
 .booking-delivery-revision-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.65rem;
+}
+
+.booking-delivery-brief {
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: var(--radius-control);
+  background: rgba(245, 158, 11, 0.08);
+  padding: 0.85rem 0.95rem;
+}
+
+.booking-delivery-brief-title {
+  margin: 0 0 0.65rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fbbf24;
+}
+
+.booking-delivery-brief-grid {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+}
+
+.booking-delivery-brief-grid dt {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.booking-delivery-brief-grid dd {
+  margin: 0.2rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--color-text);
+}
+
+.booking-delivery-brief-wide {
+  grid-column: 1 / -1;
 }
 
 .ras-field-error {

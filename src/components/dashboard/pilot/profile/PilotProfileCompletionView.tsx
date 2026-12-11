@@ -663,6 +663,11 @@ export function PilotProfileCompletionView({
             )}
           </>
         ) : null}
+        {error ? (
+          <p className="ras-field-error w-full" role="alert">
+            {error}
+          </p>
+        ) : null}
       </div>
     );
   }
@@ -786,11 +791,6 @@ export function PilotProfileCompletionView({
         </div>
       </header>
 
-      {error ? (
-        <p className="profile-onboarding-banner profile-onboarding-banner--error" role="alert">
-          {error}
-        </p>
-      ) : null}
       {success ? (
         <p className="profile-onboarding-banner" role="status">
           {success}

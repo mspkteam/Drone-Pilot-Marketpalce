@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { FieldError } from "@/components/ui/FieldError";
 import type { BookingActor } from "@/lib/bookings/status";
 import type { BookingDeliveryDto, DeliveryStatus } from "@/types/delivery";
 import type { BookingStatus } from "@/types/booking";
@@ -10,6 +11,15 @@ type BookingDeliverySectionProps = {
   bookingId: string;
   bookingStatus: BookingStatus;
   actor: BookingActor;
+};
+
+type FieldErrors = {
+  linkUrl?: string;
+  feedback?: string;
+  deliverables?: string;
+  file?: string;
+  notes?: string;
+  form?: string;
 };
 
 function statusLabel(status: DeliveryStatus | null): string {
@@ -36,12 +46,13 @@ export function BookingDeliverySection({
     actor === "pilot" ? "/api/pilot/bookings" : "/api/client/bookings";
   const [delivery, setDelivery] = useState<BookingDeliveryDto | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
   const [linkLabel, setLinkLabel] = useState("");
   const [notes, setNotes] = useState("");
   const [feedback, setFeedback] = useState("");
+  const [revisionMode, setRevisionMode] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,9 +66,11 @@ export function BookingDeliverySection({
         if (cancelled) return;
         setDelivery(data.delivery ?? null);
         if (data.delivery?.notes) setNotes(data.delivery.notes);
-        setError(null);
+        setFieldErrors({});
       } catch {
-        if (!cancelled) setError("Failed to load deliverables.");
+        if (!cancelled) {
+          setFieldErrors({ form: "Failed to load deliverables." });
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -116,7 +129,7 @@ export function BookingDeliverySection({
             ? "Your package is with the client. You can resubmit only if they request revisions."
             : "Upload files or share links, then submit for client approval."
         : delivery?.status === "submitted"
-          ? "Approve to complete the contract, or request revisions with clear feedback."
+          ? "Approve the work to complete the contract, or request clear revisions the pilot can act on."
           : delivery?.status === "rejected"
             ? "Waiting for the pilot to resubmit after your revision notes."
             : "Review submitted deliverables and approve to complete the contract.";
@@ -138,7 +151,11 @@ export function BookingDeliverySection({
 
   async function handleAddLink(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
+    setFieldErrors({});
+    if (!linkUrl.trim()) {
+      setFieldErrors({ linkUrl: "Enter a valid link before adding." });
+      return;
+    }
     setBusy(true);
     try {
       const res = await fetch(`${apiBase}/${bookingId}/delivery`, {
@@ -148,7 +165,9 @@ export function BookingDeliverySection({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Failed to add link.");
+        setFieldErrors({
+          linkUrl: data.error ?? "Failed to add link.",
+        });
         return;
       }
       setDelivery(data.delivery);
@@ -156,7 +175,7 @@ export function BookingDeliverySection({
       setLinkLabel("");
       router.refresh();
     } catch {
-      setError("Failed to add link.");
+      setFieldErrors({ linkUrl: "Failed to add link." });
     } finally {
       setBusy(false);
     }
@@ -165,7 +184,7 @@ export function BookingDeliverySection({
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    setError(null);
+    setFieldErrors({});
     setBusy(true);
     try {
       const formData = new FormData();
@@ -176,13 +195,13 @@ export function BookingDeliverySection({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Failed to upload file.");
+        setFieldErrors({ file: data.error ?? "Failed to upload file." });
         return;
       }
       setDelivery(data.delivery);
       router.refresh();
     } catch {
-      setError("Failed to upload file.");
+      setFieldErrors({ file: "Failed to upload file." });
     } finally {
       setBusy(false);
       e.target.value = "";
@@ -190,7 +209,7 @@ export function BookingDeliverySection({
   }
 
   async function handleSaveNotes() {
-    setError(null);
+    setFieldErrors({});
     setBusy(true);
     try {
       const res = await fetch(`${apiBase}/${bookingId}/delivery`, {
@@ -200,12 +219,12 @@ export function BookingDeliverySection({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Failed to save notes.");
+        setFieldErrors({ notes: data.error ?? "Failed to save notes." });
         return;
       }
       setDelivery(data.delivery);
     } catch {
-      setError("Failed to save notes.");
+      setFieldErrors({ notes: "Failed to save notes." });
     } finally {
       setBusy(false);
     }
@@ -213,7 +232,7 @@ export function BookingDeliverySection({
 
   async function handleRemoveItem(itemId: string) {
     if (actor !== "pilot") return;
-    setError(null);
+    setFieldErrors({});
     setBusy(true);
     try {
       const res = await fetch(
@@ -222,13 +241,15 @@ export function BookingDeliverySection({
       );
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Failed to remove deliverable.");
+        setFieldErrors({
+          form: data.error ?? "Failed to remove deliverable.",
+        });
         return;
       }
       setDelivery(data.delivery);
       router.refresh();
     } catch {
-      setError("Failed to remove deliverable.");
+      setFieldErrors({ form: "Failed to remove deliverable." });
     } finally {
       setBusy(false);
     }
@@ -253,10 +274,9 @@ export function BookingDeliverySection({
   }
 
   async function handleSubmitForReview() {
-    setError(null);
+    setFieldErrors({});
     setBusy(true);
     try {
-      // Flush notes so submit includes the latest copy.
       if (notes.trim()) {
         const notesRes = await fetch(`${apiBase}/${bookingId}/delivery`, {
           method: "POST",
@@ -265,7 +285,9 @@ export function BookingDeliverySection({
         });
         const notesData = await notesRes.json();
         if (!notesRes.ok) {
-          setError(notesData.error ?? "Failed to save notes before submit.");
+          setFieldErrors({
+            notes: notesData.error ?? "Failed to save notes before submit.",
+          });
           return;
         }
         setDelivery(notesData.delivery);
@@ -274,7 +296,10 @@ export function BookingDeliverySection({
       const current = await ensurePendingLinkAdded();
       const itemCount = current?.items.length ?? delivery?.items.length ?? 0;
       if (itemCount === 0) {
-        setError("Add at least one file or link, then submit for client review.");
+        setFieldErrors({
+          deliverables:
+            "Add at least one file or link, then submit for client review.",
+        });
         return;
       }
 
@@ -283,22 +308,32 @@ export function BookingDeliverySection({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Failed to submit deliverables.");
+        setFieldErrors({
+          form: data.error ?? "Failed to submit deliverables.",
+        });
         return;
       }
       setDelivery(data.delivery);
       router.refresh();
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to submit deliverables.",
-      );
+      setFieldErrors({
+        form:
+          err instanceof Error ? err.message : "Failed to submit deliverables.",
+      });
     } finally {
       setBusy(false);
     }
   }
 
   async function handleReview(decision: "approve" | "reject") {
-    setError(null);
+    setFieldErrors({});
+    if (decision === "reject" && !feedback.trim()) {
+      setRevisionMode(true);
+      setFieldErrors({
+        feedback: "Tell the pilot what to change before requesting revisions.",
+      });
+      return;
+    }
     setBusy(true);
     try {
       const res = await fetch(`${apiBase}/${bookingId}/delivery/review`, {
@@ -308,14 +343,26 @@ export function BookingDeliverySection({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Failed to review deliverables.");
+        if (decision === "reject") {
+          setFieldErrors({
+            feedback: data.error ?? "Failed to request revisions.",
+          });
+        } else {
+          setFieldErrors({ form: data.error ?? "Failed to approve deliverables." });
+        }
         return;
       }
       setDelivery(data.delivery);
       setFeedback("");
+      setRevisionMode(false);
       await refreshDelivery();
     } catch {
-      setError("Failed to review deliverables.");
+      setFieldErrors({
+        form:
+          decision === "reject"
+            ? "Failed to request revisions."
+            : "Failed to approve deliverables.",
+      });
     } finally {
       setBusy(false);
     }
@@ -330,22 +377,26 @@ export function BookingDeliverySection({
         <p className="mt-4 ras-help">Loading deliverables…</p>
       ) : null}
 
-      {error ? (
-        <p className="mt-4 ras-danger text-sm" role="alert">
-          {error}
-        </p>
-      ) : null}
+      {fieldErrors.form ? <FieldError>{fieldErrors.form}</FieldError> : null}
 
       {delivery ? (
-        <p className="mt-4 text-sm">
-          Status: <strong>{statusLabel(delivery.status)}</strong>
-        </p>
+        <p className="booking-delivery-status">{statusLabel(delivery.status)}</p>
       ) : null}
 
       {delivery?.clientFeedback && actor === "pilot" ? (
-        <p className="ras-alert ras-alert--warn mt-3">
-          Client feedback: {delivery.clientFeedback}
-        </p>
+        <div className="ras-alert ras-alert--warn mt-3" role="status">
+          <strong>Client revision notes</strong>
+          <p className="mt-1 whitespace-pre-wrap">{delivery.clientFeedback}</p>
+        </div>
+      ) : null}
+
+      {delivery?.clientFeedback &&
+      actor === "client" &&
+      delivery.status === "rejected" ? (
+        <div className="ras-alert ras-alert--warn mt-3" role="status">
+          <strong>Your revision request</strong>
+          <p className="mt-1 whitespace-pre-wrap">{delivery.clientFeedback}</p>
+        </div>
       ) : null}
 
       {delivery?.items.length ? (
@@ -398,26 +449,41 @@ export function BookingDeliverySection({
       {canPilotEdit ? (
         <div className="booking-delivery-compose">
           <div>
-            <label className="block text-sm font-medium">Upload file</label>
+            <label className="block text-sm font-medium" htmlFor="delivery-file">
+              Upload file
+            </label>
             <input
+              id="delivery-file"
               type="file"
-              className="mt-2 block w-full text-sm"
+              className={`mt-2 block w-full text-sm${fieldErrors.file ? " ras-input--invalid" : ""}`}
               disabled={busy}
               accept=".pdf,.jpg,.jpeg,.png,.webp,.mp4,.zip"
+              aria-invalid={fieldErrors.file ? true : undefined}
               onChange={(e) => void handleFileChange(e)}
             />
+            <FieldError>{fieldErrors.file}</FieldError>
           </div>
 
           <form onSubmit={handleAddLink} className="booking-delivery-link-form">
-            <label className="block text-sm font-medium">Add link</label>
+            <label className="block text-sm font-medium" htmlFor="delivery-link">
+              Add link
+            </label>
             <input
+              id="delivery-link"
               type="url"
               placeholder="https://"
               value={linkUrl}
               disabled={busy}
-              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
-              onChange={(e) => setLinkUrl(e.target.value)}
+              aria-invalid={fieldErrors.linkUrl ? true : undefined}
+              className={`w-full rounded-md border border-border bg-background px-3 py-2 text-sm${fieldErrors.linkUrl ? " ras-input--invalid" : ""}`}
+              onChange={(e) => {
+                setLinkUrl(e.target.value);
+                if (fieldErrors.linkUrl) {
+                  setFieldErrors((prev) => ({ ...prev, linkUrl: undefined }));
+                }
+              }}
             />
+            <FieldError>{fieldErrors.linkUrl}</FieldError>
             <input
               type="text"
               placeholder="Label (optional)"
@@ -436,14 +502,19 @@ export function BookingDeliverySection({
           </form>
 
           <div>
-            <label className="block text-sm font-medium">Notes for client</label>
+            <label className="block text-sm font-medium" htmlFor="delivery-notes">
+              Notes for client
+            </label>
             <textarea
+              id="delivery-notes"
               rows={3}
               value={notes}
               disabled={busy}
-              className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+              aria-invalid={fieldErrors.notes ? true : undefined}
+              className={`mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm${fieldErrors.notes ? " ras-input--invalid" : ""}`}
               onChange={(e) => setNotes(e.target.value)}
             />
+            <FieldError>{fieldErrors.notes}</FieldError>
           </div>
 
           <div className="booking-delivery-actions">
@@ -461,9 +532,14 @@ export function BookingDeliverySection({
               disabled={busy}
               onClick={() => void handleSubmitForReview()}
             >
-              {busy ? "Submitting…" : "Submit for Client Review"}
+              {busy
+                ? "Submitting…"
+                : delivery?.status === "rejected"
+                  ? "Submit revisions"
+                  : "Submit for Client Review"}
             </button>
           </div>
+          <FieldError>{fieldErrors.deliverables}</FieldError>
           {!delivery?.items.length && !linkUrl.trim() ? (
             <p className="ras-help booking-delivery-hint">
               Add a file or link before submitting for client review.
@@ -473,33 +549,92 @@ export function BookingDeliverySection({
       ) : null}
 
       {canClientReview ? (
-        <div className="mt-6 space-y-3">
-          <textarea
-            rows={3}
-            placeholder="Optional feedback or revision notes"
-            value={feedback}
-            disabled={busy}
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
-            onChange={(e) => setFeedback(e.target.value)}
-          />
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="ras-btn-primary"
-              disabled={busy}
-              onClick={() => void handleReview("approve")}
-            >
-              Approve deliverables
-            </button>
-            <button
-              type="button"
-              className="ras-btn-outline"
-              disabled={busy}
-              onClick={() => void handleReview("reject")}
-            >
-              Request revisions
-            </button>
-          </div>
+        <div className="booking-delivery-review">
+          <h4 className="booking-delivery-review-title">Client decision</h4>
+          <p className="booking-delivery-review-copy">
+            Approve if the package meets the brief. To ask for changes, open
+            revision request and describe exactly what should be updated.
+          </p>
+
+          {!revisionMode ? (
+            <div className="booking-delivery-review-actions">
+              <button
+                type="button"
+                className="ras-btn-primary"
+                disabled={busy}
+                onClick={() => void handleReview("approve")}
+              >
+                Approve deliverables
+              </button>
+              <button
+                type="button"
+                className="ras-btn-outline"
+                disabled={busy}
+                onClick={() => {
+                  setRevisionMode(true);
+                  setFieldErrors({});
+                }}
+              >
+                Request revisions
+              </button>
+            </div>
+          ) : (
+            <div className="booking-delivery-revision-panel">
+              <label
+                className="block text-sm font-medium"
+                htmlFor="delivery-revision-notes"
+              >
+                Revision notes <span className="text-gold">*</span>
+              </label>
+              <textarea
+                id="delivery-revision-notes"
+                rows={4}
+                placeholder="Example: Replace stills 3–5 with clearer midday shots and include a 10-second overview clip."
+                value={feedback}
+                disabled={busy}
+                aria-invalid={fieldErrors.feedback ? true : undefined}
+                className={`w-full rounded-md border border-border bg-background px-3 py-2 text-sm${fieldErrors.feedback ? " ras-input--invalid" : ""}`}
+                onChange={(e) => {
+                  setFeedback(e.target.value);
+                  if (fieldErrors.feedback) {
+                    setFieldErrors((prev) => ({
+                      ...prev,
+                      feedback: undefined,
+                    }));
+                  }
+                }}
+              />
+              <FieldError>{fieldErrors.feedback}</FieldError>
+              <p className="ras-help">
+                Clear notes help the pilot fix the right issues on the first
+                resubmit.
+              </p>
+              <div className="booking-delivery-revision-actions">
+                <button
+                  type="button"
+                  className="ras-btn-primary"
+                  disabled={busy}
+                  onClick={() => void handleReview("reject")}
+                >
+                  {busy ? "Sending…" : "Send revision request"}
+                </button>
+                <button
+                  type="button"
+                  className="ras-btn-outline"
+                  disabled={busy}
+                  onClick={() => {
+                    setRevisionMode(false);
+                    setFieldErrors((prev) => ({
+                      ...prev,
+                      feedback: undefined,
+                    }));
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       ) : null}
 

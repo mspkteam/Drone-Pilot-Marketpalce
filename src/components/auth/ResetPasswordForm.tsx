@@ -16,19 +16,23 @@ export function ResetPasswordForm() {
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
+    setPasswordError(null);
+    setConfirmError(null);
 
     if (!token) {
-      setError("Missing reset token. Request a new link from the login page.");
+      setPasswordError(
+        "Missing reset token. Request a new link from the login page.",
+      );
       return;
     }
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      setConfirmError("Passwords do not match.");
       return;
     }
 
@@ -43,7 +47,12 @@ export function ResetPasswordForm() {
       setLoading(false);
 
       if (!res.ok) {
-        setError(data.error ?? "Could not reset password.");
+        const message = data.error ?? "Could not reset password.";
+        if (message.toLowerCase().includes("password")) {
+          setPasswordError(message);
+        } else {
+          setPasswordError(message);
+        }
         return;
       }
 
@@ -54,7 +63,7 @@ export function ResetPasswordForm() {
       router.refresh();
     } catch {
       setLoading(false);
-      setError("Could not reset password.");
+      setPasswordError("Could not reset password.");
     }
   }
 
@@ -63,7 +72,7 @@ export function ResetPasswordForm() {
       <div className="ras-auth-card">
         <p className="ras-panel-title">Account</p>
         <h1 className="ras-panel-heading mt-2">Reset password</h1>
-        <p className="ras-alert ras-alert--danger mt-6" role="alert">
+        <p className="ras-field-error mt-6" role="alert">
           This reset link is missing or incomplete. Request a new one from the
           login page.
         </p>
@@ -83,12 +92,6 @@ export function ResetPasswordForm() {
       <p className="ras-help">{PASSWORD_RULES_HELP}</p>
 
       <form method="post" onSubmit={(e) => void handleSubmit(e)} className="mt-8 space-y-4">
-        {error ? (
-          <p className="ras-alert ras-alert--danger" role="alert">
-            {error}
-          </p>
-        ) : null}
-
         <PasswordField
           id="password"
           name="password"
@@ -96,7 +99,11 @@ export function ResetPasswordForm() {
           autoComplete="new-password"
           required
           value={password}
-          onChange={setPassword}
+          onChange={(value) => {
+            setPassword(value);
+            setPasswordError(null);
+          }}
+          error={passwordError}
           labelClassName="block text-sm font-medium text-[var(--color-text)]"
           inputClassName={inputCls}
         />
@@ -108,7 +115,11 @@ export function ResetPasswordForm() {
           autoComplete="new-password"
           required
           value={confirmPassword}
-          onChange={setConfirmPassword}
+          onChange={(value) => {
+            setConfirmPassword(value);
+            setConfirmError(null);
+          }}
+          error={confirmError}
           labelClassName="block text-sm font-medium text-[var(--color-text)]"
           inputClassName={inputCls}
         />

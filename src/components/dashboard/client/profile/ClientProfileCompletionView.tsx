@@ -301,11 +301,6 @@ export function ClientProfileCompletionView({
         </p>
       ) : null}
 
-      {error ? (
-        <p className="profile-onboarding-banner profile-onboarding-banner--error" role="alert">
-          {error}
-        </p>
-      ) : null}
       {success ? (
         <p className="profile-onboarding-banner" role="status">
           {success}
@@ -682,6 +677,11 @@ export function ClientProfileCompletionView({
               {loading ? "Saving…" : "Save Profile"}
             </button>
           </>
+        ) : null}
+        {error ? (
+          <p className="ras-field-error w-full" role="alert">
+            {error}
+          </p>
         ) : null}
       </div>
 

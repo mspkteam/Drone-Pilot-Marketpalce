@@ -25,11 +25,19 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [totp, setTotp] = useState("");
   const [needsTotp, setNeedsTotp] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [totpError, setTotpError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [needsVerify, setNeedsVerify] = useState(false);
   const [resendBusy, setResendBusy] = useState(false);
   const [resendMsg, setResendMsg] = useState<string | null>(null);
+
+  function clearFieldErrors() {
+    setEmailError(null);
+    setPasswordError(null);
+    setTotpError(null);
+  }
 
   useEffect(() => {
     const prefillEmail = searchParams.get("email");
@@ -56,7 +64,7 @@ export function LoginForm() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
+    clearFieldErrors();
     setNeedsVerify(false);
     setResendMsg(null);
     setLoading(true);
@@ -74,35 +82,36 @@ export function LoginForm() {
       const code = errorCode(result as { error?: string; code?: string });
       if (code.includes("totp_required")) {
         setNeedsTotp(true);
-        setError(null);
+        clearFieldErrors();
         setResendMsg("Enter the 6-digit code from your authenticator app.");
         return;
       }
       if (code.includes("totp_invalid")) {
         setNeedsTotp(true);
-        setError("Invalid authenticator or backup code.");
+        setTotpError("Invalid authenticator or backup code.");
         return;
       }
       if (code.includes("email_not_verified")) {
         setNeedsVerify(true);
         setNeedsTotp(false);
-        setError(
+        setEmailError(
           "Confirm your email before logging in. Check your inbox for the verification link.",
         );
         return;
       }
       if (code.includes("account_locked")) {
         setNeedsTotp(false);
-        setError(
+        setEmailError(
           "This account is temporarily locked after too many failed sign-in attempts. Try again later or contact support.",
         );
         return;
       }
-      setError(
-        needsTotp
-          ? "Invalid authenticator or backup code."
-          : "Invalid email or password.",
-      );
+      if (needsTotp) {
+        setTotpError("Invalid authenticator or backup code.");
+      } else {
+        setEmailError("Check this email.");
+        setPasswordError("Invalid email or password.");
+      }
       return;
     }
 
@@ -142,11 +151,6 @@ export function LoginForm() {
       </p>
 
       <form method="post" onSubmit={handleSubmit} className="mt-8 space-y-4">
-        {error ? (
-          <p className="ras-alert ras-alert--danger" role="alert">
-            {error}
-          </p>
-        ) : null}
         {resendMsg ? (
           <p className="ras-help" role="status">
             {resendMsg}
@@ -169,9 +173,18 @@ export function LoginForm() {
                 autoComplete="email"
                 required
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className={inputCls}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setEmailError(null);
+                }}
+                aria-invalid={emailError ? true : undefined}
+                className={`${inputCls}${emailError ? " ras-input--invalid" : ""}`}
               />
+              {emailError ? (
+                <p className="ras-field-error" role="alert">
+                  {emailError}
+                </p>
+              ) : null}
             </div>
 
             <PasswordField
@@ -181,7 +194,11 @@ export function LoginForm() {
               autoComplete="current-password"
               required
               value={password}
-              onChange={setPassword}
+              onChange={(value) => {
+                setPassword(value);
+                setPasswordError(null);
+              }}
+              error={passwordError}
               labelClassName="block text-sm font-medium text-[var(--color-text)]"
               inputClassName={inputCls}
             />
@@ -208,18 +225,27 @@ export function LoginForm() {
               autoComplete="one-time-code"
               required
               value={totp}
-              onChange={(e) => setTotp(e.target.value)}
-              className={inputCls}
+              onChange={(e) => {
+                setTotp(e.target.value);
+                setTotpError(null);
+              }}
+              aria-invalid={totpError ? true : undefined}
+              className={`${inputCls}${totpError ? " ras-input--invalid" : ""}`}
               placeholder="6-digit code or backup code"
               autoFocus
             />
+            {totpError ? (
+              <p className="ras-field-error" role="alert">
+                {totpError}
+              </p>
+            ) : null}
             <button
               type="button"
               className="ras-link mt-2 text-sm"
               onClick={() => {
                 setNeedsTotp(false);
                 setTotp("");
-                setError(null);
+                clearFieldErrors();
                 setResendMsg(null);
               }}
             >

@@ -17,6 +17,7 @@ type PasswordFieldProps = {
   className?: string;
   inputClassName?: string;
   labelClassName?: string;
+  error?: string | null;
 };
 
 export function PasswordField({
@@ -33,9 +34,11 @@ export function PasswordField({
   className,
   inputClassName,
   labelClassName,
+  error,
 }: PasswordFieldProps) {
   const generatedId = useId();
   const fieldId = id ?? generatedId;
+  const errorId = error ? `${fieldId}-error` : undefined;
   const [visible, setVisible] = useState(false);
 
   return (
@@ -55,7 +58,13 @@ export function PasswordField({
           placeholder={placeholder}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className={cn("w-full pr-11", inputClassName)}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={errorId}
+          className={cn(
+            "w-full pr-11",
+            inputClassName,
+            error ? "ras-input--invalid" : null,
+          )}
         />
         <button
           type="button"
@@ -68,6 +77,11 @@ export function PasswordField({
           {visible ? <EyeOffIcon /> : <EyeIcon />}
         </button>
       </div>
+      {error ? (
+        <p id={errorId} className="ras-field-error" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

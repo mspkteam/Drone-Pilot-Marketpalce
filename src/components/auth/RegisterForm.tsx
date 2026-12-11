@@ -42,7 +42,10 @@ export function RegisterForm() {
   const [inviteCode, setInviteCode] = useState(
     () => searchParams.get("invite")?.trim().toUpperCase() ?? "",
   );
-  const [error, setError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+  const [inviteError, setInviteError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [pendingVerify, setPendingVerify] = useState<{
     email: string;
@@ -54,16 +57,19 @@ export function RegisterForm() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
+    setEmailError(null);
+    setPasswordError(null);
+    setConfirmError(null);
+    setInviteError(null);
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      setConfirmError("Passwords do not match.");
       return;
     }
 
     const passwordCheck = validatePasswordStrength(password);
     if (!passwordCheck.ok) {
-      setError(passwordCheck.error);
+      setPasswordError(passwordCheck.error);
       return;
     }
 
@@ -84,7 +90,17 @@ export function RegisterForm() {
 
     if (!registerRes.ok) {
       setLoading(false);
-      setError(registerData.error ?? "Registration failed.");
+      const message = registerData.error ?? "Registration failed.";
+      const lower = message.toLowerCase();
+      if (lower.includes("invite")) {
+        setInviteError(message);
+      } else if (lower.includes("email") || lower.includes("account")) {
+        setEmailError(message);
+      } else if (lower.includes("password")) {
+        setPasswordError(message);
+      } else {
+        setEmailError(message);
+      }
       return;
     }
 
@@ -193,12 +209,6 @@ export function RegisterForm() {
       </p>
 
       <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-        {error ? (
-          <p className="ras-alert ras-alert--danger" role="alert">
-            {error}
-          </p>
-        ) : null}
-
         <fieldset>
           <legend className="text-sm font-medium text-[var(--color-text)]">
             I am a
@@ -239,9 +249,18 @@ export function RegisterForm() {
             autoComplete="email"
             required
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className={inputCls}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setEmailError(null);
+            }}
+            aria-invalid={emailError ? true : undefined}
+            className={`${inputCls}${emailError ? " ras-input--invalid" : ""}`}
           />
+          {emailError ? (
+            <p className="ras-field-error" role="alert">
+              {emailError}
+            </p>
+          ) : null}
         </div>
 
         <PasswordField
@@ -251,7 +270,11 @@ export function RegisterForm() {
           autoComplete="new-password"
           required
           value={password}
-          onChange={setPassword}
+          onChange={(value) => {
+            setPassword(value);
+            setPasswordError(null);
+          }}
+          error={passwordError}
           labelClassName="block text-sm font-medium text-[var(--color-text)]"
           inputClassName={inputCls}
         />
@@ -266,7 +289,11 @@ export function RegisterForm() {
           autoComplete="new-password"
           required
           value={confirmPassword}
-          onChange={setConfirmPassword}
+          onChange={(value) => {
+            setConfirmPassword(value);
+            setConfirmError(null);
+          }}
+          error={confirmError}
           labelClassName="block text-sm font-medium text-[var(--color-text)]"
           inputClassName={inputCls}
         />
@@ -284,13 +311,23 @@ export function RegisterForm() {
             type="text"
             autoComplete="off"
             value={inviteCode}
-            onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-            className={inputCls}
+            onChange={(e) => {
+              setInviteCode(e.target.value.toUpperCase());
+              setInviteError(null);
+            }}
+            aria-invalid={inviteError ? true : undefined}
+            className={`${inputCls}${inviteError ? " ras-input--invalid" : ""}`}
             placeholder="RAS-XXXXXXXX"
           />
-          <p className="ras-help !mt-1">
-            Invited members get 10% off membership for the first year.
-          </p>
+          {inviteError ? (
+            <p className="ras-field-error" role="alert">
+              {inviteError}
+            </p>
+          ) : (
+            <p className="ras-help !mt-1">
+              Invited members get 10% off membership for the first year.
+            </p>
+          )}
         </div>
 
         <Button type="submit" className="w-full" disabled={loading}>

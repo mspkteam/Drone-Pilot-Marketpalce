@@ -8,14 +8,14 @@ const inputCls = "ras-input mt-1";
 
 export function ForgotPasswordForm() {
   const [email, setEmail] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [devResetUrl, setDevResetUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
+    setEmailError(null);
     setMessage(null);
     setDevResetUrl(null);
     setLoading(true);
@@ -34,7 +34,7 @@ export function ForgotPasswordForm() {
       setLoading(false);
 
       if (!res.ok) {
-        setError(data.error ?? "Could not send reset email.");
+        setEmailError(data.error ?? "Could not send reset email.");
         return;
       }
 
@@ -47,7 +47,7 @@ export function ForgotPasswordForm() {
       }
     } catch {
       setLoading(false);
-      setError("Could not send reset email.");
+      setEmailError("Could not send reset email.");
     }
   }
 
@@ -60,11 +60,6 @@ export function ForgotPasswordForm() {
       </p>
 
       <form method="post" onSubmit={(e) => void handleSubmit(e)} className="mt-8 space-y-4">
-        {error ? (
-          <p className="ras-alert ras-alert--danger" role="alert">
-            {error}
-          </p>
-        ) : null}
         {message ? (
           <p className="ras-alert ras-alert--success" role="status">
             {message}
@@ -93,10 +88,19 @@ export function ForgotPasswordForm() {
             autoComplete="email"
             required
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className={inputCls}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setEmailError(null);
+            }}
+            aria-invalid={emailError ? true : undefined}
+            className={`${inputCls}${emailError ? " ras-input--invalid" : ""}`}
             disabled={loading}
           />
+          {emailError ? (
+            <p className="ras-field-error" role="alert">
+              {emailError}
+            </p>
+          ) : null}
         </div>
 
         <Button type="submit" className="w-full" disabled={loading}>

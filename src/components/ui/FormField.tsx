@@ -1,3 +1,5 @@
+import { Children, cloneElement, isValidElement } from "react";
+import { FieldError } from "@/components/ui/FieldError";
 import { cn } from "@/lib/utils";
 
 type FormFieldProps = {
@@ -19,8 +21,25 @@ export function FormField({
   children,
   className,
 }: FormFieldProps) {
+  const errorId = error ? `${htmlFor}-error` : undefined;
+  const enhanced = Children.map(children, (child) => {
+    if (!isValidElement<{ className?: string; "aria-invalid"?: boolean; "aria-describedby"?: string }>(child)) {
+      return child;
+    }
+    return cloneElement(child, {
+      className: cn(
+        child.props.className,
+        error ? "ras-input--invalid" : null,
+      ),
+      "aria-invalid": error ? true : child.props["aria-invalid"],
+      "aria-describedby": error
+        ? [child.props["aria-describedby"], errorId].filter(Boolean).join(" ")
+        : child.props["aria-describedby"],
+    });
+  });
+
   return (
-    <div className={cn("space-y-1.5", className)}>
+    <div className={cn("ras-field space-y-1.5", className)}>
       <label htmlFor={htmlFor} className="block text-sm font-medium text-foreground">
         {label}
         {required ? (
@@ -30,15 +49,11 @@ export function FormField({
           </span>
         ) : null}
       </label>
-      {children}
+      {enhanced}
       {hint && !error ? (
         <p className="text-xs text-muted-foreground">{hint}</p>
       ) : null}
-      {error ? (
-        <p className="text-xs text-red-400" role="alert">
-          {error}
-        </p>
-      ) : null}
+      <FieldError id={errorId}>{error}</FieldError>
     </div>
   );
 }

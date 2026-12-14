@@ -58,7 +58,7 @@ export function renderPaymentInvoicePdf(
       margins: { top: 48, bottom: 56, left: INVOICE_LEFT, right: 56 },
       info: {
         Title: invoice.invoiceLabel,
-        Author: "Remote Air Services",
+        Author: "Remote Air Service",
         Subject: "Job payment invoice",
       },
     });

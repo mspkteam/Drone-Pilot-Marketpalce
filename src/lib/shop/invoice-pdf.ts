@@ -36,7 +36,7 @@ export function renderUniformOrderInvoicePdf(
       margins: { top: 48, bottom: 56, left: INVOICE_LEFT, right: 56 },
       info: {
         Title: invoiceLabel,
-        Author: "Remote Air Services",
+        Author: "Remote Air Service",
         Subject: "Uniform Shop invoice",
       },
     });

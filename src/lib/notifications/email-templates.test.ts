@@ -40,7 +40,7 @@ describe("email templates catalog", () => {
     assert.match(html, /Open membership/);
     assert.match(html, /logo-email\.png/);
     assert.match(html, /href="https:\/\/www\.remoteairservice\.com"/);
-    assert.match(html, /Drone Pilot Platform/);
+    assert.match(html, /Remote Air Service/);
   });
 
   it("builds invoice receipt template with order deep link", () => {

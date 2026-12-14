@@ -39,10 +39,22 @@ function configFromUrl(url: string): SmtpConfig | null {
   }
 }
 
+function brandEmailFrom(raw: string | undefined): string {
+  const fallback = "Remote Air Service <support@remoteairservice.com>";
+  const value = raw?.trim();
+  if (!value) return fallback;
+  // Keep the mailbox address, replace legacy product display names.
+  if (/drone\s*pilot\s*platform/i.test(value)) {
+    const angle = value.match(/<([^>]+)>/);
+    if (angle?.[1]) return `Remote Air Service <${angle[1].trim()}>`;
+    if (value.includes("@")) return `Remote Air Service <${value}>`;
+    return fallback;
+  }
+  return value;
+}
+
 export function getSmtpConfig(): SmtpConfig | null {
-  const from =
-    process.env.EMAIL_FROM?.trim() ||
-    "Drone Pilot Platform <support@remoteairservice.com>";
+  const from = brandEmailFrom(process.env.EMAIL_FROM);
 
   const url = process.env.SMTP_URL?.trim();
   if (url) {

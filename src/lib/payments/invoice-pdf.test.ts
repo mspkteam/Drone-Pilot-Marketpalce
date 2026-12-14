@@ -80,7 +80,7 @@ describe("renderPaymentInvoicePdf", () => {
     const pdf = await renderPaymentInvoicePdf(sampleInvoice());
     assert.ok(pdf.byteLength > 500);
     const raw = pdf.toString("latin1");
-    assert.match(raw, /Remote Air Services/);
+    assert.match(raw, /Remote Air Service/);
     assert.match(raw, /INV-TESTCOMM/);
   });
 });

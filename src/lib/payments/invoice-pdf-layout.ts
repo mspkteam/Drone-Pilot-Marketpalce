@@ -38,7 +38,7 @@ export function formatInvoiceMoney(amount: number, currency: string): string {
   })}`;
 }
 
-/** Draws branded RAS header (logo + Remote Air Services identity). */
+/** Draws branded RAS header (logo + Remote Air Service identity). */
 export function drawInvoiceHeader(
   doc: PDFKit.PDFDocument,
   options: {

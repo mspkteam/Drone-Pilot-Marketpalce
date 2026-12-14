@@ -9,7 +9,7 @@ All notable project changes are documented here. Format based on [Keep a Changel
 ### Added
 
 - **Delivery revision brief:** Client revision requests collect reasons, priority, what to change, and acceptance criteria — composed into a structured pilot brief (not a blank notes box).
-- **Invoice PDF branding:** Shared header with marketing logo and default legal name **Remote Air Services** on job and Uniform Shop invoices.
+- **Invoice PDF branding:** Shared header with marketing logo and default legal name **Remote Air Service** on job and Uniform Shop invoices (env overrides no longer keep “Drone Pilot Platform”; blank/Null tax IDs are omitted).
 
 ### Fixed
 

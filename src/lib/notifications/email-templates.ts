@@ -1,7 +1,7 @@
 import type { NotificationType } from "@/types/notification";
 
 /** Product name shown in transactional email copy (subjects, footer, alts). */
-export const EMAIL_BRAND_NAME = "Drone Pilot Platform";
+export const EMAIL_BRAND_NAME = "Remote Air Service";
 
 const GOLD = "#d8b339";
 const BG = "#0c0b09";

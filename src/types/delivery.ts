@@ -9,6 +9,8 @@ export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
 
 export type DeliveryFileKind = "file" | "link";
 
+export type DeliveryItemPurpose = "deliverable" | "revision_reference";
+
 export type DeliveryItem = {
   id: string;
   kind: DeliveryFileKind;
@@ -18,6 +20,8 @@ export type DeliveryItem = {
   mimeType?: string;
   sizeBytes?: number;
   storedFileName?: string;
+  /** Client-uploaded reference material attached to a revision request. */
+  purpose?: DeliveryItemPurpose;
 };
 
 export type BookingDeliveryDto = {

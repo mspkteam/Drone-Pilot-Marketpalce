@@ -8,9 +8,9 @@ import { HomeTrustStrip } from "@/components/marketing/home/HomeTrustStrip";
 import { HomePathCta } from "@/components/marketing/home/HomePathCta";
 
 export const metadata = {
-  title: "Drone Pilot Marketplace — Hire pilots or join the network",
+  title: "Remote Air Service — Hire pilots or join the network",
   description:
-    "Find local licensed drone pilots for enterprise missions, or join the pilot network and get paid flying missions.",
+    "Find local licensed drone pilots for enterprise missions, or join the Remote Air Service pilot network and get paid flying missions.",
 };
 
 export default function HomePage() {

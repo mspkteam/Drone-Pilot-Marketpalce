@@ -140,20 +140,18 @@ export function triggerBidReceived(
   });
 }
 
-export function triggerBidAccepted(
+export async function triggerBidAccepted(
   pilotUserId: string,
   jobTitle: string,
   bookingId: string,
 ) {
-  notifyAsync(async () => {
-    await sendNotification({
-      userId: pilotUserId,
-      type: "bid_accepted",
-      title: "Your offer was accepted",
-      body: `The client accepted your bid on "${jobTitle}". A booking has been created.`,
-      payload: { bookingId },
-      forceEmail: true,
-    });
+  await sendNotification({
+    userId: pilotUserId,
+    type: "bid_accepted",
+    title: "Your offer was accepted",
+    body: `The client accepted your bid on "${jobTitle}". A booking has been created — open the contract when you are ready to start.`,
+    payload: { bookingId },
+    forceEmail: true,
   });
 }
 
@@ -210,20 +208,20 @@ export function triggerPilotPendingReview(
   });
 }
 
-export function triggerBookingStatus(
+export async function triggerBookingStatus(
   userId: string,
   title: string,
   body: string,
   bookingId: string,
+  options?: { forceEmail?: boolean },
 ) {
-  notifyAsync(async () => {
-    await sendNotification({
-      userId,
-      type: "booking_status",
-      title,
-      body,
-      payload: { bookingId },
-    });
+  await sendNotification({
+    userId,
+    type: "booking_status",
+    title,
+    body,
+    payload: { bookingId },
+    forceEmail: options?.forceEmail === true,
   });
 }
 

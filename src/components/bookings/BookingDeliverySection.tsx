@@ -5,6 +5,16 @@ import { useEffect, useState } from "react";
 import { FieldError } from "@/components/ui/FieldError";
 import type { BookingActor } from "@/lib/bookings/status";
 import {
+  DELIVERY_MAX_REVISION_REFS,
+} from "@/lib/deliveries/constants";
+import {
+  deliveryPackageDraftFromNotes,
+  EMPTY_DELIVERY_PACKAGE,
+  parseDeliveryPackageNotes,
+  validateDeliveryPackage,
+  type DeliveryPackageDraft,
+} from "@/lib/deliveries/delivery-package";
+import {
   parseRevisionFeedback,
   REVISION_PRIORITY_OPTIONS,
   REVISION_REASON_OPTIONS,
@@ -13,7 +23,11 @@ import {
   type RevisionReasonId,
   type RevisionRequestDraft,
 } from "@/lib/deliveries/revision-request";
-import type { BookingDeliveryDto, DeliveryStatus } from "@/types/delivery";
+import type {
+  BookingDeliveryDto,
+  DeliveryItem,
+  DeliveryStatus,
+} from "@/types/delivery";
 import type { BookingStatus } from "@/types/booking";
 
 type BookingDeliverySectionProps = {
@@ -30,7 +44,10 @@ type FieldErrors = {
   feedback?: string;
   deliverables?: string;
   file?: string;
-  notes?: string;
+  summary?: string;
+  coverage?: string;
+  equipment?: string;
+  revisionFiles?: string;
   form?: string;
 };
 
@@ -55,6 +72,16 @@ function statusLabel(status: DeliveryStatus | null): string {
   }
 }
 
+function splitItems(items: DeliveryItem[]) {
+  const deliverables = items.filter(
+    (item) => item.purpose !== "revision_reference",
+  );
+  const revisionRefs = items.filter(
+    (item) => item.purpose === "revision_reference",
+  );
+  return { deliverables, revisionRefs };
+}
+
 export function BookingDeliverySection({
   bookingId,
   bookingStatus,
@@ -69,10 +96,13 @@ export function BookingDeliverySection({
   const [busy, setBusy] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
   const [linkLabel, setLinkLabel] = useState("");
-  const [notes, setNotes] = useState("");
+  const [packageDraft, setPackageDraft] = useState<DeliveryPackageDraft>(
+    EMPTY_DELIVERY_PACKAGE,
+  );
   const [revisionMode, setRevisionMode] = useState(false);
   const [revisionDraft, setRevisionDraft] =
     useState<RevisionRequestDraft>(EMPTY_REVISION);
+  const [revisionFiles, setRevisionFiles] = useState<File[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -85,7 +115,9 @@ export function BookingDeliverySection({
         const data = await res.json();
         if (cancelled) return;
         setDelivery(data.delivery ?? null);
-        if (data.delivery?.notes) setNotes(data.delivery.notes);
+        setPackageDraft(
+          deliveryPackageDraftFromNotes(data.delivery?.notes ?? null),
+        );
         setFieldErrors({});
       } catch {
         if (!cancelled) {
@@ -124,6 +156,8 @@ export function BookingDeliverySection({
     bookingStatus === "in_progress" &&
     delivery?.status === "submitted";
 
+  const { deliverables, revisionRefs } = splitItems(delivery?.items ?? []);
+
   const sectionTitle =
     bookingStatus === "completed" || delivery?.status === "approved"
       ? "Deliverables"
@@ -144,12 +178,12 @@ export function BookingDeliverySection({
       ? "This contract is complete. Final deliverables are listed below."
       : actor === "pilot"
         ? delivery?.status === "rejected"
-          ? "The client requested changes. Update your files or links, then resubmit."
+          ? "The client requested changes. Review their brief and references, update your package, then resubmit."
           : delivery?.status === "submitted"
             ? "Your package is with the client. You can resubmit only if they request revisions."
-            : "Upload files or share links, then submit for client approval."
+            : "Upload files, complete the delivery package details, then submit for client approval."
         : delivery?.status === "submitted"
-          ? "Approve the work to complete the contract, or request clear revisions the pilot can act on."
+          ? "Approve the work to complete the contract, or send a clear revision brief with optional reference files."
           : delivery?.status === "rejected"
             ? "Waiting for the pilot to resubmit after your revision notes."
             : "Review submitted deliverables and approve to complete the contract.";
@@ -166,6 +200,9 @@ export function BookingDeliverySection({
     const res = await fetch(`${apiBase}/${bookingId}/delivery`);
     const data = await res.json();
     setDelivery(data.delivery ?? null);
+    setPackageDraft(
+      deliveryPackageDraftFromNotes(data.delivery?.notes ?? null),
+    );
     router.refresh();
   }
 
@@ -228,23 +265,36 @@ export function BookingDeliverySection({
     }
   }
 
-  async function handleSaveNotes() {
+  async function savePackageNotes(
+    draft: DeliveryPackageDraft,
+  ): Promise<BookingDeliveryDto | null> {
+    const validated = validateDeliveryPackage(draft);
+    if (!validated.ok) {
+      setFieldErrors({ [validated.field]: validated.error });
+      return null;
+    }
+    const res = await fetch(`${apiBase}/${bookingId}/delivery`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ notes: validated.notes }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setFieldErrors({
+        summary: data.error ?? "Failed to save package details.",
+      });
+      return null;
+    }
+    setDelivery(data.delivery);
+    setPackageDraft(deliveryPackageDraftFromNotes(data.delivery?.notes));
+    return data.delivery as BookingDeliveryDto;
+  }
+
+  async function handleSavePackage() {
     setFieldErrors({});
     setBusy(true);
     try {
-      const res = await fetch(`${apiBase}/${bookingId}/delivery`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notes }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setFieldErrors({ notes: data.error ?? "Failed to save notes." });
-        return;
-      }
-      setDelivery(data.delivery);
-    } catch {
-      setFieldErrors({ notes: "Failed to save notes." });
+      await savePackageNotes(packageDraft);
     } finally {
       setBusy(false);
     }
@@ -297,24 +347,13 @@ export function BookingDeliverySection({
     setFieldErrors({});
     setBusy(true);
     try {
-      if (notes.trim()) {
-        const notesRes = await fetch(`${apiBase}/${bookingId}/delivery`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ notes }),
-        });
-        const notesData = await notesRes.json();
-        if (!notesRes.ok) {
-          setFieldErrors({
-            notes: notesData.error ?? "Failed to save notes before submit.",
-          });
-          return;
-        }
-        setDelivery(notesData.delivery);
-      }
+      const saved = await savePackageNotes(packageDraft);
+      if (!saved) return;
 
       const current = await ensurePendingLinkAdded();
-      const itemCount = current?.items.length ?? delivery?.items.length ?? 0;
+      const itemCount = splitItems(
+        current?.items ?? delivery?.items ?? [],
+      ).deliverables.length;
       if (itemCount === 0) {
         setFieldErrors({
           deliverables:
@@ -328,9 +367,18 @@ export function BookingDeliverySection({
       });
       const data = await res.json();
       if (!res.ok) {
-        setFieldErrors({
-          form: data.error ?? "Failed to submit deliverables.",
-        });
+        const message = data.error ?? "Failed to submit deliverables.";
+        if (/summary/i.test(message)) {
+          setFieldErrors({ summary: message });
+        } else if (/coverage|asset/i.test(message)) {
+          setFieldErrors({ coverage: message });
+        } else if (/equipment|aircraft|camera/i.test(message)) {
+          setFieldErrors({ equipment: message });
+        } else if (/file or link/i.test(message)) {
+          setFieldErrors({ deliverables: message });
+        } else {
+          setFieldErrors({ form: message });
+        }
         return;
       }
       setDelivery(data.delivery);
@@ -368,15 +416,35 @@ export function BookingDeliverySection({
         setFieldErrors({ [validated.field]: validated.error });
         return;
       }
+      if (revisionFiles.length > DELIVERY_MAX_REVISION_REFS) {
+        setFieldErrors({
+          revisionFiles: `Attach up to ${DELIVERY_MAX_REVISION_REFS} reference files.`,
+        });
+        return;
+      }
       feedback = validated.feedback;
     }
     setBusy(true);
     try {
-      const res = await fetch(`${apiBase}/${bookingId}/delivery/review`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ decision, feedback }),
-      });
+      let res: Response;
+      if (decision === "reject" && revisionFiles.length > 0) {
+        const formData = new FormData();
+        formData.append("decision", "reject");
+        formData.append("feedback", feedback ?? "");
+        for (const file of revisionFiles) {
+          formData.append("files", file);
+        }
+        res = await fetch(`${apiBase}/${bookingId}/delivery/review`, {
+          method: "POST",
+          body: formData,
+        });
+      } else {
+        res = await fetch(`${apiBase}/${bookingId}/delivery/review`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ decision, feedback }),
+        });
+      }
       const data = await res.json();
       if (!res.ok) {
         if (decision === "reject") {
@@ -392,6 +460,7 @@ export function BookingDeliverySection({
       }
       setDelivery(data.delivery);
       setRevisionDraft(EMPTY_REVISION);
+      setRevisionFiles([]);
       setRevisionMode(false);
       await refreshDelivery();
     } catch {
@@ -415,8 +484,6 @@ export function BookingDeliverySection({
         <p className="mt-4 ras-help">Loading deliverables…</p>
       ) : null}
 
-      {fieldErrors.form ? <FieldError>{fieldErrors.form}</FieldError> : null}
-
       {delivery ? (
         <p className="booking-delivery-status">{statusLabel(delivery.status)}</p>
       ) : null}
@@ -437,41 +504,42 @@ export function BookingDeliverySection({
         />
       ) : null}
 
-      {delivery?.items.length ? (
+      {revisionRefs.length > 0 ? (
+        <div className="mt-4">
+          <p className="booking-delivery-revision-label">
+            Revision reference files
+          </p>
+          <ul className="mt-2 space-y-2">
+            {revisionRefs.map((item) => (
+              <DeliveryItemRow
+                key={item.id}
+                item={item}
+                href={`${apiBase}/${bookingId}/delivery/files/${item.id}`}
+              />
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {deliverables.length ? (
         <ul className="mt-4 space-y-2">
-          {delivery.items.map((item) => (
-            <li key={item.id} className="ras-list-row">
-              <span>{item.label}</span>
-              <span className="inline-flex flex-wrap items-center gap-3">
-                {item.kind === "link" && item.url ? (
-                  <a
-                    href={item.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="ras-link"
-                  >
-                    Open link →
-                  </a>
-                ) : item.storedFileName ? (
-                  <a
-                    href={`${apiBase}/${bookingId}/delivery/files/${item.id}`}
-                    className="ras-link"
-                  >
-                    Download →
-                  </a>
-                ) : null}
-                {canPilotEdit ? (
-                  <button
-                    type="button"
-                    className="ras-link"
-                    disabled={busy}
-                    onClick={() => void handleRemoveItem(item.id)}
-                  >
-                    Remove
-                  </button>
-                ) : null}
-              </span>
-            </li>
+          {deliverables.map((item) => (
+            <DeliveryItemRow
+              key={item.id}
+              item={item}
+              href={
+                item.kind === "link" && item.url
+                  ? item.url
+                  : `${apiBase}/${bookingId}/delivery/files/${item.id}`
+              }
+              external={item.kind === "link"}
+              onRemove={
+                canPilotEdit
+                  ? () => void handleRemoveItem(item.id)
+                  : undefined
+              }
+              busy={busy}
+            />
           ))}
         </ul>
       ) : (
@@ -479,9 +547,7 @@ export function BookingDeliverySection({
       )}
 
       {delivery?.notes ? (
-        <p className="mt-4 whitespace-pre-wrap ras-help">
-          Pilot notes: {delivery.notes}
-        </p>
+        <DeliveryPackageCard notes={delivery.notes} />
       ) : null}
 
       {canPilotEdit ? (
@@ -539,20 +605,143 @@ export function BookingDeliverySection({
             </button>
           </form>
 
-          <div>
-            <label className="block text-sm font-medium" htmlFor="delivery-notes">
-              Notes for client
-            </label>
-            <textarea
-              id="delivery-notes"
-              rows={3}
-              value={notes}
-              disabled={busy}
-              aria-invalid={fieldErrors.notes ? true : undefined}
-              className={`mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm${fieldErrors.notes ? " ras-input--invalid" : ""}`}
-              onChange={(e) => setNotes(e.target.value)}
-            />
-            <FieldError>{fieldErrors.notes}</FieldError>
+          <div className="booking-delivery-package-fields">
+            <p className="booking-delivery-revision-label">Delivery package</p>
+            <div>
+              <label
+                className="block text-sm font-medium"
+                htmlFor="delivery-summary"
+              >
+                Package summary <span className="text-gold">*</span>
+              </label>
+              <textarea
+                id="delivery-summary"
+                rows={2}
+                placeholder="What this submission includes and why it meets the brief."
+                value={packageDraft.summary}
+                disabled={busy}
+                aria-invalid={fieldErrors.summary ? true : undefined}
+                className={`mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm${fieldErrors.summary ? " ras-input--invalid" : ""}`}
+                onChange={(e) => {
+                  setPackageDraft((prev) => ({
+                    ...prev,
+                    summary: e.target.value,
+                  }));
+                  if (fieldErrors.summary) {
+                    setFieldErrors((prev) => ({ ...prev, summary: undefined }));
+                  }
+                }}
+              />
+              <FieldError>{fieldErrors.summary}</FieldError>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label
+                  className="block text-sm font-medium"
+                  htmlFor="delivery-flight-date"
+                >
+                  Flight / capture date
+                </label>
+                <input
+                  id="delivery-flight-date"
+                  type="date"
+                  value={packageDraft.flightDate}
+                  disabled={busy}
+                  className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+                  onChange={(e) =>
+                    setPackageDraft((prev) => ({
+                      ...prev,
+                      flightDate: e.target.value,
+                    }))
+                  }
+                />
+              </div>
+              <div>
+                <label
+                  className="block text-sm font-medium"
+                  htmlFor="delivery-equipment"
+                >
+                  Equipment used <span className="text-gold">*</span>
+                </label>
+                <input
+                  id="delivery-equipment"
+                  type="text"
+                  placeholder="Aircraft, camera, lenses"
+                  value={packageDraft.equipment}
+                  disabled={busy}
+                  aria-invalid={fieldErrors.equipment ? true : undefined}
+                  className={`mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm${fieldErrors.equipment ? " ras-input--invalid" : ""}`}
+                  onChange={(e) => {
+                    setPackageDraft((prev) => ({
+                      ...prev,
+                      equipment: e.target.value,
+                    }));
+                    if (fieldErrors.equipment) {
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        equipment: undefined,
+                      }));
+                    }
+                  }}
+                />
+                <FieldError>{fieldErrors.equipment}</FieldError>
+              </div>
+            </div>
+
+            <div>
+              <label
+                className="block text-sm font-medium"
+                htmlFor="delivery-coverage"
+              >
+                Coverage & assets <span className="text-gold">*</span>
+              </label>
+              <textarea
+                id="delivery-coverage"
+                rows={3}
+                placeholder="Angles covered, still count, clip lengths, formats, naming."
+                value={packageDraft.coverage}
+                disabled={busy}
+                aria-invalid={fieldErrors.coverage ? true : undefined}
+                className={`mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm${fieldErrors.coverage ? " ras-input--invalid" : ""}`}
+                onChange={(e) => {
+                  setPackageDraft((prev) => ({
+                    ...prev,
+                    coverage: e.target.value,
+                  }));
+                  if (fieldErrors.coverage) {
+                    setFieldErrors((prev) => ({
+                      ...prev,
+                      coverage: undefined,
+                    }));
+                  }
+                }}
+              />
+              <FieldError>{fieldErrors.coverage}</FieldError>
+            </div>
+
+            <div>
+              <label
+                className="block text-sm font-medium"
+                htmlFor="delivery-client-notes"
+              >
+                Additional notes for client
+              </label>
+              <textarea
+                id="delivery-client-notes"
+                rows={2}
+                placeholder="Access notes, raw files available, follow-up suggestions…"
+                value={packageDraft.clientNotes}
+                disabled={busy}
+                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+                onChange={(e) =>
+                  setPackageDraft((prev) => ({
+                    ...prev,
+                    clientNotes: e.target.value,
+                  }))
+                }
+              />
+            </div>
           </div>
 
           <div className="booking-delivery-actions">
@@ -560,9 +749,9 @@ export function BookingDeliverySection({
               type="button"
               className="ras-btn-outline"
               disabled={busy}
-              onClick={() => void handleSaveNotes()}
+              onClick={() => void handleSavePackage()}
             >
-              Save notes
+              Save package details
             </button>
             <button
               type="button"
@@ -578,9 +767,10 @@ export function BookingDeliverySection({
             </button>
           </div>
           <FieldError>{fieldErrors.deliverables}</FieldError>
-          {!delivery?.items.length && !linkUrl.trim() ? (
+          <FieldError>{fieldErrors.form}</FieldError>
+          {!deliverables.length && !linkUrl.trim() ? (
             <p className="ras-help booking-delivery-hint">
-              Add a file or link before submitting for client review.
+              Add a file or link and complete package details before submitting.
             </p>
           ) : null}
         </div>
@@ -592,7 +782,8 @@ export function BookingDeliverySection({
           <p className="booking-delivery-review-copy">
             Approve closes the mission and releases the next payment step. A
             revision request gives the pilot a clear brief: why, what to change,
-            and what “accepted” looks like.
+            what “accepted” looks like, and optional reference documents or
+            images.
           </p>
 
           {!revisionMode ? (
@@ -616,6 +807,7 @@ export function BookingDeliverySection({
               >
                 Request revisions
               </button>
+              <FieldError>{fieldErrors.form}</FieldError>
             </div>
           ) : (
             <div className="booking-delivery-revision-panel">
@@ -750,10 +942,49 @@ export function BookingDeliverySection({
                   }}
                 />
                 <FieldError>{fieldErrors.acceptance}</FieldError>
+              </div>
+
+              <div>
+                <label
+                  className="booking-delivery-revision-label"
+                  htmlFor="delivery-revision-files"
+                >
+                  Reference documents or images
+                </label>
+                <input
+                  id="delivery-revision-files"
+                  type="file"
+                  multiple
+                  disabled={busy}
+                  accept=".pdf,.jpg,.jpeg,.png,.webp,.mp4,.zip"
+                  aria-invalid={fieldErrors.revisionFiles ? true : undefined}
+                  className={`mt-2 block w-full text-sm${fieldErrors.revisionFiles ? " ras-input--invalid" : ""}`}
+                  onChange={(e) => {
+                    const next = Array.from(e.target.files ?? []).slice(
+                      0,
+                      DELIVERY_MAX_REVISION_REFS,
+                    );
+                    setRevisionFiles(next);
+                    if (fieldErrors.revisionFiles) {
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        revisionFiles: undefined,
+                      }));
+                    }
+                  }}
+                />
                 <p className="ras-help">
-                  This becomes the pilot’s resubmit checklist. Escrow stays held
-                  until you approve.
+                  Optional. Attach marked-up stills, a PDF brief, or example
+                  frames (up to {DELIVERY_MAX_REVISION_REFS}).
                 </p>
+                {revisionFiles.length > 0 ? (
+                  <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+                    {revisionFiles.map((file) => (
+                      <li key={`${file.name}-${file.size}`}>{file.name}</li>
+                    ))}
+                  </ul>
+                ) : null}
+                <FieldError>{fieldErrors.revisionFiles}</FieldError>
               </div>
 
               <div className="booking-delivery-revision-actions">
@@ -771,6 +1002,7 @@ export function BookingDeliverySection({
                   disabled={busy}
                   onClick={() => {
                     setRevisionMode(false);
+                    setRevisionFiles([]);
                     setFieldErrors({});
                   }}
                 >
@@ -787,6 +1019,98 @@ export function BookingDeliverySection({
           Deliverables approved and contract completed.
         </p>
       ) : null}
+    </div>
+  );
+}
+
+function DeliveryItemRow({
+  item,
+  href,
+  external,
+  onRemove,
+  busy,
+}: {
+  item: DeliveryItem;
+  href: string;
+  external?: boolean;
+  onRemove?: () => void;
+  busy?: boolean;
+}) {
+  return (
+    <li className="ras-list-row">
+      <span>{item.label}</span>
+      <span className="inline-flex flex-wrap items-center gap-3">
+        {item.kind === "link" || item.storedFileName ? (
+          <a
+            href={href}
+            target={external ? "_blank" : undefined}
+            rel={external ? "noreferrer" : undefined}
+            className="ras-link"
+          >
+            {external ? "Open link →" : "Download →"}
+          </a>
+        ) : null}
+        {onRemove ? (
+          <button
+            type="button"
+            className="ras-link"
+            disabled={busy}
+            onClick={onRemove}
+          >
+            Remove
+          </button>
+        ) : null}
+      </span>
+    </li>
+  );
+}
+
+function DeliveryPackageCard({ notes }: { notes: string }) {
+  const parsed = parseDeliveryPackageNotes(notes);
+  if (!parsed.structured) {
+    if (!parsed.raw) return null;
+    return (
+      <p className="mt-4 whitespace-pre-wrap ras-help">
+        Pilot notes: {parsed.raw}
+      </p>
+    );
+  }
+
+  return (
+    <div className="booking-delivery-brief mt-3" role="status">
+      <p className="booking-delivery-brief-title">Delivery package</p>
+      <dl className="booking-delivery-brief-grid">
+        {parsed.summary ? (
+          <div className="booking-delivery-brief-wide">
+            <dt>Summary</dt>
+            <dd className="whitespace-pre-wrap">{parsed.summary}</dd>
+          </div>
+        ) : null}
+        {parsed.flightDate ? (
+          <div>
+            <dt>Flight / capture</dt>
+            <dd>{parsed.flightDate}</dd>
+          </div>
+        ) : null}
+        {parsed.equipment ? (
+          <div>
+            <dt>Equipment</dt>
+            <dd>{parsed.equipment}</dd>
+          </div>
+        ) : null}
+        {parsed.coverage ? (
+          <div className="booking-delivery-brief-wide">
+            <dt>Coverage & assets</dt>
+            <dd className="whitespace-pre-wrap">{parsed.coverage}</dd>
+          </div>
+        ) : null}
+        {parsed.clientNotes ? (
+          <div className="booking-delivery-brief-wide">
+            <dt>Notes for client</dt>
+            <dd className="whitespace-pre-wrap">{parsed.clientNotes}</dd>
+          </div>
+        ) : null}
+      </dl>
     </div>
   );
 }

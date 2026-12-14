@@ -44,7 +44,7 @@ export function ClientPostProjectWizard() {
     const err = validatePostProjectStep(step, form);
     if (err) {
       setFieldErrors(fields);
-      setError(err);
+      setError(null);
       return;
     }
     setFieldErrors({});
@@ -54,12 +54,16 @@ export function ClientPostProjectWizard() {
 
   function openTermsModal() {
     for (let i = 0; i < POST_PROJECT_STEPS.length - 1; i++) {
+      const fields = validatePostProjectStepFields(i, form);
       const err = validatePostProjectStep(i, form);
       if (err) {
-        setError(err);
+        setStep(i);
+        setFieldErrors(fields);
+        setError(null);
         return;
       }
     }
+    setFieldErrors({});
     setError(null);
     setTermsModalOpen(true);
   }
@@ -67,6 +71,15 @@ export function ClientPostProjectWizard() {
   async function handleSubmit() {
     const submitError = validatePostProjectSubmit(form);
     if (submitError) {
+      for (let i = 0; i < POST_PROJECT_STEPS.length - 1; i++) {
+        const fields = validatePostProjectStepFields(i, form);
+        if (Object.keys(fields).length > 0) {
+          setStep(i);
+          setFieldErrors(fields);
+          setError(null);
+          return;
+        }
+      }
       setError(submitError);
       return;
     }
@@ -115,12 +128,6 @@ export function ClientPostProjectWizard() {
         <PostProjectProgress currentStep={step} />
 
         <article className="client-post-project-card">
-          {error ? (
-            <p className="client-post-project-error" role="alert">
-              {error}
-            </p>
-          ) : null}
-
           {step === 0 ? (
             <PostProjectStepService
               form={form}
@@ -156,6 +163,11 @@ export function ClientPostProjectWizard() {
           ) : null}
 
           <footer className="client-post-project-card-footer">
+            {error ? (
+              <p className="client-post-project-field-error" role="alert">
+                {error}
+              </p>
+            ) : null}
             {isReview ? (
               <div className="client-post-project-review-actions">
                 <div className="client-post-project-review-actions-primary">

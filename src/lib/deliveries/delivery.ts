@@ -6,7 +6,14 @@ import {
   validateDeliveryFileBuffer,
   writeDeliveryFile,
 } from "@/lib/deliveries/storage";
-import { DELIVERY_MAX_ITEMS } from "@/lib/deliveries/constants";
+import {
+  DELIVERY_MAX_ITEMS,
+  DELIVERY_MAX_REVISION_REFS,
+} from "@/lib/deliveries/constants";
+import {
+  deliveryPackageDraftFromNotes,
+  validateDeliveryPackage,
+} from "@/lib/deliveries/delivery-package";
 import { prisma } from "@/lib/db";
 import type {
   BookingDeliveryDto,
@@ -24,6 +31,14 @@ function revisionNotificationBody(jobTitle: string, feedback: string): string {
     "Open the booking deliverables section to resubmit.",
   ].filter(Boolean);
   return bits.join(" ");
+}
+
+export function isDeliverableItem(item: DeliveryItem): boolean {
+  return item.purpose !== "revision_reference";
+}
+
+export function isRevisionReferenceItem(item: DeliveryItem): boolean {
+  return item.purpose === "revision_reference";
 }
 
 function parseItems(json: string | null | undefined): DeliveryItem[] {
@@ -133,7 +148,8 @@ export async function addDeliveryLink(
   }
 
   const items = parseItems(record.filesJson);
-  if (items.length >= DELIVERY_MAX_ITEMS) {
+  const deliverableCount = items.filter(isDeliverableItem).length;
+  if (deliverableCount >= DELIVERY_MAX_ITEMS) {
     return {
       ok: false,
       error: `Maximum ${DELIVERY_MAX_ITEMS} deliverables per submission.`,
@@ -148,6 +164,7 @@ export async function addDeliveryLink(
       kind: "link",
       label: input.label?.trim() || "Deliverable link",
       url,
+      purpose: "deliverable",
     },
   ];
 
@@ -193,7 +210,8 @@ export async function addDeliveryFile(
   }
 
   const items = parseItems(record.filesJson);
-  if (items.length >= DELIVERY_MAX_ITEMS) {
+  const deliverableCount = items.filter(isDeliverableItem).length;
+  if (deliverableCount >= DELIVERY_MAX_ITEMS) {
     return {
       ok: false,
       error: `Maximum ${DELIVERY_MAX_ITEMS} deliverables per submission.`,
@@ -215,6 +233,7 @@ export async function addDeliveryFile(
       mimeType: validated.mime,
       sizeBytes: input.buffer.length,
       storedFileName,
+      purpose: "deliverable",
     },
   ];
 
@@ -253,6 +272,13 @@ export async function removeDeliveryItem(
   const target = items.find((item) => item.id === itemId);
   if (!target) {
     return { ok: false, error: "Deliverable not found.", status: 404 };
+  }
+  if (isRevisionReferenceItem(target)) {
+    return {
+      ok: false,
+      error: "Client revision references cannot be removed by the pilot.",
+      status: 403,
+    };
   }
 
   const nextItems = items.filter((item) => item.id !== itemId);
@@ -334,10 +360,22 @@ export async function submitDeliveryForReview(
   }
 
   const items = parseItems(record.filesJson);
-  if (items.length === 0) {
+  const deliverables = items.filter(isDeliverableItem);
+  if (deliverables.length === 0) {
     return {
       ok: false,
       error: "Add at least one file or link before submitting.",
+      status: 400,
+    };
+  }
+
+  const packageCheck = validateDeliveryPackage(
+    deliveryPackageDraftFromNotes(record.notes),
+  );
+  if (!packageCheck.ok) {
+    return {
+      ok: false,
+      error: packageCheck.error,
       status: 400,
     };
   }
@@ -346,6 +384,7 @@ export async function submitDeliveryForReview(
     where: { id: record.id },
     data: {
       status: "submitted",
+      notes: packageCheck.notes,
       submittedAt: new Date(),
       clientFeedback: null,
       reviewedAt: null,
@@ -374,7 +413,15 @@ export async function submitDeliveryForReview(
 export async function reviewDelivery(
   bookingId: string,
   clientProfileId: string,
-  input: { decision: "approve" | "reject"; feedback?: string },
+  input: {
+    decision: "approve" | "reject";
+    feedback?: string;
+    referenceFiles?: Array<{
+      buffer: Buffer;
+      mimeType: string;
+      originalFileName: string;
+    }>;
+  },
 ): Promise<
   | { ok: true; delivery: BookingDeliveryDto }
   | { ok: false; error: string; status: 400 | 403 | 404 }
@@ -415,11 +462,48 @@ export async function reviewDelivery(
       };
     }
 
+    const referenceFiles = input.referenceFiles ?? [];
+    if (referenceFiles.length > DELIVERY_MAX_REVISION_REFS) {
+      return {
+        ok: false,
+        error: `Attach up to ${DELIVERY_MAX_REVISION_REFS} reference files.`,
+        status: 400,
+      };
+    }
+
+    let items = parseItems(record.filesJson).filter(
+      (item) => !isRevisionReferenceItem(item),
+    );
+
+    for (const file of referenceFiles) {
+      const validated = validateDeliveryFileBuffer(file.buffer, file.mimeType);
+      if (!validated.ok) {
+        return { ok: false, error: validated.error, status: 400 };
+      }
+      const itemId = crypto.randomUUID();
+      const storedFileName = buildStoredDeliveryFileName(itemId, validated.mime);
+      await writeDeliveryFile(storedFileName, file.buffer);
+      items = [
+        ...items,
+        {
+          id: itemId,
+          kind: "file",
+          label: file.originalFileName || "Revision reference",
+          fileName: file.originalFileName,
+          mimeType: validated.mime,
+          sizeBytes: file.buffer.length,
+          storedFileName,
+          purpose: "revision_reference",
+        },
+      ];
+    }
+
     const updated = await prisma.bookingDelivery.update({
       where: { id: record.id },
       data: {
         status: "rejected",
         clientFeedback: feedback,
+        filesJson: serializeItems(items),
         reviewedAt: now,
       },
     });
@@ -430,11 +514,15 @@ export async function reviewDelivery(
     });
     if (pilot) {
       const { sendNotification } = await import("@/lib/notifications/notify");
+      const refNote =
+        referenceFiles.length > 0
+          ? ` ${referenceFiles.length} reference file${referenceFiles.length === 1 ? "" : "s"} attached.`
+          : "";
       await sendNotification({
         userId: pilot.userId,
         type: "booking_status",
         title: "Revisions requested",
-        body: revisionNotificationBody(booking.job.title, feedback),
+        body: `${revisionNotificationBody(booking.job.title, feedback)}${refNote}`,
         payload: { bookingId },
         forceEmail: true,
       });

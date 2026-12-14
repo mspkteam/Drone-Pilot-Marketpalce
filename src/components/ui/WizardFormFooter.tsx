@@ -14,6 +14,8 @@ type WizardFormFooterProps = {
   /** Optional second action on the final step (e.g. save draft before submit). */
   onSaveDraft?: () => void;
   draftLabel?: string;
+  /** API / submit error near actions (not field validation). */
+  error?: string | null;
 };
 
 /**
@@ -31,17 +33,23 @@ export function WizardFormFooter({
   nextLabel = "Next",
   onSaveDraft,
   draftLabel = "Save draft",
+  error,
 }: WizardFormFooterProps) {
   const isFirst = step === 0;
   const isLast = step === totalSteps - 1;
 
   return (
     <>
-      <div>
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
         {!isFirst ? (
           <Button type="button" variant="outline" onClick={onBack} disabled={loading}>
             Back
           </Button>
+        ) : null}
+        {error ? (
+          <p className="text-sm text-red-300" role="alert">
+            {error}
+          </p>
         ) : null}
       </div>
       <div className="flex flex-wrap gap-2">

@@ -4,6 +4,19 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.71] — 2026-12-14
+
+### Added
+
+- **Revision reference uploads:** Clients can attach PDFs/images (and other delivery file types) when sending a revision brief; pilots see them as revision reference files.
+- **Pilot delivery package:** Submissions require summary, equipment, and coverage details (structured package brief) alongside files/links.
+
+### Fixed
+
+- **Field errors only on fields:** Job post wizard validation errors sit on the related fields; API errors stay near footer actions (no duplicate top banner).
+- **Pilot mission notifications:** Bid acceptance and client confirmation notify the pilot with email; staff-started missions notify the pilot as well.
+- **Site branding:** Home and waitlist metadata say **Remote Air Service** (not Drone Pilot Marketplace).
+
 ## [0.28.70] — 2026-12-11
 
 ### Added

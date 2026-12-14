@@ -71,11 +71,26 @@ export function jobFormToPayload(form: JobFormState) {
 
 export type JobFormSection = "basics" | "requirements" | "budget" | "location";
 
+export type JobFormFieldErrors = Partial<
+  Record<
+    | "title"
+    | "description"
+    | "category"
+    | "locationLabel"
+    | "requirements"
+    | "budgetMin"
+    | "budgetMax"
+    | "scheduledDate",
+    string
+  >
+>;
+
 type JobFormProps = {
   form: JobFormState;
   onChange: (patch: Partial<JobFormState>) => void;
   disabled?: boolean;
   section?: JobFormSection;
+  fieldErrors?: JobFormFieldErrors;
 };
 
 function showJobSection(
@@ -85,13 +100,24 @@ function showJobSection(
   return !section || section === target;
 }
 
-export function JobForm({ form, onChange, disabled, section }: JobFormProps) {
+export function JobForm({
+  form,
+  onChange,
+  disabled,
+  section,
+  fieldErrors,
+}: JobFormProps) {
   return (
     <div className="space-y-6">
       {showJobSection(section, "basics") ? (
       <>
       <h2 className="text-lg font-semibold text-gold-light">Job basics</h2>
-      <FormField label="Job title" htmlFor="title" required>
+      <FormField
+        label="Job title"
+        htmlFor="title"
+        required
+        error={fieldErrors?.title}
+      >
         <input
           id="title"
           className={inputClassName}
@@ -102,7 +128,12 @@ export function JobForm({ form, onChange, disabled, section }: JobFormProps) {
         />
       </FormField>
 
-      <FormField label="Description" htmlFor="description" required>
+      <FormField
+        label="Description"
+        htmlFor="description"
+        required
+        error={fieldErrors?.description}
+      >
         <textarea
           id="description"
           rows={4}
@@ -135,6 +166,11 @@ export function JobForm({ form, onChange, disabled, section }: JobFormProps) {
             </button>
           ))}
         </div>
+        {fieldErrors?.category ? (
+          <p className="mt-2 text-sm text-red-300" role="alert">
+            {fieldErrors.category}
+          </p>
+        ) : null}
       </fieldset>
       </>
       ) : null}
@@ -206,7 +242,12 @@ export function JobForm({ form, onChange, disabled, section }: JobFormProps) {
         Primary shoot site for this job. Add city, region, and country to help pilots plan
         travel.
       </p>
-      <FormField label="Site name or address" htmlFor="locationLabel" required>
+      <FormField
+        label="Site name or address"
+        htmlFor="locationLabel"
+        required
+        error={fieldErrors?.locationLabel}
+      >
         <input
           id="locationLabel"
           className={inputClassName}

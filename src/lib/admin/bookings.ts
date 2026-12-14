@@ -95,33 +95,41 @@ export async function updateBookingStatusForAdmin(
   } else if (newStatus === "cancelled") {
     data.cancelledAt = now;
     await prisma.booking.update({ where: { id: bookingId }, data });
-    triggerBookingStatus(
+    await triggerBookingStatus(
       booking.pilotProfile.userId,
       "Booking cancelled",
       `An admin cancelled the booking for "${booking.job.title}".`,
       bookingId,
+      { forceEmail: true },
     );
-    triggerBookingStatus(
+    await triggerBookingStatus(
       booking.clientProfile.userId,
       "Booking cancelled",
       `An admin cancelled the booking for "${booking.job.title}".`,
       bookingId,
+      { forceEmail: true },
     );
   } else {
     await prisma.booking.update({ where: { id: bookingId }, data });
     const label = newStatus.replace("_", " ");
     const body = `An admin updated the booking for "${booking.job.title}" to ${label}.`;
-    triggerBookingStatus(
+    await triggerBookingStatus(
       booking.pilotProfile.userId,
-      "Booking updated",
-      body,
+      newStatus === "in_progress" ? "Mission started" : "Booking updated",
+      newStatus === "in_progress"
+        ? `"${booking.job.title}" is now in progress. Open the contract and upload deliverables when ready.`
+        : body,
       bookingId,
+      { forceEmail: true },
     );
-    triggerBookingStatus(
+    await triggerBookingStatus(
       booking.clientProfile.userId,
-      "Booking updated",
-      body,
+      newStatus === "in_progress" ? "Mission started" : "Booking updated",
+      newStatus === "in_progress"
+        ? `Work has started on "${booking.job.title}".`
+        : body,
       bookingId,
+      { forceEmail: true },
     );
   }
 

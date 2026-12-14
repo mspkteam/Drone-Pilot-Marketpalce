@@ -20,3 +20,5 @@ export const DELIVERY_MIME_TO_EXT: Record<DeliveryMimeType, string> = {
 
 export const DELIVERY_MAX_BYTES = 50 * 1024 * 1024;
 export const DELIVERY_MAX_ITEMS = 10;
+/** Client-attached reference docs/images on a revision request. */
+export const DELIVERY_MAX_REVISION_REFS = 5;

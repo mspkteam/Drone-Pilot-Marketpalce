@@ -270,7 +270,7 @@ export async function acceptJobApplication(
   ]);
 
   if (pilot) {
-    triggerBidAccepted(pilot.userId, job.title, result.id);
+    await triggerBidAccepted(pilot.userId, job.title, result.id);
   }
   for (const row of declined) {
     triggerBidRejected(row.pilotProfile.userId, job.title, jobId);
@@ -365,28 +365,41 @@ async function notifyBookingStatusChange(
   const jobTitle = b.job.title;
 
   if (newStatus === "confirmed" && options.clientProfileId) {
-    triggerBookingStatus(
+    await triggerBookingStatus(
       b.pilotProfile.userId,
-      "Booking confirmed",
-      `The client confirmed the booking for "${jobTitle}". You can start when ready.`,
+      "Mission ready to start",
+      `The client confirmed "${jobTitle}". Your booked mission is ready — open the contract and start work when prepared.`,
       bookingId,
+      { forceEmail: true },
     );
-  } else if (newStatus === "in_progress" && options.pilotProfileId) {
-    triggerBookingStatus(
+  } else if (newStatus === "in_progress") {
+    await triggerBookingStatus(
       b.clientProfile.userId,
-      "Work started",
-      `Your pilot has started work on "${jobTitle}".`,
+      "Mission started",
+      `Work has started on "${jobTitle}". You will be notified when deliverables are submitted for review.`,
       bookingId,
+      { forceEmail: true },
     );
+    // Pilot already knows when they click Start work; notify them when staff/client starts it.
+    if (!options.pilotProfileId) {
+      await triggerBookingStatus(
+        b.pilotProfile.userId,
+        "Mission started",
+        `"${jobTitle}" is now in progress. Open the contract and upload deliverables when ready for client review.`,
+        bookingId,
+        { forceEmail: true },
+      );
+    }
   } else if (newStatus === "cancelled") {
     const otherUserId = options.clientProfileId
       ? b.pilotProfile.userId
       : b.clientProfile.userId;
-    triggerBookingStatus(
+    await triggerBookingStatus(
       otherUserId,
       "Booking cancelled",
       `The booking for "${jobTitle}" was cancelled.`,
       bookingId,
+      { forceEmail: true },
     );
   } else if (newStatus === "completed") {
     triggerBookingCompleted(

@@ -5,6 +5,29 @@ import { getClientProfileByUserId } from "@/lib/client/profile";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
+async function readReferenceFiles(formData: FormData) {
+  const files: Array<{
+    buffer: Buffer;
+    mimeType: string;
+    originalFileName: string;
+  }> = [];
+
+  for (const [key, value] of formData.entries()) {
+    if (key !== "file" && key !== "files" && !key.startsWith("file")) continue;
+    if (typeof value === "string") continue;
+    const file = value as File;
+    if (!file.size) continue;
+    const buffer = Buffer.from(await file.arrayBuffer());
+    files.push({
+      buffer,
+      mimeType: file.type || "application/octet-stream",
+      originalFileName: file.name || "reference",
+    });
+  }
+
+  return files;
+}
+
 export async function POST(request: Request, context: RouteContext) {
   const authResult = await requireClientSession();
   if (!authResult.ok) {
@@ -20,13 +43,36 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   const { id: bookingId } = await context.params;
+  const contentType = request.headers.get("content-type") ?? "";
 
   try {
-    const body = await request.json();
-    const decision = body.decision === "reject" ? "reject" : "approve";
+    let decision: "approve" | "reject" = "approve";
+    let feedback: string | undefined;
+    let referenceFiles:
+      | Array<{
+          buffer: Buffer;
+          mimeType: string;
+          originalFileName: string;
+        }>
+      | undefined;
+
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await request.formData();
+      decision = formData.get("decision") === "reject" ? "reject" : "approve";
+      const feedbackValue = formData.get("feedback");
+      feedback =
+        typeof feedbackValue === "string" ? feedbackValue : undefined;
+      referenceFiles = await readReferenceFiles(formData);
+    } else {
+      const body = await request.json();
+      decision = body.decision === "reject" ? "reject" : "approve";
+      feedback = typeof body.feedback === "string" ? body.feedback : undefined;
+    }
+
     const result = await reviewDelivery(bookingId, profile.id, {
       decision,
-      feedback: typeof body.feedback === "string" ? body.feedback : undefined,
+      feedback,
+      referenceFiles,
     });
 
     if (!result.ok) {

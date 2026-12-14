@@ -6,6 +6,7 @@ import {
   JobForm,
   emptyJobFormState,
   jobFormToPayload,
+  type JobFormFieldErrors,
   type JobFormState,
 } from "@/components/jobs/JobForm";
 import { ProfileReviewSummary } from "@/components/ui/ProfileReviewSummary";
@@ -40,22 +41,25 @@ function formatBudget(form: JobFormState): string {
   return "—";
 }
 
-function validateStep(step: number, form: JobFormState): string | null {
+function validateStepFields(
+  step: number,
+  form: JobFormState,
+): JobFormFieldErrors {
+  const errors: JobFormFieldErrors = {};
   if (step === 0) {
-    if (!form.title.trim()) return "Job title is required.";
-    if (!form.description.trim()) return "Description is required.";
-    if (!form.category) return "Select a category.";
+    if (!form.title.trim()) errors.title = "Job title is required.";
+    if (!form.description.trim()) errors.description = "Description is required.";
+    if (!form.category) errors.category = "Select a category.";
   }
   if (step === 3 && !form.locationLabel.trim()) {
-    return "Location (site name or address) is required.";
+    errors.locationLabel = "Location (site name or address) is required.";
   }
-  return null;
+  return errors;
 }
 
-function validateAll(form: JobFormState): string | null {
+function firstFieldErrorStep(form: JobFormState): number | null {
   for (let i = 0; i < STEPS.length - 1; i++) {
-    const err = validateStep(i, form);
-    if (err) return err;
+    if (Object.keys(validateStepFields(i, form)).length > 0) return i;
   }
   return null;
 }
@@ -64,12 +68,23 @@ export function JobPostForm() {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<JobFormState>(emptyJobFormState);
-  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<JobFormFieldErrors>({});
+  const [apiError, setApiError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  function patchForm(patch: Partial<JobFormState>) {
+    setForm((f) => ({ ...f, ...patch }));
+    setFieldErrors({});
+    setApiError(null);
+  }
+
   async function createJob() {
-    const err = validateAll(form);
-    if (err) throw new Error(err);
+    const badStep = firstFieldErrorStep(form);
+    if (badStep !== null) {
+      setStep(badStep);
+      setFieldErrors(validateStepFields(badStep, form));
+      throw new Error("Fix the highlighted fields before continuing.");
+    }
 
     const res = await fetch("/api/client/jobs", {
       method: "POST",
@@ -84,21 +99,24 @@ export function JobPostForm() {
   }
 
   async function handleSaveDraft() {
-    setError(null);
+    setApiError(null);
     setLoading(true);
     try {
       const id = await createJob();
       router.push(`/dashboard/client/jobs/${id}`);
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to save draft.");
+      const message = e instanceof Error ? e.message : "Failed to save draft.";
+      if (!message.includes("highlighted fields")) {
+        setApiError(message);
+      }
     } finally {
       setLoading(false);
     }
   }
 
   async function handleSubmit() {
-    setError(null);
+    setApiError(null);
     setLoading(true);
     try {
       const id = await createJob();
@@ -112,24 +130,30 @@ export function JobPostForm() {
       router.push("/dashboard/client/jobs?submitted=1");
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to submit job.");
+      const message = e instanceof Error ? e.message : "Failed to submit job.";
+      if (!message.includes("highlighted fields")) {
+        setApiError(message);
+      }
     } finally {
       setLoading(false);
     }
   }
 
   function goNext() {
-    const err = validateStep(step, form);
-    if (err) {
-      setError(err);
+    const errors = validateStepFields(step, form);
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setApiError(null);
       return;
     }
-    setError(null);
+    setFieldErrors({});
+    setApiError(null);
     setStep((s) => Math.min(s + 1, STEPS.length - 1));
   }
 
   function goBack() {
-    setError(null);
+    setFieldErrors({});
+    setApiError(null);
     setStep((s) => Math.max(s - 1, 0));
   }
 
@@ -150,48 +174,44 @@ export function JobPostForm() {
           onSaveDraft={() => void handleSaveDraft()}
           loading={loading}
           submitLabel="Submit for approval"
+          error={apiError}
         />
       }
     >
-      {error ? (
-        <p
-          className="mb-4 rounded-lg border border-destructive/40 bg-destructive/15 px-3 py-2 text-sm text-red-300"
-          role="alert"
-        >
-          {error}
-        </p>
-      ) : null}
-
       {step === 0 ? (
         <JobForm
           form={form}
-          onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
+          onChange={patchForm}
           section="basics"
           disabled={loading}
+          fieldErrors={fieldErrors}
         />
       ) : null}
       {step === 1 ? (
         <JobForm
           form={form}
-          onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
+          onChange={patchForm}
           section="requirements"
           disabled={loading}
+          fieldErrors={fieldErrors}
         />
       ) : null}
       {step === 2 ? (
         <JobForm
           form={form}
-          onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
+          onChange={patchForm}
           section="budget"
           disabled={loading}
+          fieldErrors={fieldErrors}
         />
       ) : null}
       {step === 3 ? (
         <JobForm
           form={form}
-          onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
+          onChange={patchForm}
           section="location"
           disabled={loading}
+          fieldErrors={fieldErrors}
         />
       ) : null}
       {step === 4 ? (
@@ -217,10 +237,9 @@ export function JobPostForm() {
               },
               { label: "Budget", value: formatBudget(form) },
               {
-                label: "Shoot date",
-                value: form.scheduledDate || "Flexible / TBD",
+                label: "Location",
+                value: formatLocation(form),
               },
-              { label: "Location", value: formatLocation(form) },
             ]}
           />
         </div>

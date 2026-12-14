@@ -4,7 +4,7 @@ import { WaitlistForm } from "@/components/waitlist/WaitlistForm";
 export const metadata = {
   title: "Join the waitlist",
   description:
-    "Get early access updates for Drone Pilot Marketplace launches in your region.",
+    "Get early access updates for Remote Air Service launches in your region.",
 };
 
 export default function WaitlistPage() {

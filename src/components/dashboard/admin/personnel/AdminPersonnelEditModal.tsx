@@ -181,12 +181,6 @@ export function AdminPersonnelEditModal({
             </p>
           ) : user ? (
             <form className="admin-personnel-edit-form" onSubmit={handleSubmit}>
-              {error ? (
-                <p className="admin-personnel-edit-error" role="alert">
-                  {error}
-                </p>
-              ) : null}
-
               <section className="admin-personnel-edit-section">
                 <p className="admin-personnel-edit-section-title">Account</p>
                 <label className="admin-personnel-edit-field">
@@ -331,6 +325,12 @@ export function AdminPersonnelEditModal({
                     </select>
                   </label>
                 </section>
+              ) : null}
+
+              {error ? (
+                <p className="admin-personnel-edit-error" role="alert">
+                  {error}
+                </p>
               ) : null}
 
               <footer className="admin-personnel-edit-foot">

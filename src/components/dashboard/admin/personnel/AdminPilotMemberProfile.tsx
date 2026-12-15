@@ -162,6 +162,9 @@ export function AdminPilotMemberProfile({
   );
   const [status, setStatus] = useState(pilot.status);
   const [isPublic, setIsPublic] = useState(pilot.isPublic);
+  const [isFoundingPilot, setIsFoundingPilot] = useState(
+    pilot.isFoundingPilot,
+  );
 
   const [wingDefinitions, setWingDefinitions] = useState<WingDefinitionDto[]>(
     [],
@@ -237,6 +240,7 @@ export function AdminPilotMemberProfile({
     );
     setStatus(pilot.status);
     setIsPublic(pilot.isPublic);
+    setIsFoundingPilot(pilot.isFoundingPilot);
     setPromoteTierCode(pilot.membership?.tierCode ?? "A1_STUDENT");
   }, [pilot]);
 
@@ -259,6 +263,7 @@ export function AdminPilotMemberProfile({
     );
     setStatus(pilot.status);
     setIsPublic(pilot.isPublic);
+    setIsFoundingPilot(pilot.isFoundingPilot);
     setPromoteTierCode(pilot.membership?.tierCode ?? "A1_STUDENT");
     setError(null);
     setMessage(null);
@@ -295,6 +300,7 @@ export function AdminPilotMemberProfile({
             hourlyRateMax: parseOptionalNumber(hourlyRateMax),
             status,
             isPublic: statusBlocksPublic ? false : isPublic,
+            isFoundingPilot,
           },
         }),
       });
@@ -999,6 +1005,15 @@ export function AdminPilotMemberProfile({
               />
               Public directory listing
             </label>
+            <label className="admin-personnel-edit-check">
+              <input
+                type="checkbox"
+                checked={isFoundingPilot}
+                onChange={(e) => setIsFoundingPilot(e.target.checked)}
+                disabled={saving}
+              />
+              Founding Pilot badge
+            </label>
             <footer className="admin-pilot-profile-form-foot">
               <button
                 type="button"
@@ -1034,6 +1049,10 @@ export function AdminPilotMemberProfile({
             <Field
               label="Public listing"
               value={pilot.isPublic ? "Yes" : "No"}
+            />
+            <Field
+              label="Founding Pilot"
+              value={pilot.isFoundingPilot ? "Yes" : "No"}
             />
             <Field
               label="Location"

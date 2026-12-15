@@ -22,6 +22,7 @@ export type AdminUserEditDto = {
     licenseCountry: string | null;
     status: string;
     isPublic: boolean;
+    isFoundingPilot: boolean;
     bio: string | null;
     locationCity: string | null;
     locationRegion: string | null;

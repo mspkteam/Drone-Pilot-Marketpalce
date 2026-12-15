@@ -135,6 +135,8 @@ model PilotProfile {
   licenseNumber                    String
   licenseCountry                   String?
   isPublic                         Boolean                        @default(false)
+  /// Admin-assigned Founding Pilot badge (shown on public profile).
+  isFoundingPilot                  Boolean                        @default(false)
   status                           String                         @default("draft")
   /**
    * Demo instructor add-on flag until Stripe (M316).

@@ -63,4 +63,6 @@ export type PublicPilotProfileDto = PublicPilotListItemDto & {
   certificates: PublicPilotCertificateDto[];
   membership: PublicPilotMembershipDto | null;
   instructorListed: boolean;
+  /** Admin-assigned Founding Pilot recognition badge. */
+  isFoundingPilot: boolean;
 };

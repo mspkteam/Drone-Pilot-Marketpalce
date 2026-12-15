@@ -1,11 +1,24 @@
 import { CAPTAINS_CLUB_TIER_CODES } from "@/lib/membership/tiers";
-import { isDeliverableEmailAddress } from "@/lib/notifications/smtp-config";
 import { PILOT_SERVICE_OPTIONS, type PilotServiceId } from "@/types/pilot";
 import type {
   CaptainClubPilot,
   CaptainClubStats,
   CaptainSortOption,
 } from "@/types/captains-club";
+
+/** Account statuses that must never appear in the public Captain's Club. */
+export const CAPTAINS_CLUB_EXCLUDED_USER_STATUSES = [
+  "deleted",
+  "deactivated",
+  "suspended",
+] as const;
+
+/**
+ * Seed/org fixture local-parts — hide from the public directory while still
+ * allowing named demo captains (e.g. pilot@dronepilot.local).
+ */
+const SEED_EMAIL_LOCAL_PART =
+  /^(qa\.|seed\.|pilot-a\d+|group-|headquarters-|squadron-|flight-|pending-)/i;
 
 export function isCaptainsClubTierCode(
   code: string | null | undefined,
@@ -17,15 +30,30 @@ export function isCaptainsClubTierCode(
 }
 
 /**
- * Public Captain's Club should list real A-6+ members, but hide seed/QA
- * accounts that use non-deliverable emails or obvious demo names.
+ * Public Captain's Club lists active A-6+ members. Excludes deleted /
+ * deactivated / suspended accounts and obvious seed/QA fixtures — not every
+ * `.local` email (client demo captains must still appear).
  */
 export function shouldIncludeInCaptainsClubDirectory(input: {
   email: string;
   displayName: string;
   bio: string | null;
+  userStatus?: string | null;
 }): boolean {
-  if (!isDeliverableEmailAddress(input.email)) return false;
+  const userStatus = (input.userStatus ?? "active").trim().toLowerCase();
+  if (
+    (CAPTAINS_CLUB_EXCLUDED_USER_STATUSES as readonly string[]).includes(
+      userStatus,
+    )
+  ) {
+    return false;
+  }
+
+  const email = input.email.trim().toLowerCase();
+  if (!email || !email.includes("@")) return false;
+  const localPart = email.slice(0, email.indexOf("@"));
+  if (SEED_EMAIL_LOCAL_PART.test(localPart)) return false;
+
   if (/^(demo|seeded)\b/i.test(input.displayName.trim())) return false;
   const bio = (input.bio ?? "").trim();
   if (bio && /^(test[\s.]*)+$/i.test(bio)) return false;
@@ -52,10 +80,32 @@ const EU_COUNTRY_CODES = new Set([
 ]);
 
 export function regionGroupForCountry(country: string | null | undefined): string {
-  const code = country?.trim().toUpperCase();
+  const raw = country?.trim() ?? "";
+  const code = raw.toUpperCase();
   if (!code) return "Other";
-  if (code === "US" || code === "CA" || code === "MX") return "North America";
-  if (EU_COUNTRY_CODES.has(code)) return "Western Europe";
+  if (
+    code === "US" ||
+    code === "USA" ||
+    code === "CA" ||
+    code === "CANADA" ||
+    code === "MX" ||
+    code === "MEXICO" ||
+    /united states/i.test(raw)
+  ) {
+    return "North America";
+  }
+  if (EU_COUNTRY_CODES.has(code) || /united kingdom|england|scotland/i.test(raw)) {
+    return "Western Europe";
+  }
+  if (
+    code === "AU" ||
+    code === "AUS" ||
+    code === "NZ" ||
+    code === "NZL" ||
+    /australia|new zealand/i.test(raw)
+  ) {
+    return "Oceania";
+  }
   return "Other";
 }
 
@@ -83,6 +133,7 @@ export function filterCaptainsClub(
   query: string,
   region: string | null,
   specialty: PilotServiceId | null,
+  tierCode: string | null = null,
 ): CaptainClubPilot[] {
   const normalizedQuery = query.trim().toLowerCase();
 
@@ -92,6 +143,10 @@ export function filterCaptainsClub(
     }
 
     if (specialty && !captain.serviceIds.includes(specialty)) {
+      return false;
+    }
+
+    if (tierCode && tierCode !== "all" && captain.tierCode !== tierCode) {
       return false;
     }
 
@@ -177,9 +232,7 @@ export function buildCaptainClubStats(captains: readonly CaptainClubPilot[]): Ca
   ).length;
 
   const regions = new Set(
-    captains
-      .map((captain) => captain.regionGroup)
-      .filter((region) => region !== "Other"),
+    captains.map((captain) => captain.regionGroup).filter(Boolean),
   );
 
   return {
@@ -206,13 +259,46 @@ export function specialtyOptionsFromCaptains(
     }
   }
 
-  return PILOT_SERVICE_OPTIONS.filter((option) => specialtyIds.has(option.id)).map(
-    (option) => ({ id: option.id, label: option.label }),
+  // Prefer services actually used; fall back to full catalog so filters stay usable.
+  const fromCaptains = PILOT_SERVICE_OPTIONS.filter((option) =>
+    specialtyIds.has(option.id),
   );
+  if (fromCaptains.length > 0) {
+    return fromCaptains.map((option) => ({
+      id: option.id,
+      label: option.label,
+    }));
+  }
+  return PILOT_SERVICE_OPTIONS.map((option) => ({
+    id: option.id,
+    label: option.label,
+  }));
 }
 
 export function regionOptionsFromCaptains(captains: readonly CaptainClubPilot[]): string[] {
-  return Array.from(
-    new Set(captains.map((captain) => captain.regionGroup).filter((r) => r !== "Other")),
-  ).sort();
+  const present = new Set(captains.map((captain) => captain.regionGroup));
+  const preferred = [
+    "North America",
+    "Western Europe",
+    "Oceania",
+    "Other",
+  ].filter((region) => present.has(region));
+  const extras = Array.from(present)
+    .filter((region) => !preferred.includes(region))
+    .sort();
+  return [...preferred, ...extras];
+}
+
+export function tierOptionsFromCaptains(
+  captains: readonly CaptainClubPilot[],
+): { code: string; label: string }[] {
+  const byCode = new Map<string, string>();
+  for (const captain of captains) {
+    if (!byCode.has(captain.tierCode)) {
+      byCode.set(captain.tierCode, captain.tierLabel);
+    }
+  }
+  return Array.from(byCode.entries())
+    .map(([code, label]) => ({ code, label }))
+    .sort((a, b) => a.code.localeCompare(b.code));
 }

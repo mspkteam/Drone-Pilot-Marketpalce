@@ -18,6 +18,7 @@ type CaptainsClubDirectoryProps = {
   captains: CaptainClubPilot[];
   regions: string[];
   specialties: { id: PilotServiceId; label: string }[];
+  tiers: { code: string; label: string }[];
   initialRegion?: string | null;
 };
 
@@ -25,6 +26,7 @@ export function CaptainsClubDirectory({
   captains,
   regions,
   specialties,
+  tiers,
   initialRegion = null,
 }: CaptainsClubDirectoryProps) {
   const [query, setQuery] = useState("");
@@ -32,8 +34,15 @@ export function CaptainsClubDirectory({
     initialRegion && regions.includes(initialRegion) ? initialRegion : "all",
   );
   const [specialty, setSpecialty] = useState<PilotServiceId | "all">("all");
+  const [tier, setTier] = useState<string>("all");
   const [sortBy, setSortBy] = useState<CaptainSortOption>("highest_rated");
   const [visibleCount, setVisibleCount] = useState(CAPTAIN_DIRECTORY_PAGE_SIZE);
+
+  const filtersActive =
+    query.trim().length > 0 ||
+    region !== "all" ||
+    specialty !== "all" ||
+    tier !== "all";
 
   const filteredCaptains = useMemo(() => {
     const filtered = filterCaptainsClub(
@@ -41,12 +50,22 @@ export function CaptainsClubDirectory({
       query,
       region === "all" ? null : region,
       specialty === "all" ? null : specialty,
+      tier === "all" ? null : tier,
     );
     return sortCaptainsClub(filtered, sortBy);
-  }, [captains, query, region, specialty, sortBy]);
+  }, [captains, query, region, specialty, tier, sortBy]);
 
   const visibleCaptains = filteredCaptains.slice(0, visibleCount);
   const canViewMore = visibleCount < filteredCaptains.length;
+
+  function resetFilters() {
+    setQuery("");
+    setRegion("all");
+    setSpecialty("all");
+    setTier("all");
+    setSortBy("highest_rated");
+    setVisibleCount(CAPTAIN_DIRECTORY_PAGE_SIZE);
+  }
 
   return (
     <section
@@ -80,7 +99,7 @@ export function CaptainsClubDirectory({
               }}
               className="captains-club-select"
             >
-              <option value="all">Region</option>
+              <option value="all">All regions</option>
               {regions.map((entry) => (
                 <option key={entry} value={entry}>
                   {entry}
@@ -99,9 +118,28 @@ export function CaptainsClubDirectory({
               }}
               className="captains-club-select"
             >
-              <option value="all">Specialty</option>
+              <option value="all">All specialties</option>
               {specialties.map((entry) => (
                 <option key={entry.id} value={entry.id}>
+                  {entry.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="captains-club-select-wrap">
+            <span className="sr-only">Filter by grade</span>
+            <select
+              value={tier}
+              onChange={(event) => {
+                setTier(event.target.value);
+                setVisibleCount(CAPTAIN_DIRECTORY_PAGE_SIZE);
+              }}
+              className="captains-club-select"
+            >
+              <option value="all">All grades</option>
+              {tiers.map((entry) => (
+                <option key={entry.code} value={entry.code}>
                   {entry.label}
                 </option>
               ))}
@@ -127,6 +165,25 @@ export function CaptainsClubDirectory({
           </label>
         </div>
 
+        <div className="captains-club-directory-meta">
+          <p className="captains-club-directory-count" role="status">
+            {captains.length === 0
+              ? "No captains listed yet"
+              : filteredCaptains.length === captains.length
+                ? `${filteredCaptains.length} captain${filteredCaptains.length === 1 ? "" : "s"}`
+                : `Showing ${filteredCaptains.length} of ${captains.length} captains`}
+          </p>
+          {filtersActive ? (
+            <button
+              type="button"
+              className="captains-club-clear-filters"
+              onClick={resetFilters}
+            >
+              Clear filters
+            </button>
+          ) : null}
+        </div>
+
         {captains.length === 0 ? (
           <div className="captains-club-empty" role="status">
             <p className="captains-club-empty-title">No captains listed yet</p>
@@ -139,7 +196,7 @@ export function CaptainsClubDirectory({
           <div className="captains-club-empty" role="status">
             <p className="captains-club-empty-title">No captains match your filters</p>
             <p className="captains-club-empty-text">
-              Try adjusting search, region, or specialty filters.
+              Try adjusting search, region, specialty, or grade filters.
             </p>
           </div>
         ) : (

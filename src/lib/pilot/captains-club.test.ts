@@ -43,12 +43,22 @@ describe("captains club directory", () => {
     assert.equal(isCaptainsClubTierCode("A5_FIRST_OFFICER"), false);
   });
 
-  it("includes real captains and excludes seed/QA accounts", () => {
+  it("includes named captains and excludes deleted/seed fixtures", () => {
     assert.equal(
       shouldIncludeInCaptainsClubDirectory({
         email: "captain@remoteairservice.com",
         displayName: "Jordan Captain",
         bio: "Enterprise captain.",
+        userStatus: "active",
+      }),
+      true,
+    );
+    assert.equal(
+      shouldIncludeInCaptainsClubDirectory({
+        email: "pilot@dronepilot.local",
+        displayName: "Ghazanfar Ali",
+        bio: "Captain for client testing.",
+        userStatus: "active",
       }),
       true,
     );
@@ -57,6 +67,7 @@ describe("captains club directory", () => {
         email: "pilot-a6@dronepilot.local",
         displayName: "Captain Demo",
         bio: null,
+        userStatus: "active",
       }),
       false,
     );
@@ -65,6 +76,25 @@ describe("captains club directory", () => {
         email: "real@gmail.com",
         displayName: "Demo Pilot",
         bio: null,
+        userStatus: "active",
+      }),
+      false,
+    );
+    assert.equal(
+      shouldIncludeInCaptainsClubDirectory({
+        email: "captain@gmail.com",
+        displayName: "Former Captain",
+        bio: null,
+        userStatus: "deleted",
+      }),
+      false,
+    );
+    assert.equal(
+      shouldIncludeInCaptainsClubDirectory({
+        email: "captain@gmail.com",
+        displayName: "Former Captain",
+        bio: null,
+        userStatus: "deactivated",
       }),
       false,
     );
@@ -73,9 +103,10 @@ describe("captains club directory", () => {
   it("maps countries to region groups", () => {
     assert.equal(regionGroupForCountry("US"), "North America");
     assert.equal(regionGroupForCountry("DE"), "Western Europe");
+    assert.equal(regionGroupForCountry("Australia"), "Oceania");
   });
 
-  it("filters by search, region, and specialty", () => {
+  it("filters by search, region, specialty, and grade", () => {
     const captains = [
       sampleCaptain(),
       sampleCaptain({
@@ -85,6 +116,8 @@ describe("captains club directory", () => {
         regionGroup: "Western Europe",
         serviceIds: ["aerial_video"],
         specialtyLabels: ["Aerial Photography"],
+        tierCode: "A7_SENIOR_CAPTAIN",
+        tierLabel: "A-7 SENIOR CAPTAIN",
       }),
     ];
 
@@ -94,6 +127,10 @@ describe("captains club directory", () => {
       1,
     );
     assert.equal(filterCaptainsClub(captains, "", null, "inspection").length, 1);
+    assert.equal(
+      filterCaptainsClub(captains, "", null, null, "A7_SENIOR_CAPTAIN").length,
+      1,
+    );
   });
 
   it("sorts by rating, name, member number, and last name", () => {

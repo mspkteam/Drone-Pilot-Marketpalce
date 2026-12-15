@@ -25,7 +25,8 @@ export default async function CaptainsClubPage({
   const params = await searchParams;
   const session = await auth();
   const viewerRole = normalizeHireViewerRole(session?.user?.role);
-  const { captains, stats, regions, specialties } = await getCaptainsClubPageData();
+  const { captains, stats, regions, specialties, tiers } =
+    await getCaptainsClubPageData();
   const initialRegion = params.region
     ? decodeURIComponent(params.region)
     : null;
@@ -41,6 +42,7 @@ export default async function CaptainsClubPage({
         captains={captains}
         regions={regions}
         specialties={specialties}
+        tiers={tiers}
         initialRegion={initialRegion}
       />
       <CaptainsClubValueProps />

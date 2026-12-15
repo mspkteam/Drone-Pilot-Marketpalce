@@ -15,6 +15,7 @@ import {
   shouldIncludeInCaptainsClubDirectory,
   sortCaptainsClub,
   specialtyOptionsFromCaptains,
+  tierOptionsFromCaptains,
 } from "@/lib/pilot/captains-club";
 import { weightedAverageRating } from "@/lib/reviews/weighted-rating";
 import { parseServicesOffered } from "@/lib/pilot/profile";
@@ -119,10 +120,14 @@ function pickHighestRarityWing(
 export async function listCaptainsClubPilots(): Promise<CaptainClubPilot[]> {
   // Active A-6+ membership is the gate (Captain's Club perk). Do not also
   // require isPublic — grade promotion must show captains even if the pilot
-  // never toggled directory visibility. Seed/QA emails are still filtered.
+  // never toggled directory visibility. Deleted/deactivated users and seed
+  // fixtures are filtered out.
   const pilots = await prisma.pilotProfile.findMany({
     where: {
       status: "approved",
+      user: {
+        status: "active",
+      },
       subscriptions: {
         some: {
           status: { in: [...ACTIVE_SUBSCRIPTION_STATUSES] },
@@ -133,7 +138,7 @@ export async function listCaptainsClubPilots(): Promise<CaptainClubPilot[]> {
       },
     },
     include: {
-      user: { select: { memberNumber: true, email: true } },
+      user: { select: { memberNumber: true, email: true, status: true } },
       verifications: {
         where: { status: "approved" },
         select: { type: true },
@@ -159,6 +164,7 @@ export async function listCaptainsClubPilots(): Promise<CaptainClubPilot[]> {
       email: pilot.user.email,
       displayName: pilot.displayName,
       bio: pilot.bio,
+      userStatus: pilot.user.status,
     }),
   );
 
@@ -245,6 +251,7 @@ export async function getCaptainsClubPageData(): Promise<{
   stats: CaptainClubStats;
   regions: string[];
   specialties: { id: PilotServiceId; label: string }[];
+  tiers: { code: string; label: string }[];
 }> {
   const captains = await listCaptainsClubPilots();
   const stats = buildCaptainClubStats(captains);
@@ -254,6 +261,7 @@ export async function getCaptainsClubPageData(): Promise<{
     stats,
     regions: regionOptionsFromCaptains(captains),
     specialties: specialtyOptionsFromCaptains(captains),
+    tiers: tierOptionsFromCaptains(captains),
   };
 }
 

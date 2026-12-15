@@ -20,6 +20,9 @@ type CartLine = { variantId: string; quantity: number };
 
 export function PilotUniformShop() {
   const [products, setProducts] = useState<UniformProductDto[]>([]);
+  const [shippingFlatRateUsd, setShippingFlatRateUsd] = useState(
+    UNIFORM_SHIPPING_FLAT_RATE,
+  );
   const [cart, setCart] = useState<CartLine[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +50,12 @@ export function PilotUniformShop() {
         setProducts([]);
       } else {
         setProducts(data.products ?? []);
+        if (
+          typeof data.shippingFlatRateUsd === "number" &&
+          Number.isFinite(data.shippingFlatRateUsd)
+        ) {
+          setShippingFlatRateUsd(data.shippingFlatRateUsd);
+        }
       }
     } catch {
       setError("Failed to load catalog.");
@@ -165,7 +174,7 @@ export function PilotUniformShop() {
     setCart((prev) => prev.filter((line) => line.variantId !== variantId));
   }
 
-  const shippingEstimate = cartDetails.length > 0 ? UNIFORM_SHIPPING_FLAT_RATE : 0;
+  const shippingEstimate = cartDetails.length > 0 ? shippingFlatRateUsd : 0;
   const orderTotalEstimate = subtotal + shippingEstimate;
 
   async function placeOrder(e: React.FormEvent) {
@@ -339,7 +348,7 @@ export function PilotUniformShop() {
                 <form onSubmit={(e) => void placeOrder(e)} className="pilot-shop-checkout-form">
                   <p className="pilot-shop-checkout-form-title">Shipping address</p>
                   <p className="pilot-shop-checkout-note">
-                    Flat ${UNIFORM_SHIPPING_FLAT_RATE} shipping is added at checkout
+                    Flat ${shippingFlatRateUsd} shipping is added at checkout
                     (separate from job escrow).
                   </p>
                   <div className="pilot-shop-field">

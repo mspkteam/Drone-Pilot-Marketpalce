@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { warnIfProductionUsesStripeTestKeys } from "@/lib/stripe/key-mode";
 
 let cached: Stripe | null = null;
 
@@ -13,6 +14,7 @@ export function getStripe(): Stripe {
   if (!key) {
     throw new Error("STRIPE_SECRET_KEY is not configured.");
   }
+  warnIfProductionUsesStripeTestKeys();
   if (!cached) {
     cached = new Stripe(key, { appInfo: { name: "Remote Air Service" } });
   }

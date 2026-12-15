@@ -97,4 +97,9 @@ export async function enrollPilotInTierCode(
       currentPeriodEnd: periodEnd,
     },
   });
+
+  const { ensureCaptainProfilePublic } = await import(
+    "@/lib/pilot/captains-club-server"
+  );
+  await ensureCaptainProfilePublic(pilotProfileId, tierCode);
 }

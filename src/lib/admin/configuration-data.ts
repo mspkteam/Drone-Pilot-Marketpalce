@@ -7,9 +7,12 @@ import {
 } from "@/lib/admin/platform-settings";
 import type { AdminConfigurationDataDto } from "@/types/admin-configuration";
 import { isEmailDeliveryConfigured } from "@/lib/notifications/smtp-config";
+import { describeStripeKeyMode } from "@/lib/stripe/key-mode";
+import { isR2Configured } from "@/lib/storage/r2";
 
 function envConfigured(key: string): boolean {
-  return Boolean(process.env[key]?.trim());
+  const value = process.env[key]?.trim();
+  return Boolean(value && value !== "[SENSITIVE]");
 }
 
 async function buildContentStats(): Promise<AdminConfigurationDataDto["contentStats"]> {
@@ -49,6 +52,7 @@ export async function getAdminConfigurationData(): Promise<AdminConfigurationDat
     gradeRates: normalizeGradeRates(persisted.gradeRates),
     manageRules: persisted.manageRules,
     pilotOverridePreview: persisted.pilotOverridePreview,
+    uniformShippingFlatRateUsd: persisted.uniformShippingFlatRateUsd,
     emailTemplates: [
       {
         id: "welcome-pilot",
@@ -111,11 +115,7 @@ export async function getAdminConfigurationData(): Promise<AdminConfigurationDat
         id: "stripe",
         name: "STRIPE",
         status: envConfigured("STRIPE_SECRET_KEY") ? "connected" : "not_configured",
-        detail: envConfigured("STRIPE_SECRET_KEY")
-          ? envConfigured("STRIPE_WEBHOOK_SECRET")
-            ? "Checkout, Connect payouts, and webhooks"
-            : "Keys present — set STRIPE_WEBHOOK_SECRET for fulfilment"
-          : "Demo payments only — no Stripe keys",
+        detail: describeStripeKeyMode(),
       },
       {
         id: "smtp",
@@ -125,13 +125,29 @@ export async function getAdminConfigurationData(): Promise<AdminConfigurationDat
           ? "Hostinger / SMTP transactional delivery"
           : "Console logging only — configure SMTP_* on Vercel",
       },
+      ...(isR2Configured()
+        ? [
+            {
+              id: "cloudflare-r2",
+              name: "CLOUDFLARE R2",
+              status: "connected" as const,
+              detail: envConfigured("R2_PUBLIC_BASE_URL")
+                ? "Primary object storage (private + public uploads)"
+                : "Configured — set R2_PUBLIC_BASE_URL for public media URLs",
+            },
+          ]
+        : []),
       ...(envConfigured("BLOB_READ_WRITE_TOKEN")
         ? [
             {
               id: "vercel-blob",
               name: "VERCEL BLOB",
-              status: "connected" as const,
-              detail: "Upload storage for verifications, portfolio, and shop",
+              status: isR2Configured()
+                ? ("configured" as const)
+                : ("connected" as const),
+              detail: isR2Configured()
+                ? "Fallback when R2 is unavailable"
+                : "Upload storage for verifications, portfolio, and shop",
             },
           ]
         : []),

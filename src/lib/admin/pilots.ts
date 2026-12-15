@@ -115,6 +115,11 @@ export async function adminSetPilotGrade(
 
   await evaluatePilotAwards(pilotProfileId);
 
+  const { ensureCaptainProfilePublic } = await import(
+    "@/lib/pilot/captains-club-server"
+  );
+  await ensureCaptainProfilePublic(pilotProfileId, tierCode);
+
   const pricingCode =
     TIER_CODE_TO_PRICING_PLAN_CODE[tierCode] ?? plan.name;
 

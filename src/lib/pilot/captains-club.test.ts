@@ -3,7 +3,9 @@ import { describe, it } from "node:test";
 import {
   buildCaptainClubStats,
   filterCaptainsClub,
+  isCaptainsClubTierCode,
   regionGroupForCountry,
+  shouldIncludeInCaptainsClubDirectory,
   sortCaptainsClub,
 } from "@/lib/pilot/captains-club";
 import type { CaptainClubPilot } from "@/types/captains-club";
@@ -35,6 +37,39 @@ function sampleCaptain(overrides: Partial<CaptainClubPilot> = {}): CaptainClubPi
 }
 
 describe("captains club directory", () => {
+  it("recognizes A-6 through A-10 as club tiers", () => {
+    assert.equal(isCaptainsClubTierCode("A6_CAPTAIN"), true);
+    assert.equal(isCaptainsClubTierCode("A10_COMMODORE"), true);
+    assert.equal(isCaptainsClubTierCode("A5_FIRST_OFFICER"), false);
+  });
+
+  it("includes real captains and excludes seed/QA accounts", () => {
+    assert.equal(
+      shouldIncludeInCaptainsClubDirectory({
+        email: "captain@remoteairservice.com",
+        displayName: "Jordan Captain",
+        bio: "Enterprise captain.",
+      }),
+      true,
+    );
+    assert.equal(
+      shouldIncludeInCaptainsClubDirectory({
+        email: "pilot-a6@dronepilot.local",
+        displayName: "Captain Demo",
+        bio: null,
+      }),
+      false,
+    );
+    assert.equal(
+      shouldIncludeInCaptainsClubDirectory({
+        email: "real@gmail.com",
+        displayName: "Demo Pilot",
+        bio: null,
+      }),
+      false,
+    );
+  });
+
   it("maps countries to region groups", () => {
     assert.equal(regionGroupForCountry("US"), "North America");
     assert.equal(regionGroupForCountry("DE"), "Western Europe");

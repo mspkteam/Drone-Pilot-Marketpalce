@@ -1,11 +1,15 @@
 import { put } from "@vercel/blob";
 import fs from "fs/promises";
 import path from "path";
+import {
+  isR2Configured,
+  publicR2Url,
+  writeR2Object,
+} from "@/lib/storage/r2";
 
 /**
  * Public media uploads (certificates, wings, shop, CMS).
- * Uses Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set (production);
- * otherwise writes under `/public` for local/dev.
+ * Prefer Cloudflare R2 when configured, then Vercel Blob, else `/public`.
  */
 export function isBlobStorageConfigured(): boolean {
   const token = process.env.BLOB_READ_WRITE_TOKEN?.trim();
@@ -27,6 +31,7 @@ export type WritePublicAssetInput = {
 
 /**
  * Persist a public asset and return a URL usable in `<img src>` / DB fields.
+ * R2 → `R2_PUBLIC_BASE_URL/...` (required for public media on R2)
  * Blob → absolute `https://…public.blob.vercel-storage.com/…`
  * Local → relative `/folder/file.ext`
  */
@@ -35,6 +40,27 @@ export async function writePublicAsset(
 ): Promise<string> {
   const folder = input.folder.replace(/^\/+|\/+$/g, "");
   const pathname = `${folder}/${input.fileName}`;
+
+  if (isR2Configured()) {
+    const publicUrl = publicR2Url(pathname);
+    if (!publicUrl) {
+      throw new Error(
+        "Cloudflare R2 is configured but R2_PUBLIC_BASE_URL is missing. Set a public bucket URL or custom domain for public media.",
+      );
+    }
+    try {
+      await writeR2Object({
+        pathname,
+        buffer: input.buffer,
+        contentType: input.contentType,
+      });
+      return publicUrl;
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Unknown storage error.";
+      throw new Error(`File storage failed: ${message}`);
+    }
+  }
 
   if (isBlobStorageConfigured()) {
     try {
@@ -57,7 +83,7 @@ export async function writePublicAsset(
   // On Vercel, the filesystem is ephemeral — local /public writes do not persist.
   if (process.env.VERCEL) {
     throw new Error(
-      "File storage is not configured for production. Set BLOB_READ_WRITE_TOKEN in Vercel env.",
+      "File storage is not configured for production. Set R2_* or BLOB_READ_WRITE_TOKEN in Vercel env.",
     );
   }
 

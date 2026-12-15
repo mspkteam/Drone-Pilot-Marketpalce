@@ -24,10 +24,12 @@ Set these in the Vercel project **Settings → Environment Variables** (Producti
 | `DIRECT_URL` or `DATABASE_URL_UNPOOLED` | **Yes** | Neon **direct** connection (for build `db push`) |
 | `AUTH_SECRET` | **Yes** | Random string (32+ chars). Generate: `openssl rand -base64 32` |
 | `AUTH_URL` | **Yes** | Your Vercel URL, e.g. `https://your-project.vercel.app` |
-| `BLOB_READ_WRITE_TOKEN` | **Yes** (for uploads) | From Vercel Blob store `drone-pilot-marketpalce-blob` (Storage → Blob). Persists public admin media **and** app-gated files (support, verifications, deliveries, issued PDFs) on Vercel. |
-| `BLOB_ACCESS_MODE` | **Yes (Production)** | Must be `public` or `private` and match the Blob store type. Current store is public → set `public`. Writes fail closed if unset in Production. |
+| `BLOB_READ_WRITE_TOKEN` | Optional (fallback) | Vercel Blob store token. Used when Cloudflare R2 is not configured. |
+| `BLOB_ACCESS_MODE` | **Yes (Production)** if using Blob | Must be `public` or `private` and match the Blob store type. |
+| `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` | Preferred for uploads | Cloudflare R2 — see [`PRODUCTION_LAUNCH_CHECKLIST.md`](PRODUCTION_LAUNCH_CHECKLIST.md). |
+| `R2_PUBLIC_BASE_URL` | With R2 public media | Public bucket URL or custom domain (no trailing slash). |
 
-**Do not set** `SMTP_URL` or any Stripe keys. Emails log to the build/runtime console only; payments use internal demo pay.
+**Demo only:** do **not** set `SMTP_URL` or Stripe keys on the internal demo. Emails log to console; payments use internal demo pay. For live go-live, follow [`PRODUCTION_LAUNCH_CHECKLIST.md`](PRODUCTION_LAUNCH_CHECKLIST.md).
 
 ### `500` / `MIDDLEWARE_INVOCATION_FAILED` on `/login`
 

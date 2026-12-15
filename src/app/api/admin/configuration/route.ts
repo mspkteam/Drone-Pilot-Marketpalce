@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import { getAdminConfigurationData } from "@/lib/admin/configuration-data";
 import {
   parseCommissionPercent,
+  parseShippingRateUsd,
   savePersistedPlatformConfig,
   validateCommissionRows,
   validateManageRuleRows,
+  validateShippingRateUsd,
 } from "@/lib/admin/platform-settings";
 import {
   requireAdminModuleView,
@@ -64,6 +66,25 @@ export async function PATCH(request: Request) {
     }
   }
 
+  let uniformShippingFlatRateUsd: number | undefined;
+  if (
+    body.uniformShippingFlatRateUsd !== undefined &&
+    body.uniformShippingFlatRateUsd !== null
+  ) {
+    const parsed = parseShippingRateUsd(body.uniformShippingFlatRateUsd);
+    if (parsed == null) {
+      return NextResponse.json(
+        { error: "Shipping rate must be a valid dollar amount." },
+        { status: 400 },
+      );
+    }
+    const shippingError = validateShippingRateUsd(parsed);
+    if (shippingError) {
+      return NextResponse.json({ error: shippingError }, { status: 400 });
+    }
+    uniformShippingFlatRateUsd = parsed;
+  }
+
   try {
     const saved = await savePersistedPlatformConfig({
       defaultCommissionRate,
@@ -71,11 +92,13 @@ export async function PATCH(request: Request) {
       manageRules: body.manageRules,
       pilotOverridePreview: body.pilotOverridePreview,
       security: body.security,
+      uniformShippingFlatRateUsd,
     });
 
     return NextResponse.json({
       message: "Configuration saved.",
       defaultCommissionRate: saved.defaultCommissionRate,
+      uniformShippingFlatRateUsd: saved.uniformShippingFlatRateUsd,
       persistenceMode: "persisted" as const,
     });
   } catch (error) {

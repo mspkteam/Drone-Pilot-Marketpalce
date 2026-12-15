@@ -2,6 +2,12 @@ import { del, get, put } from "@vercel/blob";
 import fs from "fs/promises";
 import path from "path";
 import { isBlobStorageConfigured } from "@/lib/storage/public-asset";
+import {
+  deleteR2Object,
+  isR2Configured,
+  readR2Object,
+  writeR2Object,
+} from "@/lib/storage/r2";
 
 export type WritePrivateAssetInput = {
   /** Prefix under the store / local `storage/` dir, e.g. `support`. */
@@ -77,7 +83,7 @@ async function streamToBuffer(
 
 /**
  * Persist a sensitive app file (support, verification, deliveries, issued PDFs).
- * Blob when `BLOB_READ_WRITE_TOKEN` is set; otherwise `storage/<folder>/`.
+ * Prefer Cloudflare R2 when configured, then Vercel Blob, else local `storage/`.
  * Returns the stored file name (same contract as the legacy disk helpers).
  */
 export async function writePrivateAsset(
@@ -86,6 +92,21 @@ export async function writePrivateAsset(
   const fileName = safeFileName(input.fileName);
   const folder = input.folder.replace(/^\/+|\/+$/g, "");
   const pathname = `${folder}/${fileName}`;
+
+  if (isR2Configured()) {
+    try {
+      await writeR2Object({
+        pathname,
+        buffer: input.buffer,
+        contentType: input.contentType,
+      });
+      return fileName;
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Unknown storage error.";
+      throw new Error(`File storage failed: ${message}`);
+    }
+  }
 
   if (isBlobStorageConfigured()) {
     try {
@@ -112,8 +133,7 @@ export async function writePrivateAsset(
 
 /**
  * Read a private file by folder + file name.
- * Tries Blob first when configured, then falls back to local disk
- * (so older local files still resolve after enabling Blob).
+ * Tries R2, then Blob, then local disk (legacy files).
  */
 export async function readPrivateAsset(
   folder: string,
@@ -122,6 +142,15 @@ export async function readPrivateAsset(
   const safe = safeFileName(fileName);
   const cleanFolder = folder.replace(/^\/+|\/+$/g, "");
   const pathname = `${cleanFolder}/${safe}`;
+
+  if (isR2Configured()) {
+    try {
+      const fromR2 = await readR2Object(pathname);
+      if (fromR2) return fromR2;
+    } catch {
+      // Fall through for pre-R2 files.
+    }
+  }
 
   if (isBlobStorageConfigured()) {
     try {
@@ -141,7 +170,7 @@ export async function readPrivateAsset(
   return fs.readFile(path.join(localDir(cleanFolder), safe));
 }
 
-/** Best-effort delete of a stored file (Blob and/or local disk). */
+/** Best-effort delete of a stored file (R2, Blob, and/or local disk). */
 export async function deletePrivateAsset(
   folder: string,
   fileName: string,
@@ -149,6 +178,10 @@ export async function deletePrivateAsset(
   const safe = safeFileName(fileName);
   const cleanFolder = folder.replace(/^\/+|\/+$/g, "");
   const pathname = `${cleanFolder}/${safe}`;
+
+  if (isR2Configured()) {
+    await deleteR2Object(pathname);
+  }
 
   if (isBlobStorageConfigured()) {
     try {

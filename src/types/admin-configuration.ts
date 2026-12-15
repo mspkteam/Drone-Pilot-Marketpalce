@@ -86,4 +86,6 @@ export type AdminConfigurationDataDto = {
   integrations: ConfigIntegration[];
   contentStats: ConfigContentStats;
   persistenceMode: "preview" | "persisted";
+  /** Uniform Shop flat shipping rate in USD. */
+  uniformShippingFlatRateUsd: number;
 };

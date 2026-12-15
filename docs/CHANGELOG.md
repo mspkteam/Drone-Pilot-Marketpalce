@@ -4,6 +4,20 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.73] — 2026-12-15
+
+### Added
+
+- **Admin-editable Uniform Shop shipping:** Flat rate stored in platform configuration (Fees & Commission); checkout and pilot shop use the live value.
+- **Cloudflare R2 storage:** Prefer R2 for public/private uploads when `R2_*` env is set; Vercel Blob remains fallback. See `docs/PRODUCTION_LAUNCH_CHECKLIST.md`.
+- **Stripe live readiness:** Admin Configuration shows LIVE vs TEST mode; Production checklist for live keys/webhooks; warn when Production still uses `sk_test_`.
+- **T&Cs scroll-to-accept:** Job post and proposal modals require scrolling to the bottom before acknowledgment; stronger off-platform / monitored-messaging warning.
+- **Sample invoice:** `docs/samples/remote-air-service-sample-invoice.pdf` (regenerate via `npx tsx scripts/generate-sample-invoice.ts`).
+
+### Fixed
+
+- **Captain's Club directory:** Active approved A-6–A-10 members now appear even when `isPublic` was never toggled; promoting/upgrading to Captain auto-publishes the profile. Seed/QA emails remain hidden.
+
 ## [0.28.71] — 2026-12-14
 
 ### Added

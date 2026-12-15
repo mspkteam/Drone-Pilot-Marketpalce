@@ -4,9 +4,11 @@ import {
   defaultGradeRates,
   normalizeGradeRates,
   parseCommissionPercent,
+  parseShippingRateUsd,
   resolveGradeCommissionRate,
   validateCommissionRows,
   validateManageRuleRows,
+  validateShippingRateUsd,
 } from "@/lib/admin/platform-settings";
 
 describe("normalizeGradeRates", () => {
@@ -52,6 +54,20 @@ describe("resolveGradeCommissionRate", () => {
       "A-6",
     );
     assert.equal(rate, 0.12);
+  });
+});
+
+describe("uniform shipping rate", () => {
+  it("parses dollar amounts", () => {
+    assert.equal(parseShippingRateUsd("12"), 12);
+    assert.equal(parseShippingRateUsd("$15.50"), 15.5);
+    assert.equal(parseShippingRateUsd(0), 0);
+  });
+
+  it("rejects out-of-range values", () => {
+    assert.equal(validateShippingRateUsd(12), null);
+    assert.match(validateShippingRateUsd(-1) ?? "", /between/i);
+    assert.match(validateShippingRateUsd(501) ?? "", /between/i);
   });
 });
 

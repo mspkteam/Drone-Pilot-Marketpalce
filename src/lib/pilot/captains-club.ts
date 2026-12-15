@@ -1,9 +1,36 @@
+import { CAPTAINS_CLUB_TIER_CODES } from "@/lib/membership/tiers";
+import { isDeliverableEmailAddress } from "@/lib/notifications/smtp-config";
 import { PILOT_SERVICE_OPTIONS, type PilotServiceId } from "@/types/pilot";
 import type {
   CaptainClubPilot,
   CaptainClubStats,
   CaptainSortOption,
 } from "@/types/captains-club";
+
+export function isCaptainsClubTierCode(
+  code: string | null | undefined,
+): boolean {
+  return (
+    typeof code === "string" &&
+    (CAPTAINS_CLUB_TIER_CODES as readonly string[]).includes(code)
+  );
+}
+
+/**
+ * Public Captain's Club should list real A-6+ members, but hide seed/QA
+ * accounts that use non-deliverable emails or obvious demo names.
+ */
+export function shouldIncludeInCaptainsClubDirectory(input: {
+  email: string;
+  displayName: string;
+  bio: string | null;
+}): boolean {
+  if (!isDeliverableEmailAddress(input.email)) return false;
+  if (/^(demo|seeded)\b/i.test(input.displayName.trim())) return false;
+  const bio = (input.bio ?? "").trim();
+  if (bio && /^(test[\s.]*)+$/i.test(bio)) return false;
+  return true;
+}
 
 const EU_COUNTRY_CODES = new Set([
   "AT",

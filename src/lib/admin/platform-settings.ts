@@ -1,5 +1,6 @@
 import { DEFAULT_COMMISSION_RATE } from "@/lib/commission/constants";
 import { prisma } from "@/lib/db";
+import { UNIFORM_SHIPPING_FLAT_RATE } from "@/lib/shop/constants";
 import type {
   AdminConfigurationDataDto,
   ConfigCommissionRow,
@@ -8,6 +9,10 @@ import type {
 } from "@/types/admin-configuration";
 
 const SETTINGS_KEY = "admin_configuration";
+
+/** Admin-editable Uniform Shop flat shipping (USD). */
+export const SHIPPING_RATE_MIN_USD = 0;
+export const SHIPPING_RATE_MAX_USD = 500;
 
 export const GRADE_COMMISSION_IDS = [
   "grade-a1",
@@ -26,7 +31,32 @@ export type PersistedPlatformConfig = {
   manageRules: ConfigCommissionRow[];
   pilotOverridePreview: ConfigPilotOverridePreview;
   security: ConfigSecuritySetting[];
+  /** Uniform Shop flat shipping rate in USD. */
+  uniformShippingFlatRateUsd: number;
 };
+
+export function parseShippingRateUsd(value: unknown): number | null {
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) return null;
+    return Math.round(value * 100) / 100;
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim().replace(/^\$/, "");
+    if (!trimmed) return null;
+    const n = Number(trimmed);
+    if (!Number.isFinite(n)) return null;
+    return Math.round(n * 100) / 100;
+  }
+  return null;
+}
+
+export function validateShippingRateUsd(rate: number): string | null {
+  if (!Number.isFinite(rate)) return "Shipping rate must be a number.";
+  if (rate < SHIPPING_RATE_MIN_USD || rate > SHIPPING_RATE_MAX_USD) {
+    return `Shipping rate must be between $${SHIPPING_RATE_MIN_USD} and $${SHIPPING_RATE_MAX_USD}.`;
+  }
+  return null;
+}
 
 export function defaultGradeRates(): ConfigCommissionRow[] {
   const defaultPct = `${Math.round(DEFAULT_COMMISSION_RATE * 100)}%`;
@@ -206,6 +236,7 @@ export function getDefaultPlatformConfig(): PersistedPlatformConfig {
     manageRules: defaultManageRules(),
     pilotOverridePreview: defaultPilotOverride(),
     security: defaultSecurity(),
+    uniformShippingFlatRateUsd: UNIFORM_SHIPPING_FLAT_RATE,
   };
 }
 
@@ -218,6 +249,15 @@ export async function getPersistedPlatformConfig(): Promise<PersistedPlatformCon
   try {
     const parsed = JSON.parse(record.valueJson) as Partial<PersistedPlatformConfig>;
     const defaults = getDefaultPlatformConfig();
+    const shippingParsed = parseShippingRateUsd(
+      parsed.uniformShippingFlatRateUsd,
+    );
+    const shippingRate =
+      shippingParsed != null &&
+      validateShippingRateUsd(shippingParsed) == null
+        ? shippingParsed
+        : defaults.uniformShippingFlatRateUsd;
+
     return {
       defaultCommissionRate:
         parsed.defaultCommissionRate ?? defaults.defaultCommissionRate,
@@ -228,6 +268,7 @@ export async function getPersistedPlatformConfig(): Promise<PersistedPlatformCon
       pilotOverridePreview:
         parsed.pilotOverridePreview ?? defaults.pilotOverridePreview,
       security: normalizeSecurity(parsed.security),
+      uniformShippingFlatRateUsd: shippingRate,
     };
   } catch {
     return getDefaultPlatformConfig();
@@ -267,6 +308,13 @@ export async function savePersistedPlatformConfig(
     throw new Error("Default commission must be between 0% and 100%.");
   }
 
+  const shippingError = validateShippingRateUsd(next.uniformShippingFlatRateUsd);
+  if (shippingError) {
+    throw new Error(shippingError);
+  }
+  next.uniformShippingFlatRateUsd =
+    Math.round(next.uniformShippingFlatRateUsd * 100) / 100;
+
   await prisma.platformSetting.upsert({
     where: { key: SETTINGS_KEY },
     create: { key: SETTINGS_KEY, valueJson: JSON.stringify(next) },
@@ -279,6 +327,12 @@ export async function savePersistedPlatformConfig(
 export async function getEffectiveCommissionRate(): Promise<number> {
   const config = await getPersistedPlatformConfig();
   return config.defaultCommissionRate;
+}
+
+/** Uniform Shop flat shipping rate (admin-editable; defaults to constant). */
+export async function getUniformShippingFlatRateUsd(): Promise<number> {
+  const config = await getPersistedPlatformConfig();
+  return config.uniformShippingFlatRateUsd;
 }
 
 /** Grade-specific platform rate, then default commission, as a fraction. */

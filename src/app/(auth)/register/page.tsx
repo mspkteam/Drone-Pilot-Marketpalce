@@ -6,6 +6,7 @@ import {
   isRegistrationEnabled,
   REGISTRATION_CLOSED_MESSAGE,
 } from "@/lib/auth/registration-gate";
+import { marketingSiteHref } from "@/lib/marketing/site-url";
 
 export const metadata = { title: "Register" };
 
@@ -18,12 +19,12 @@ function RegistrationClosedPanel() {
         {REGISTRATION_CLOSED_MESSAGE}
       </p>
       <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-        <Link
-          href="/waitlist"
+        <a
+          href={marketingSiteHref("/")}
           className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] bg-[var(--color-gold)] px-5 text-sm font-semibold text-[var(--color-cta-dark)] hover:bg-[var(--color-gold-soft)]"
         >
           Join the waitlist
-        </Link>
+        </a>
         <Link
           href="/login"
           className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-[rgba(216,179,57,0.4)] px-5 text-sm font-semibold text-[var(--color-gold)] hover:bg-[rgba(216,179,57,0.1)]"

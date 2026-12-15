@@ -41,7 +41,7 @@ export async function HomeCaptainsClub() {
           </div>
         ) : (
           <p className="mt-10 text-center text-sm text-[var(--color-text-soft)]">
-            Elite A-6 Captains will appear here once their profiles are public.
+            Elite A-6 Captains appear here when their membership is active.
           </p>
         )}
 

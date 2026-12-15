@@ -14,7 +14,7 @@ import {
   pilotMeetsProductEligibility,
 } from "@/lib/shop/eligibility";
 import { SHOP_IMAGES_PER_PRODUCT_MAX } from "@/lib/shop/constants";
-import { UNIFORM_SHIPPING_FLAT_RATE } from "@/lib/shop/constants";
+import { getUniformShippingFlatRateUsd } from "@/lib/admin/platform-settings";
 import { listPilotWings } from "@/lib/wings/wings";
 import {
   isStudentUniformDiscountItem,
@@ -935,7 +935,7 @@ export async function placeUniformOrder(
     });
   }
 
-  const shippingAmount = UNIFORM_SHIPPING_FLAT_RATE;
+  const shippingAmount = await getUniformShippingFlatRateUsd();
   let discountAmount = 0;
   let discountCode: string | null = null;
   let discountCodeId: string | null = null;

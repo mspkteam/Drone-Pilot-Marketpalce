@@ -88,16 +88,19 @@ export type PostProjectFormState = {
 };
 
 export const POST_PROJECT_OFF_PLATFORM_ACK_BEFORE =
-  "I acknowledge that conducting off-platform billing, client-pilot direct billing, is a violation of the ";
+  "I acknowledge that all payments, project communications, and deliverables must stay on Remote Air Service; platform messaging is monitored; conducting off-platform billing or deals violates the ";
 
 export const POST_PROJECT_OFF_PLATFORM_ACK_LINK = "terms and conditions";
 
 export const POST_PROJECT_OFF_PLATFORM_ACK_AFTER =
-  ", and will result in permanent removal and restricting of both individuals and companies from platform use";
+  ". Clients who leave the platform forfeit RAS protections for incomplete or unsatisfactory work. Pilots who leave forfeit payment protections for nonpayment. Violations can result in permanent removal of individuals and companies.";
 
 /** Full acknowledgment sentence for tests and plain-text use. */
 export const POST_PROJECT_OFF_PLATFORM_ACKNOWLEDGMENT =
   `${POST_PROJECT_OFF_PLATFORM_ACK_BEFORE}${POST_PROJECT_OFF_PLATFORM_ACK_LINK}${POST_PROJECT_OFF_PLATFORM_ACK_AFTER}`;
+
+export const TERMS_SCROLL_HINT =
+  "Scroll to the bottom of the Terms and Conditions before you can accept.";
 
 export const emptyPostProjectTravelExpenses = (): PostProjectTravelExpenses => ({
   airTravel: "",

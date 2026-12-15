@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getUniformShippingFlatRateUsd } from "@/lib/admin/platform-settings";
 import { requirePilotSession } from "@/lib/auth/require-pilot";
 import { prisma } from "@/lib/db";
 import { listActiveProductsForShop } from "@/lib/shop/shop";
@@ -20,6 +21,10 @@ export async function GET() {
     return NextResponse.json({ error: "Pilot profile not found." }, { status: 404 });
   }
 
-  const products = await listActiveProductsForShop(profile.id);
-  return NextResponse.json({ products });
+  const [products, shippingFlatRateUsd] = await Promise.all([
+    listActiveProductsForShop(profile.id),
+    getUniformShippingFlatRateUsd(),
+  ]);
+
+  return NextResponse.json({ products, shippingFlatRateUsd });
 }

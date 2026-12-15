@@ -151,6 +151,7 @@ export function AdminConfigurationPortal({ canManage }: AdminConfigurationPortal
   const [defaultCommissionValue, setDefaultCommissionValue] = useState("15%");
   const [gradeRates, setGradeRates] = useState<ConfigCommissionRow[]>([]);
   const [manageRules, setManageRules] = useState<ConfigCommissionRow[]>([]);
+  const [shippingRateUsd, setShippingRateUsd] = useState("12");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -168,6 +169,7 @@ export function AdminConfigurationPortal({ canManage }: AdminConfigurationPortal
         setDefaultCommissionValue(json.defaultCommission.value);
         setGradeRates(json.gradeRates);
         setManageRules(json.manageRules);
+        setShippingRateUsd(String(json.uniformShippingFlatRateUsd ?? 12));
       }
     } catch {
       setError("Failed to load configuration.");
@@ -195,6 +197,7 @@ export function AdminConfigurationPortal({ canManage }: AdminConfigurationPortal
           manageRules,
           security: data.security,
           pilotOverridePreview: data.pilotOverridePreview,
+          uniformShippingFlatRateUsd: shippingRateUsd,
         }),
       });
       const json = (await res.json()) as { message?: string; error?: string };
@@ -361,6 +364,32 @@ export function AdminConfigurationPortal({ canManage }: AdminConfigurationPortal
               </ul>
             </>
           ) : null}
+
+          <h3 className="admin-config-section-title">Uniform Shop shipping</h3>
+          <ul className="admin-config-rows">
+            <li className="admin-config-row">
+              <div className="admin-config-row-copy">
+                <p className="admin-config-row-label">Flat shipping rate (USD)</p>
+                <p className="admin-config-row-desc">
+                  Added to every Uniform Shop order at checkout.
+                </p>
+              </div>
+              {canManage ? (
+                <input
+                  type="text"
+                  className="admin-config-inline-input"
+                  value={shippingRateUsd}
+                  onChange={(event) => setShippingRateUsd(event.target.value)}
+                  aria-label="Uniform Shop flat shipping rate"
+                  inputMode="decimal"
+                />
+              ) : (
+                <span className="admin-config-value-pill">
+                  ${data?.uniformShippingFlatRateUsd ?? 12}
+                </span>
+              )}
+            </li>
+          </ul>
 
           {canManage ? (
             <div className="admin-config-save-wrap admin-config-save-wrap--inline">

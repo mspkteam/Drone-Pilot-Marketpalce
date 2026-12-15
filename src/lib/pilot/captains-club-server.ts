@@ -7,11 +7,12 @@ import {
   CAPTAINS_CLUB_TIER_CODES,
 } from "@/lib/membership/tiers";
 import { TIER_CODE_TO_PRICING_PLAN_CODE } from "@/lib/membership/pricing-tier-codes";
-import { isDeliverableEmailAddress } from "@/lib/notifications/smtp-config";
 import {
   buildCaptainClubStats,
+  isCaptainsClubTierCode,
   regionGroupForCountry,
   regionOptionsFromCaptains,
+  shouldIncludeInCaptainsClubDirectory,
   sortCaptainsClub,
   specialtyOptionsFromCaptains,
 } from "@/lib/pilot/captains-club";
@@ -22,17 +23,16 @@ import { PILOT_SERVICE_OPTIONS, type PilotServiceId } from "@/types/pilot";
 import type { CaptainClubPilot, CaptainClubStats } from "@/types/captains-club";
 import { BADGE_RARITY_RANK } from "@/types/admin-badges";
 
-/** Hide seed/demo accounts from public Captain's Club marketing surfaces. */
-function isPublicMarketingPilot(input: {
-  email: string;
-  displayName: string;
-  bio: string | null;
-}): boolean {
-  if (!isDeliverableEmailAddress(input.email)) return false;
-  if (/^(demo|seeded)\b/i.test(input.displayName.trim())) return false;
-  const bio = (input.bio ?? "").trim();
-  if (bio && /^(test[\s.]*)+$/i.test(bio)) return false;
-  return true;
+/** Captain grade unlocks public Captain's Club listing. */
+export async function ensureCaptainProfilePublic(
+  pilotProfileId: string,
+  tierCode: string | null | undefined,
+) {
+  if (!isCaptainsClubTierCode(tierCode)) return;
+  await prisma.pilotProfile.updateMany({
+    where: { id: pilotProfileId, isPublic: false },
+    data: { isPublic: true },
+  });
 }
 
 const ACTIVE_SUBSCRIPTION_STATUSES = ["active", "trialing"] as const;
@@ -117,10 +117,12 @@ function pickHighestRarityWing(
 }
 
 export async function listCaptainsClubPilots(): Promise<CaptainClubPilot[]> {
+  // Active A-6+ membership is the gate (Captain's Club perk). Do not also
+  // require isPublic — grade promotion must show captains even if the pilot
+  // never toggled directory visibility. Seed/QA emails are still filtered.
   const pilots = await prisma.pilotProfile.findMany({
     where: {
       status: "approved",
-      isPublic: true,
       subscriptions: {
         some: {
           status: { in: [...ACTIVE_SUBSCRIPTION_STATUSES] },
@@ -153,7 +155,7 @@ export async function listCaptainsClubPilots(): Promise<CaptainClubPilot[]> {
   });
 
   const publicPilots = pilots.filter((pilot) =>
-    isPublicMarketingPilot({
+    shouldIncludeInCaptainsClubDirectory({
       email: pilot.user.email,
       displayName: pilot.displayName,
       bio: pilot.bio,

@@ -6,12 +6,15 @@ import {
   POST_PROJECT_OFF_PLATFORM_ACK_AFTER,
   POST_PROJECT_OFF_PLATFORM_ACK_BEFORE,
   POST_PROJECT_OFF_PLATFORM_ACK_LINK,
+  TERMS_SCROLL_HINT,
 } from "@/lib/client/post-project-constants";
 import { cn } from "@/lib/utils";
 
 type PostProjectTermsAcknowledgmentProps = {
   acknowledged: boolean;
   variant?: "review" | "modal";
+  /** When false, checkbox is disabled until terms are scrolled to the end. */
+  canAccept?: boolean;
   onOpenTerms?: () => void;
   onAcknowledgedChange?: (acknowledged: boolean) => void;
 };
@@ -19,6 +22,7 @@ type PostProjectTermsAcknowledgmentProps = {
 export function PostProjectTermsAcknowledgment({
   acknowledged,
   variant = "review",
+  canAccept = true,
   onOpenTerms,
   onAcknowledgedChange,
 }: PostProjectTermsAcknowledgmentProps) {
@@ -74,6 +78,7 @@ export function PostProjectTermsAcknowledgment({
         id={ackId}
         type="checkbox"
         checked={acknowledged}
+        disabled={!canAccept}
         onChange={(e) => onAcknowledgedChange?.(e.target.checked)}
       />
       <div className="client-post-project-terms-checkbox-copy">
@@ -103,6 +108,11 @@ export function PostProjectTermsAcknowledgment({
           </Link>
         )}
         <label htmlFor={ackId}> {POST_PROJECT_OFF_PLATFORM_ACK_AFTER}</label>
+        {!canAccept ? (
+          <p className="client-post-project-terms-hint" role="status">
+            {TERMS_SCROLL_HINT}
+          </p>
+        ) : null}
       </div>
     </div>
   );

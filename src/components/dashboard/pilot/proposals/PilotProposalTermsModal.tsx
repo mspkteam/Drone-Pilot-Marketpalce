@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
 import { PostProjectTermsAcknowledgment } from "@/components/dashboard/client/post-project/PostProjectTermsAcknowledgment";
 import { TermsLegalBody } from "@/components/marketing/terms/TermsLegalBody";
+import { useTermsScrollGate } from "@/hooks/useTermsScrollGate";
 import { TERMS_EFFECTIVE_DATE, TERMS_INTRO } from "@/lib/marketing/terms-content";
 
 type PilotProposalTermsModalProps = {
@@ -21,6 +23,14 @@ export function PilotProposalTermsModal({
   onCancel,
   onSubmit,
 }: PilotProposalTermsModalProps) {
+  const { reachedBottom, onScrollBody, bodyRef } = useTermsScrollGate(open);
+
+  useEffect(() => {
+    if (open && !reachedBottom && acknowledged) {
+      onAcknowledgedChange(false);
+    }
+  }, [open, reachedBottom, acknowledged, onAcknowledgedChange]);
+
   if (!open) return null;
 
   return (
@@ -41,7 +51,16 @@ export function PilotProposalTermsModal({
           <p>Effective Date: {TERMS_EFFECTIVE_DATE}</p>
         </header>
 
-        <div className="pilot-submit-terms-body">
+        <div
+          ref={bodyRef}
+          className="pilot-submit-terms-body"
+          onScroll={onScrollBody}
+        >
+          <p className="pilot-submit-terms-warn" role="note">
+            Warning: All transactions, payments, and project communications must remain
+            on Remote Air Service. Platform messaging is monitored. Leaving the platform
+            forfeits RAS protections for incomplete work (clients) and nonpayment (pilots).
+          </p>
           {TERMS_INTRO.map((parts, index) => (
             <p key={index}>{parts.map((part) => part.text).join("")}</p>
           ))}
@@ -51,6 +70,7 @@ export function PilotProposalTermsModal({
         <PostProjectTermsAcknowledgment
           variant="modal"
           acknowledged={acknowledged}
+          canAccept={reachedBottom}
           onAcknowledgedChange={onAcknowledgedChange}
         />
 
@@ -61,7 +81,7 @@ export function PilotProposalTermsModal({
           <button
             type="button"
             className="pilot-submit-terms-confirm"
-            disabled={loading || !acknowledged}
+            disabled={loading || !acknowledged || !reachedBottom}
             onClick={onSubmit}
           >
             {loading ? "Submitting…" : "Confirm & Submit"}

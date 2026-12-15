@@ -4582,6 +4582,15 @@ a.dashboard-card:hover {
   margin: 0;
 }
 
+.client-post-project-terms-warn {
+  margin: 0 0 1rem !important;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid color-mix(in srgb, var(--color-gold, #c9a227) 55%, transparent);
+  background: color-mix(in srgb, var(--color-gold, #c9a227) 12%, transparent);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
 .client-post-project-terms-modal-actions {
   display: flex;
   flex-wrap: wrap;

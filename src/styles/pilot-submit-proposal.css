@@ -779,6 +779,15 @@
   color: var(--color-text);
 }
 
+.pilot-submit-terms-warn {
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid color-mix(in srgb, var(--color-gold, #c9a227) 55%, transparent);
+  background: color-mix(in srgb, var(--color-gold, #c9a227) 12%, transparent);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
 .pilot-submit-terms-modal .client-post-project-terms-checkbox {
   margin: 0 1.375rem 1rem;
 }

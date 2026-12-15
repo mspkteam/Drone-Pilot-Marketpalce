@@ -131,8 +131,8 @@ export function CaptainsClubDirectory({
           <div className="captains-club-empty" role="status">
             <p className="captains-club-empty-title">No captains listed yet</p>
             <p className="captains-club-empty-text">
-              A-6 Captain profiles will appear here once pilots reach the highest tier
-              and publish their profiles.
+              Approved A-6 Captain (and honorary A-7–A-10) members with an active
+              membership appear here automatically.
             </p>
           </div>
         ) : filteredCaptains.length === 0 ? (

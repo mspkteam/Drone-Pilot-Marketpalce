@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
 import { PostProjectTermsAcknowledgment } from "@/components/dashboard/client/post-project/PostProjectTermsAcknowledgment";
 import { TermsLegalBody } from "@/components/marketing/terms/TermsLegalBody";
+import { useTermsScrollGate } from "@/hooks/useTermsScrollGate";
 import { TERMS_EFFECTIVE_DATE, TERMS_INTRO } from "@/lib/marketing/terms-content";
 
 type PostProjectTermsModalProps = {
@@ -21,6 +23,14 @@ export function PostProjectTermsModal({
   onCancel,
   onSubmit,
 }: PostProjectTermsModalProps) {
+  const { reachedBottom, onScrollBody, bodyRef } = useTermsScrollGate(open);
+
+  useEffect(() => {
+    if (open && !reachedBottom && acknowledged) {
+      onAcknowledgedChange(false);
+    }
+  }, [open, reachedBottom, acknowledged, onAcknowledgedChange]);
+
   if (!open) return null;
 
   return (
@@ -58,7 +68,16 @@ export function PostProjectTermsModal({
           </p>
         </header>
 
-        <div className="client-post-project-terms-modal-body">
+        <div
+          ref={bodyRef}
+          className="client-post-project-terms-modal-body"
+          onScroll={onScrollBody}
+        >
+          <p className="client-post-project-terms-warn" role="note">
+            Warning: All transactions, payments, and project communications must remain
+            on Remote Air Service. Platform messaging is monitored. Leaving the platform
+            forfeits RAS protections for incomplete work (clients) and nonpayment (pilots).
+          </p>
           {TERMS_INTRO.map((parts, index) => (
             <p key={index}>{parts.map((part) => part.text).join("")}</p>
           ))}
@@ -68,6 +87,7 @@ export function PostProjectTermsModal({
         <PostProjectTermsAcknowledgment
           variant="modal"
           acknowledged={acknowledged}
+          canAccept={reachedBottom}
           onAcknowledgedChange={onAcknowledgedChange}
         />
 
@@ -83,7 +103,7 @@ export function PostProjectTermsModal({
           <button
             type="button"
             className="client-post-project-btn-primary"
-            disabled={loading || !acknowledged}
+            disabled={loading || !acknowledged || !reachedBottom}
             onClick={onSubmit}
           >
             {loading ? "Submitting…" : "Submit Project"}

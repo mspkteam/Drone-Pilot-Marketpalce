@@ -212,6 +212,10 @@ export async function setPilotMembershipTier(
     });
 
     await evaluatePilotAwards(pilotProfileId);
+    const { ensureCaptainProfilePublic } = await import(
+      "@/lib/pilot/captains-club-server"
+    );
+    await ensureCaptainProfilePublic(pilotProfileId, plan.code);
 
     return {
       ok: true,
@@ -258,6 +262,10 @@ export async function setPilotMembershipTier(
     updated.subscriptionPlan.code,
     true,
   );
+  const { ensureCaptainProfilePublic } = await import(
+    "@/lib/pilot/captains-club-server"
+  );
+  await ensureCaptainProfilePublic(pilotProfileId, updated.subscriptionPlan.code);
 
   return {
     ok: true,

@@ -122,6 +122,24 @@ export async function listCaptainsClubPilots(): Promise<CaptainClubPilot[]> {
   // require isPublic — grade promotion must show captains even if the pilot
   // never toggled directory visibility. Deleted/deactivated users and seed
   // fixtures are filtered out.
+  // Keep club profile links working: backfill isPublic for A-6+ members.
+  await prisma.pilotProfile.updateMany({
+    where: {
+      status: "approved",
+      isPublic: false,
+      user: { status: "active" },
+      subscriptions: {
+        some: {
+          status: { in: [...ACTIVE_SUBSCRIPTION_STATUSES] },
+          subscriptionPlan: {
+            code: { in: [...CAPTAINS_CLUB_TIER_CODES] },
+          },
+        },
+      },
+    },
+    data: { isPublic: true },
+  });
+
   const pilots = await prisma.pilotProfile.findMany({
     where: {
       status: "approved",

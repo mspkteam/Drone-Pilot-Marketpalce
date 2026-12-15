@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { listCertificatesForPilot } from "@/lib/certificates/certificate";
 import { getPilotMembershipSummary } from "@/lib/membership/membership";
+import { CAPTAINS_CLUB_TIER_CODES } from "@/lib/membership/tiers";
 import { weightedAverageRating } from "@/lib/reviews/weighted-rating";
 import { parseServicesOffered } from "@/lib/pilot/profile";
 import { publicPilotServiceLabels } from "@/lib/pilot/pilot-profile-service-chips";
@@ -12,6 +13,23 @@ import { approvedProfileCredentials } from "@/lib/pilot/verification-documents-c
 import { pickHighestPublicWing } from "@/lib/wings/pick-highest";
 import { listPublicPilotWings } from "@/lib/wings/wings";
 import type { PilotServiceId } from "@/types/pilot";
+
+const ACTIVE_SUBSCRIPTION_STATUSES = ["active", "trialing"] as const;
+
+async function hasActiveCaptainsClubMembership(
+  pilotProfileId: string,
+): Promise<boolean> {
+  const count = await prisma.pilotSubscription.count({
+    where: {
+      pilotProfileId,
+      status: { in: [...ACTIVE_SUBSCRIPTION_STATUSES] },
+      subscriptionPlan: {
+        code: { in: [...CAPTAINS_CLUB_TIER_CODES] },
+      },
+    },
+  });
+  return count > 0;
+}
 import type {
   PublicPilotCertificateDto,
   PublicPilotListItemDto,
@@ -119,9 +137,25 @@ export async function getPublicPilotById(
   const isApproved = profile.status === "approved";
   const publiclyListed = isApproved && profile.isPublic;
   const clientCanViewApproved = isClientViewer && isApproved;
+  // Captains Club links to /pilots/[id] — club members must be publicly viewable
+  // even if isPublic was never toggled (common after grade promotion).
+  const clubCaptainVisible =
+    isApproved && (await hasActiveCaptainsClubMembership(profile.id));
 
-  if (!isOwner && !publiclyListed && !clientCanViewApproved) {
+  if (
+    !isOwner &&
+    !publiclyListed &&
+    !clientCanViewApproved &&
+    !clubCaptainVisible
+  ) {
     return null;
+  }
+
+  if (clubCaptainVisible && !profile.isPublic) {
+    await prisma.pilotProfile.updateMany({
+      where: { id: profile.id, isPublic: false },
+      data: { isPublic: true },
+    });
   }
 
   const stats = await getReviewStatsForPilots([profile.id]);

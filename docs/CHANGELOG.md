@@ -4,6 +4,12 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.76] — 2026-12-15
+
+### Fixed
+
+- **Captain public profiles:** Active A-6+ Captains Club members are publicly viewable at `/pilots/[id]` even when `isPublic` was never toggled (was causing 404 from Captains Club “View Profile”). Club listing also backfills `isPublic` for those members.
+
 ## [0.28.75] — 2026-12-15
 
 ### Fixed

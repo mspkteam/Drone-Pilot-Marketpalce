@@ -4,6 +4,12 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.74] — 2026-12-15
+
+### Added
+
+- **Founding Pilot badge:** Admin can assign `isFoundingPilot` on a pilot (personnel edit / member profile). Public profile shows the eagle Founding Pilot mark when set.
+
 ## [0.28.73] — 2026-12-15
 
 ### Added

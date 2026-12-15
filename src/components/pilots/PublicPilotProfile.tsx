@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { MembershipRankBadge } from "@/components/membership/MembershipRankBadge";
+import { FoundingPilotBadge } from "@/components/pilots/FoundingPilotBadge";
 import { PublicPilotProfilePdfButton } from "@/components/pilots/PublicPilotProfilePdfButton";
 import { StarRating } from "@/components/reviews/StarRating";
 import { SubscriptionStatusBadge } from "@/components/subscriptions/SubscriptionStatusBadge";
@@ -462,6 +463,12 @@ export function PublicPilotProfile({
           </div>
 
           <aside className="figma-pilot-hero-aside">
+            {pilot.isFoundingPilot ? (
+              <div className="flex flex-col items-center">
+                <FoundingPilotBadge size="lg" />
+              </div>
+            ) : null}
+
             {pilot.highestWing ? (
               <div className="figma-pilot-highest-wing">
                 {pilot.highestWing.imageUrl ? (

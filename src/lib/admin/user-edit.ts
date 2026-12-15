@@ -100,6 +100,7 @@ export async function getUserForAdminEdit(
           licenseCountry: true,
           status: true,
           isPublic: true,
+          isFoundingPilot: true,
           bio: true,
           locationCity: true,
           locationRegion: true,
@@ -139,6 +140,7 @@ export async function getUserForAdminEdit(
           licenseCountry: user.pilotProfile.licenseCountry,
           status: user.pilotProfile.status,
           isPublic: user.pilotProfile.isPublic,
+          isFoundingPilot: user.pilotProfile.isFoundingPilot,
           bio: user.pilotProfile.bio,
           locationCity: user.pilotProfile.locationCity,
           locationRegion: user.pilotProfile.locationRegion,
@@ -173,6 +175,7 @@ export type AdminUserUpdateInput = {
     licenseCountry?: string | null;
     status?: string;
     isPublic?: boolean;
+    isFoundingPilot?: boolean;
     bio?: string | null;
     locationCity?: string | null;
     locationRegion?: string | null;
@@ -324,6 +327,9 @@ export async function updateUserByAdmin(
                   ? false
                   : (input.pilot.isPublic ?? existing.pilotProfile.isPublic),
               }
+            : {}),
+          ...(input.pilot.isFoundingPilot !== undefined
+            ? { isFoundingPilot: input.pilot.isFoundingPilot }
             : {}),
           ...(input.pilot.bio !== undefined
             ? { bio: input.pilot.bio?.trim() || null }

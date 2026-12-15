@@ -31,6 +31,7 @@ export function AdminPersonnelEditModal({
   const [pilotDisplayName, setPilotDisplayName] = useState("");
   const [pilotStatus, setPilotStatus] = useState("approved");
   const [pilotPublic, setPilotPublic] = useState(false);
+  const [pilotFounding, setPilotFounding] = useState(false);
   const [clientContactName, setClientContactName] = useState("");
   const [clientCompanyName, setClientCompanyName] = useState("");
   const [clientPhone, setClientPhone] = useState("");
@@ -63,6 +64,7 @@ export function AdminPersonnelEditModal({
           setPilotDisplayName(u.pilot.displayName);
           setPilotStatus(u.pilot.status);
           setPilotPublic(u.pilot.isPublic);
+          setPilotFounding(u.pilot.isFoundingPilot);
         }
         if (u.client) {
           setClientContactName(u.client.contactName);
@@ -108,6 +110,7 @@ export function AdminPersonnelEditModal({
           displayName: pilotDisplayName,
           status: pilotStatus,
           isPublic: pilotPublic,
+          isFoundingPilot: pilotFounding,
         };
       }
       if (user?.client) {
@@ -265,9 +268,19 @@ export function AdminPersonnelEditModal({
                     />
                     Public directory listing
                   </label>
+                  <label className="admin-personnel-edit-check">
+                    <input
+                      type="checkbox"
+                      checked={pilotFounding}
+                      onChange={(e) => setPilotFounding(e.target.checked)}
+                      disabled={saving}
+                    />
+                    Founding Pilot badge
+                  </label>
                   <p className="admin-personnel-edit-hint">
                     Set <code>pending_review</code> for ToS investigation without
-                    deleting the account.
+                    deleting the account. Founding Pilot shows the eagle badge on
+                    the public profile.
                   </p>
                 </section>
               ) : null}

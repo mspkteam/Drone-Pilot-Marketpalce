@@ -34,6 +34,7 @@ export type AdminMemberDetailDto = {
     licenseCountry: string | null;
     status: string;
     isPublic: boolean;
+    isFoundingPilot: boolean;
     bio: string | null;
     locationCity: string | null;
     locationRegion: string | null;
@@ -305,6 +306,7 @@ export async function getMemberDetailForAdmin(
           licenseCountry: pilot.licenseCountry,
           status: pilot.status,
           isPublic: pilot.isPublic,
+          isFoundingPilot: pilot.isFoundingPilot,
           bio: pilot.bio,
           locationCity: pilot.locationCity,
           locationRegion: pilot.locationRegion,
@@ -367,6 +369,7 @@ export async function getMemberDetailForAdmin(
           licenseCountry: pilot.licenseCountry,
           status: pilot.status,
           isPublic: pilot.isPublic,
+          isFoundingPilot: pilot.isFoundingPilot,
           bio: pilot.bio,
           locationCity: pilot.locationCity,
           locationRegion: pilot.locationRegion,

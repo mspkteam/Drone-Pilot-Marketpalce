@@ -148,6 +148,7 @@ export function renderPublicPilotProfilePdf(
 
     const headerMeta = [
       role,
+      pilot.isFoundingPilot ? "Founding Pilot" : null,
       pilot.callSign ? truncate(pilot.callSign, 24) : null,
       pilot.licenseCountry ? `Licensed in ${pilot.licenseCountry}` : null,
     ]

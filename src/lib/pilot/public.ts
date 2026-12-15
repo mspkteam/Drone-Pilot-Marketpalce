@@ -210,5 +210,6 @@ export async function getPublicPilotById(
     certificates,
     membership,
     instructorListed: profile.instructorAddonActive,
+    isFoundingPilot: profile.isFoundingPilot,
   };
 }

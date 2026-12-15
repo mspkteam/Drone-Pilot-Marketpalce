@@ -4,6 +4,16 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.75] — 2026-12-15
+
+### Fixed
+
+- **Captain's Club directory:** Lists active A-6+ captains (including named demo accounts). Deleted, deactivated, and suspended users are excluded. Seed/QA fixture emails stay hidden.
+
+### Added
+
+- **Captain's Club filters:** Region, specialty, grade, search, sort, result count, and clear filters on the directory.
+
 ## [0.28.74] — 2026-12-15
 
 ### Added

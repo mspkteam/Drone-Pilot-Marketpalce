@@ -196,8 +196,40 @@
 
 @media (min-width: 1024px) {
   .captains-club-directory-toolbar {
-    grid-template-columns: 1.2fr repeat(3, minmax(0, 1fr));
+    grid-template-columns: 1.2fr repeat(4, minmax(0, 1fr));
   }
+}
+
+.captains-club-directory-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  margin: -0.5rem 0 1.5rem;
+}
+
+.captains-club-directory-count {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-text-soft);
+}
+
+.captains-club-clear-filters {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-gold);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.captains-club-clear-filters:hover {
+  text-decoration: underline;
 }
 
 .captains-club-search {

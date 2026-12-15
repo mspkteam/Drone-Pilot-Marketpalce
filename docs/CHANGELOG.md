@@ -4,6 +4,12 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.77] — 2026-12-15
+
+### Fixed
+
+- **Auth waitlist / home links:** Login and register “Join the waitlist” and auth “Back to home” / logo point to `https://www.remoteairservice.com/` (marketing waitlist host), not the Vercel app URL.
+
 ## [0.28.76] — 2026-12-15
 
 ### Fixed

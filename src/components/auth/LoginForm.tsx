@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { PasswordField } from "@/components/ui/PasswordField";
 import { resolvePostLoginRedirect } from "@/lib/auth/permissions";
+import { marketingSiteHref } from "@/lib/marketing/site-url";
 import type { UserRole } from "@/types/roles";
 
 const inputCls = "ras-input mt-1";
@@ -278,9 +279,9 @@ export function LoginForm() {
       {!needsTotp ? (
         <p className="mt-6 text-center text-sm ras-muted">
           No account?{" "}
-          <Link href="/waitlist" className="ras-link">
+          <a href={marketingSiteHref("/")} className="ras-link">
             Join the waitlist
-          </Link>
+          </a>
           {" · "}
           <Link href="/register" className="ras-link">
             Register

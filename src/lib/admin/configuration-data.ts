@@ -53,6 +53,7 @@ export async function getAdminConfigurationData(): Promise<AdminConfigurationDat
     manageRules: persisted.manageRules,
     pilotOverridePreview: persisted.pilotOverridePreview,
     uniformShippingFlatRateUsd: persisted.uniformShippingFlatRateUsd,
+    accountReactivationDays: persisted.accountReactivationDays,
     emailTemplates: [
       {
         id: "welcome-pilot",

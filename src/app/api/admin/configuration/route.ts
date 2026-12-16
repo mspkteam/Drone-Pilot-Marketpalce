@@ -85,6 +85,22 @@ export async function PATCH(request: Request) {
     uniformShippingFlatRateUsd = parsed;
   }
 
+  let accountReactivationDays: number | undefined;
+  if (
+    body.accountReactivationDays !== undefined &&
+    body.accountReactivationDays !== null &&
+    String(body.accountReactivationDays).trim() !== ""
+  ) {
+    const parsed = Number(body.accountReactivationDays);
+    if (!Number.isFinite(parsed)) {
+      return NextResponse.json(
+        { error: "Account reactivation days must be a number." },
+        { status: 400 },
+      );
+    }
+    accountReactivationDays = parsed;
+  }
+
   try {
     const saved = await savePersistedPlatformConfig({
       defaultCommissionRate,
@@ -93,12 +109,14 @@ export async function PATCH(request: Request) {
       pilotOverridePreview: body.pilotOverridePreview,
       security: body.security,
       uniformShippingFlatRateUsd,
+      accountReactivationDays,
     });
 
     return NextResponse.json({
       message: "Configuration saved.",
       defaultCommissionRate: saved.defaultCommissionRate,
       uniformShippingFlatRateUsd: saved.uniformShippingFlatRateUsd,
+      accountReactivationDays: saved.accountReactivationDays,
       persistenceMode: "persisted" as const,
     });
   } catch (error) {

@@ -20,15 +20,17 @@ function envFlagEnabled(value: string | undefined): boolean {
   );
 }
 
-/** Never allow account wipe on Vercel Production, even if flags were set by mistake. */
+/**
+ * True on Vercel Production. Instant delete still requires an explicit env
+ * flag (`ALLOW_TEST_INSTANT_DELETE` or `TEST_INSTANT_DELETE_TOKEN`) — the
+ * production check alone no longer blocks QA wipe when that flag is set.
+ */
 export function isProductionHardenedEnvironment(): boolean {
   return process.env.VERCEL_ENV === "production";
 }
 
 export function isTestInstantDeleteEnabled(): boolean {
-  // Hard stop on live production — mis-set env must not enable wipe.
-  if (isProductionHardenedEnvironment()) return false;
-
+  // Explicit QA flag/token wins (including Production while testing).
   if (envFlagEnabled(process.env.ALLOW_TEST_INSTANT_DELETE)) return true;
   if (process.env.TEST_INSTANT_DELETE_TOKEN?.trim()) return true;
   // Local QA convenience — Preview still requires an explicit flag/token.

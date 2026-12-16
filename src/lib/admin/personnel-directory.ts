@@ -1,3 +1,7 @@
+import {
+  getAccountReactivationDays,
+  gracePeriodElapsedPercent,
+} from "@/lib/account/deactivation";
 import { prisma } from "@/lib/db";
 import type {
   PersonnelDirectoryData,
@@ -90,10 +94,16 @@ function mapStatus(
     isClient?: boolean;
     isEnterprise?: boolean;
     region?: string;
+    graceElapsedPercent?: number | null;
   },
 ): { label: string; tone: PersonnelStatusTone } {
   if (userStatus === "deactivated") {
-    return { label: "DEACTIVATED", tone: "pending" };
+    const pct = options.graceElapsedPercent;
+    return {
+      label:
+        pct != null ? `DEACTIVATED · ${pct}%` : "DEACTIVATED",
+      tone: "pending",
+    };
   }
   if (userStatus === "suspended" || userStatus === "inactive") {
     return { label: "SUSPENDED", tone: "danger" };
@@ -139,6 +149,7 @@ function viewHrefForMember(userId: string): string {
 async function buildRowsFromDatabase(
   isSuperAdmin: boolean,
 ): Promise<PersonnelRow[]> {
+  const graceDays = await getAccountReactivationDays();
   const users = await prisma.user.findMany({
     where: {
       OR: [
@@ -249,12 +260,18 @@ async function buildRowsFromDatabase(
       "Unknown"
     ).toUpperCase();
 
+    const graceElapsed =
+      user.status === "deactivated"
+        ? gracePeriodElapsedPercent(user.deactivatedAt, new Date(), graceDays)
+        : null;
+
     const status = mapStatus(user.status, {
       pilotStatus: pilot?.status,
       clientStatus: client?.status,
       isClient: Boolean(client),
       isEnterprise,
       region,
+      graceElapsedPercent: graceElapsed,
     });
 
     const createdAt = user.createdAt;
@@ -282,6 +299,7 @@ async function buildRowsFromDatabase(
             : "None",
       statusLabel: status.label,
       statusTone: status.tone,
+      graceElapsedPercent: graceElapsed,
       joinedAt: createdAt.toISOString(),
       joinedLabel: formatTimeAgo(createdAt),
       viewHref,

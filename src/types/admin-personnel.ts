@@ -17,6 +17,8 @@ export type PersonnelRow = {
   wingsLabel: string;
   statusLabel: string;
   statusTone: PersonnelStatusTone;
+  /** 0–100 when status is deactivated; null otherwise. */
+  graceElapsedPercent: number | null;
   joinedAt: string;
   joinedLabel: string;
   viewHref: string;

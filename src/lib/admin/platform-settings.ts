@@ -1,3 +1,9 @@
+import {
+  ACCOUNT_REACTIVATION_DAYS_MAX,
+  ACCOUNT_REACTIVATION_DAYS_MIN,
+  clampAccountReactivationDays,
+  DEFAULT_ACCOUNT_REACTIVATION_DAYS,
+} from "@/lib/account/deactivation";
 import { DEFAULT_COMMISSION_RATE } from "@/lib/commission/constants";
 import { prisma } from "@/lib/db";
 import { UNIFORM_SHIPPING_FLAT_RATE } from "@/lib/shop/constants";
@@ -33,6 +39,8 @@ export type PersistedPlatformConfig = {
   security: ConfigSecuritySetting[];
   /** Uniform Shop flat shipping rate in USD. */
   uniformShippingFlatRateUsd: number;
+  /** Deactivated-account grace days before permanent purge. */
+  accountReactivationDays: number;
 };
 
 export function parseShippingRateUsd(value: unknown): number | null {
@@ -237,6 +245,7 @@ export function getDefaultPlatformConfig(): PersistedPlatformConfig {
     pilotOverridePreview: defaultPilotOverride(),
     security: defaultSecurity(),
     uniformShippingFlatRateUsd: UNIFORM_SHIPPING_FLAT_RATE,
+    accountReactivationDays: DEFAULT_ACCOUNT_REACTIVATION_DAYS,
   };
 }
 
@@ -258,6 +267,11 @@ export async function getPersistedPlatformConfig(): Promise<PersistedPlatformCon
         ? shippingParsed
         : defaults.uniformShippingFlatRateUsd;
 
+    const reactivationRaw = Number(parsed.accountReactivationDays);
+    const accountReactivationDays = Number.isFinite(reactivationRaw)
+      ? clampAccountReactivationDays(reactivationRaw)
+      : defaults.accountReactivationDays;
+
     return {
       defaultCommissionRate:
         parsed.defaultCommissionRate ?? defaults.defaultCommissionRate,
@@ -269,6 +283,7 @@ export async function getPersistedPlatformConfig(): Promise<PersistedPlatformCon
         parsed.pilotOverridePreview ?? defaults.pilotOverridePreview,
       security: normalizeSecurity(parsed.security),
       uniformShippingFlatRateUsd: shippingRate,
+      accountReactivationDays,
     };
   } catch {
     return getDefaultPlatformConfig();
@@ -314,6 +329,18 @@ export async function savePersistedPlatformConfig(
   }
   next.uniformShippingFlatRateUsd =
     Math.round(next.uniformShippingFlatRateUsd * 100) / 100;
+
+  next.accountReactivationDays = clampAccountReactivationDays(
+    next.accountReactivationDays ?? DEFAULT_ACCOUNT_REACTIVATION_DAYS,
+  );
+  if (
+    next.accountReactivationDays < ACCOUNT_REACTIVATION_DAYS_MIN ||
+    next.accountReactivationDays > ACCOUNT_REACTIVATION_DAYS_MAX
+  ) {
+    throw new Error(
+      `Account reactivation window must be between ${ACCOUNT_REACTIVATION_DAYS_MIN} and ${ACCOUNT_REACTIVATION_DAYS_MAX} days.`,
+    );
+  }
 
   await prisma.platformSetting.upsert({
     where: { key: SETTINGS_KEY },

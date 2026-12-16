@@ -159,5 +159,6 @@ export async function DELETE(request: Request, context: RouteContext) {
     email: result.email,
     role: result.role,
     mode: result.mode,
+    graceDays: result.graceDays,
   });
 }

@@ -4,6 +4,16 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.78] — 2026-12-16
+
+### Fixed
+
+- **Account deletion:** Admin and member (pilot/client) delete soft-deactivates into a grace window, then cron permanently purges. Admin fleet no longer hard-wipes marketplace members by default. Test instant delete works on Production when `ALLOW_TEST_INSTANT_DELETE=true` so the same email can re-register while QA testing.
+
+### Added
+
+- **Configurable reactivation window:** Admin Configuration → Account deletion grace (days, default 30, adjustable for production). Grace progress shown as a percentage on deactivated personnel. Client settings gain the same deactivate flow as pilots. Purge / release-payments / job-unlock crons verified.
+
 ## [0.28.77] — 2026-12-15
 
 ### Fixed

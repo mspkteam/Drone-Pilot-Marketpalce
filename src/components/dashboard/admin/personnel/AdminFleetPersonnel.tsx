@@ -149,9 +149,14 @@ export function AdminFleetPersonnel({
       : row.role === "pilot"
         ? "pilot"
         : "client";
+    const isMarketplaceMember =
+      !row.isManagementUser &&
+      (row.role === "pilot" || row.role === "client");
     if (
       !window.confirm(
-        `Permanently delete this ${kind} account (${row.name} / ${row.displayId})?\n\nThis removes the login and related profile data. This cannot be undone.`,
+        isMarketplaceMember
+          ? `Deactivate this ${kind} account (${row.name} / ${row.displayId})?\n\nThey enter a grace period and can reactivate by signing in. If not reactivated, the account is permanently deleted automatically.`
+          : `Permanently delete this ${kind} account (${row.name} / ${row.displayId})?\n\nThis removes the login and related profile data. This cannot be undone.`,
       )
     ) {
       return;
@@ -160,13 +165,15 @@ export function AdminFleetPersonnel({
     setActionError(null);
     setActionMessage(null);
     try {
+      // Pilot/client: soft-deactivate (grace + cron purge). Staff: hard delete.
       const endpoint = row.isManagementUser
         ? `/api/admin/management-users/${row.id}`
-        : `/api/admin/users/${row.id}?permanent=1`;
+        : `/api/admin/users/${row.id}`;
       const res = await fetch(endpoint, { method: "DELETE" });
       const json = (await res.json()) as {
         error?: string;
         mode?: "soft" | "hard";
+        graceDays?: number;
       };
       if (!res.ok) {
         setActionError(json.error ?? "Failed to delete account.");
@@ -175,7 +182,7 @@ export function AdminFleetPersonnel({
       setRows((current) => current.filter((item) => item.id !== row.id));
       setActionMessage(
         json.mode === "soft"
-          ? `Deactivated ${kind} account for ${row.name} (30-day grace).`
+          ? `Deactivated ${kind} account for ${row.name} (${json.graceDays ?? 30}-day grace).`
           : `Permanently deleted ${kind} account for ${row.name}.`,
       );
     } catch {

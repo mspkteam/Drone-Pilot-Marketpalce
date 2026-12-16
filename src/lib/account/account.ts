@@ -1,3 +1,4 @@
+import { getAccountReactivationDays } from "@/lib/account/deactivation";
 import { prisma } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { validatePasswordStrength } from "@/lib/auth/validation";
@@ -19,7 +20,10 @@ export async function getAccountForUser(userId: string): Promise<AccountDto | nu
 
   if (!user) return null;
 
-  const unreadNotifications = await getUnreadCount(userId);
+  const [unreadNotifications, accountReactivationDays] = await Promise.all([
+    getUnreadCount(userId),
+    getAccountReactivationDays(),
+  ]);
 
   return {
     id: user.id,
@@ -28,6 +32,7 @@ export async function getAccountForUser(userId: string): Promise<AccountDto | nu
     status: user.status,
     createdAt: user.createdAt.toISOString(),
     unreadNotifications,
+    accountReactivationDays,
   };
 }
 

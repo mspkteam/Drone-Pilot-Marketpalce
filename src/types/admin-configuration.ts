@@ -88,4 +88,6 @@ export type AdminConfigurationDataDto = {
   persistenceMode: "preview" | "persisted";
   /** Uniform Shop flat shipping rate in USD. */
   uniformShippingFlatRateUsd: number;
+  /** Days before a deactivated account is permanently purged (1–365). */
+  accountReactivationDays: number;
 };

@@ -36,7 +36,8 @@ export function AdminMemberDetailView({
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteNotice, setDeleteNotice] = useState<string | null>(null);
-  const { account, pilotDetail, clientDetail } = member;
+  const { account, pilotDetail, clientDetail, deletionGrace } = member;
+  const graceDays = deletionGrace?.days ?? 30;
 
   const backHref =
     searchParams.get("from") === "pilots" ||
@@ -61,7 +62,7 @@ export function AdminMemberDetailView({
     if (
       !window.confirm(
         isMember
-          ? `Deactivate ${member.displayName} (${account.email})?\n\nThey enter a 30-day grace period and can reactivate by signing in. If not reactivated, the account is permanently deleted automatically.`
+          ? `Deactivate ${member.displayName} (${account.email})?\n\nThey enter a ${graceDays}-day grace period and can reactivate by signing in. If not reactivated, the account is permanently deleted automatically.`
           : `Permanently delete ${member.displayName} (${account.email})?\n\nThis removes the login and related profile data. This cannot be undone.`,
       )
     ) {
@@ -79,14 +80,16 @@ export function AdminMemberDetailView({
       const json = (await res.json()) as {
         error?: string;
         mode?: "soft" | "hard";
+        graceDays?: number;
       };
       if (!res.ok) {
         setDeleteError(json.error ?? "Failed to delete account.");
         return;
       }
       if (json.mode === "soft") {
+        const days = json.graceDays ?? graceDays;
         setDeleteNotice(
-          "Account deactivated. Member can reactivate by signing in within 30 days; otherwise it is permanently deleted.",
+          `Account deactivated. Member can reactivate by signing in within ${days} days; otherwise it is permanently deleted.`,
         );
         router.refresh();
         return;
@@ -151,12 +154,22 @@ export function AdminMemberDetailView({
               {deleting
                 ? "Working…"
                 : account.role === "pilot" || account.role === "client"
-                  ? "Deactivate (30-day grace)"
+                  ? `Deactivate (${graceDays}-day grace)`
                   : "Delete account"}
             </button>
           ) : null}
         </div>
       </div>
+      {account.status === "deactivated" &&
+      deletionGrace?.elapsedPercent != null ? (
+        <p className="admin-personnel-banner-success" role="status">
+          Grace period {deletionGrace.elapsedPercent}% elapsed
+          {deletionGrace.remainingPercent != null
+            ? ` · ${deletionGrace.remainingPercent}% remaining`
+            : ""}{" "}
+          ({graceDays} days total).
+        </p>
+      ) : null}
       {deleteError ? (
         <p className="admin-personnel-banner-error" role="alert">
           {deleteError}

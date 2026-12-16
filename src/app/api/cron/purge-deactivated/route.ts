@@ -3,7 +3,7 @@ import { purgeExpiredDeactivatedAccounts } from "@/lib/account/deactivation";
 import { requireCronAuth } from "@/lib/security/cron-auth";
 
 /**
- * Permanently delete users whose 30-day reactivation window has ended.
+ * Permanently delete users whose reactivation window (platform setting) has ended.
  * Protect with CRON_SECRET (Authorization: Bearer <secret>).
  */
 export async function GET(request: Request) {

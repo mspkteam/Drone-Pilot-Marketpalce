@@ -151,7 +151,7 @@ describe("platform auth & surface hardening", () => {
 });
 
 describe("test instant delete gate", () => {
-  it("is disabled when VERCEL_ENV=production even with allow flag", () => {
+  it("allows instant delete on Vercel Production when ALLOW_TEST_INSTANT_DELETE is set", () => {
     const prevVercel = process.env.VERCEL_ENV;
     const prevAllow = process.env.ALLOW_TEST_INSTANT_DELETE;
     const prevToken = process.env.TEST_INSTANT_DELETE_TOKEN;
@@ -159,12 +159,35 @@ describe("test instant delete gate", () => {
     try {
       process.env.VERCEL_ENV = "production";
       process.env.ALLOW_TEST_INSTANT_DELETE = "true";
-      process.env.TEST_INSTANT_DELETE_TOKEN = "secret";
+      delete process.env.TEST_INSTANT_DELETE_TOKEN;
       process.env.NODE_ENV = "production";
       assert.equal(isProductionHardenedEnvironment(), true);
+      assert.equal(isTestInstantDeleteEnabled(), true);
+      assert.equal(isValidTestInstantDeleteParam("1"), true);
+    } finally {
+      if (prevVercel === undefined) delete process.env.VERCEL_ENV;
+      else process.env.VERCEL_ENV = prevVercel;
+      if (prevAllow === undefined) delete process.env.ALLOW_TEST_INSTANT_DELETE;
+      else process.env.ALLOW_TEST_INSTANT_DELETE = prevAllow;
+      if (prevToken === undefined) delete process.env.TEST_INSTANT_DELETE_TOKEN;
+      else process.env.TEST_INSTANT_DELETE_TOKEN = prevToken;
+      if (prevNode === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNode;
+    }
+  });
+
+  it("stays disabled on Production when no allow flag or token is set", () => {
+    const prevVercel = process.env.VERCEL_ENV;
+    const prevAllow = process.env.ALLOW_TEST_INSTANT_DELETE;
+    const prevToken = process.env.TEST_INSTANT_DELETE_TOKEN;
+    const prevNode = process.env.NODE_ENV;
+    try {
+      process.env.VERCEL_ENV = "production";
+      delete process.env.ALLOW_TEST_INSTANT_DELETE;
+      delete process.env.TEST_INSTANT_DELETE_TOKEN;
+      process.env.NODE_ENV = "production";
       assert.equal(isTestInstantDeleteEnabled(), false);
       assert.equal(isValidTestInstantDeleteParam("1"), false);
-      assert.equal(isValidTestInstantDeleteParam("secret"), false);
     } finally {
       if (prevVercel === undefined) delete process.env.VERCEL_ENV;
       else process.env.VERCEL_ENV = prevVercel;

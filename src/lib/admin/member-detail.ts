@@ -1,3 +1,8 @@
+import {
+  getAccountReactivationDays,
+  gracePeriodElapsedPercent,
+  gracePeriodRemainingPercent,
+} from "@/lib/account/deactivation";
 import { prisma } from "@/lib/db";
 import {
   mapPersonnelClientRoleLabel,
@@ -27,6 +32,13 @@ export type AdminMemberDetailDto = {
   account: AdminUserEditDto;
   displayName: string;
   roleLabel: string;
+  /** Deletion grace window + progress when account is deactivated. */
+  deletionGrace: {
+    days: number;
+    deactivatedAt: string | null;
+    elapsedPercent: number | null;
+    remainingPercent: number | null;
+  };
   pilotDetail: {
     profileId: string;
     displayName: string;
@@ -357,10 +369,29 @@ export async function getMemberDetailForAdmin(
       })
     : [];
 
+  const graceDays = await getAccountReactivationDays();
+  const deletionGrace = {
+    days: graceDays,
+    deactivatedAt: user.deactivatedAt?.toISOString() ?? null,
+    elapsedPercent:
+      user.status === "deactivated"
+        ? gracePeriodElapsedPercent(user.deactivatedAt, new Date(), graceDays)
+        : null,
+    remainingPercent:
+      user.status === "deactivated"
+        ? gracePeriodRemainingPercent(
+            user.deactivatedAt,
+            new Date(),
+            graceDays,
+          )
+        : null,
+  };
+
   return {
     account,
     displayName,
     roleLabel,
+    deletionGrace,
     pilotDetail: pilot
       ? {
           profileId: pilot.id,

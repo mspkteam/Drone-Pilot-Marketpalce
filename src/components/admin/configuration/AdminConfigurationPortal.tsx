@@ -152,6 +152,7 @@ export function AdminConfigurationPortal({ canManage }: AdminConfigurationPortal
   const [gradeRates, setGradeRates] = useState<ConfigCommissionRow[]>([]);
   const [manageRules, setManageRules] = useState<ConfigCommissionRow[]>([]);
   const [shippingRateUsd, setShippingRateUsd] = useState("12");
+  const [reactivationDays, setReactivationDays] = useState("30");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -170,6 +171,7 @@ export function AdminConfigurationPortal({ canManage }: AdminConfigurationPortal
         setGradeRates(json.gradeRates);
         setManageRules(json.manageRules);
         setShippingRateUsd(String(json.uniformShippingFlatRateUsd ?? 12));
+        setReactivationDays(String(json.accountReactivationDays ?? 30));
       }
     } catch {
       setError("Failed to load configuration.");
@@ -198,6 +200,7 @@ export function AdminConfigurationPortal({ canManage }: AdminConfigurationPortal
           security: data.security,
           pilotOverridePreview: data.pilotOverridePreview,
           uniformShippingFlatRateUsd: shippingRateUsd,
+          accountReactivationDays: reactivationDays,
         }),
       });
       const json = (await res.json()) as { message?: string; error?: string };
@@ -386,6 +389,37 @@ export function AdminConfigurationPortal({ canManage }: AdminConfigurationPortal
               ) : (
                 <span className="admin-config-value-pill">
                   ${data?.uniformShippingFlatRateUsd ?? 12}
+                </span>
+              )}
+            </li>
+          </ul>
+
+          <h3 className="admin-config-section-title">Account deletion grace</h3>
+          <ul className="admin-config-rows">
+            <li className="admin-config-row">
+              <div className="admin-config-row-copy">
+                <p className="admin-config-row-label">
+                  Reactivation window (days)
+                </p>
+                <p className="admin-config-row-desc">
+                  After admin or member deactivation, accounts can sign in again
+                  within this window. Cron permanently deletes them afterward.
+                  Progress is tracked as a percentage of this window.
+                </p>
+              </div>
+              {canManage ? (
+                <input
+                  type="number"
+                  min={1}
+                  max={365}
+                  className="admin-config-inline-input"
+                  value={reactivationDays}
+                  onChange={(event) => setReactivationDays(event.target.value)}
+                  aria-label="Account reactivation window in days"
+                />
+              ) : (
+                <span className="admin-config-value-pill">
+                  {data?.accountReactivationDays ?? 30} days
                 </span>
               )}
             </li>

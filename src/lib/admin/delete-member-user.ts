@@ -9,11 +9,12 @@ export type DeleteMemberUserResult =
       email: string;
       role: string;
       mode: "soft" | "hard";
+      graceDays?: number;
     }
   | { ok: false; error: string; status: 400 | 403 | 404 };
 
 /**
- * Pilot/client: soft-deactivate (30-day reactivation window, then cron purge)
+ * Pilot/client: soft-deactivate (configurable reactivation window, then cron purge)
  * unless `forceHard` / `allowSelf` is set for a permanent wipe.
  * Admin/moderator: hard-delete related rows. Cannot delete self or Super Admin
  * unless `allowSelf` is set (testing instant hard-delete for pilot/client only).
@@ -58,16 +59,19 @@ export async function deleteMemberUser(
     };
   }
 
-  // QA: admin “delete” for members starts a 30-day grace period unless permanent wipe.
+  // Admin “delete” for members starts a grace period unless permanent wipe.
   if (
     !forceHard &&
     (target.role === "pilot" || target.role === "client")
   ) {
+    const { getAccountReactivationDays } = await import(
+      "@/lib/account/deactivation"
+    );
+    const graceDays = await getAccountReactivationDays();
     if (target.status === "deactivated") {
       return {
         ok: false,
-        error:
-          "Account is already in the 30-day grace period. Reactivate from login or wait for automatic permanent deletion.",
+        error: `Account is already in the ${graceDays}-day grace period. Reactivate from login or wait for automatic permanent deletion.`,
         status: 400,
       };
     }
@@ -78,6 +82,7 @@ export async function deleteMemberUser(
       email: target.email,
       role: target.role,
       mode: "soft",
+      graceDays,
     };
   }
 

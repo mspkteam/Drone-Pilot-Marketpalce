@@ -650,7 +650,7 @@ export function PilotAccountSettings() {
                 <p className="pilot-settings-danger-title">Delete account</p>
                 <p className="pilot-settings-danger-copy">
                   Account deletion removes the profile from client visibility. You can
-                  reactivate within 30 days and retain your grade. After 30 days the
+                  reactivate within the grace window and retain your grade. After that the
                   account is permanently removed.
                 </p>
               </div>
@@ -669,6 +669,8 @@ export function PilotAccountSettings() {
       <PilotDeactivateModal
         open={deactivateOpen}
         submitting={deactivating}
+        graceDays={account?.accountReactivationDays ?? 30}
+        accountLabel="pilot"
         onCancel={() => setDeactivateOpen(false)}
         onConfirm={handleDeactivateConfirm}
       />

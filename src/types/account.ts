@@ -7,4 +7,6 @@ export type AccountDto = {
   status: string;
   createdAt: string;
   unreadNotifications: number;
+  /** Configured grace days before permanent purge after deactivation. */
+  accountReactivationDays: number;
 };

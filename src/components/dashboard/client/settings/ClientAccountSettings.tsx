@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { signOut } from "next-auth/react";
 import { useCallback, useEffect, useState } from "react";
 import {
   clientDtoToFormState,
   clientFormToPayload,
   type ClientFormState,
 } from "@/components/client/ClientProfileFormFields";
+import { PilotDeactivateModal } from "@/components/dashboard/pilot/settings/PilotDeactivateModal";
 import {
   CLIENT_NOTIFICATION_DEFAULTS,
   CLIENT_NOTIFICATION_ROWS,
@@ -41,6 +43,8 @@ export function ClientAccountSettings() {
   const [changingPassword, setChangingPassword] = useState(false);
   const [inviteCode, setInviteCode] = useState<string | null>(null);
   const [inviteCopied, setInviteCopied] = useState(false);
+  const [deactivateOpen, setDeactivateOpen] = useState(false);
+  const [deactivating, setDeactivating] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -176,6 +180,25 @@ export function ClientAccountSettings() {
       setError("Password update failed.");
     } finally {
       setChangingPassword(false);
+    }
+  }
+
+  async function handleDeactivateConfirm() {
+    setDeactivating(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const res = await fetch("/api/account/deactivate", { method: "POST" });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setError(data.error ?? "Could not deactivate account.");
+        setDeactivating(false);
+        return;
+      }
+      await signOut({ callbackUrl: "/login" });
+    } catch {
+      setError("Could not deactivate account.");
+      setDeactivating(false);
     }
   }
 
@@ -524,6 +547,31 @@ export function ClientAccountSettings() {
       <section className="client-settings-card">
         <AccountTwoFactorPanel title="Authenticator app (2FA)" />
       </section>
+
+      <section className="client-settings-card">
+        <h2 className="client-settings-card-title">Delete account</h2>
+        <p className="client-settings-card-hint">
+          Deactivation hides your account. You can sign in again within{" "}
+          {account.accountReactivationDays} days to restore it. After that the
+          account is permanently deleted.
+        </p>
+        <button
+          type="button"
+          className="client-settings-secondary-btn"
+          onClick={() => setDeactivateOpen(true)}
+        >
+          Deactivate account
+        </button>
+      </section>
+
+      <PilotDeactivateModal
+        open={deactivateOpen}
+        submitting={deactivating}
+        graceDays={account.accountReactivationDays}
+        accountLabel="client"
+        onCancel={() => setDeactivateOpen(false)}
+        onConfirm={() => void handleDeactivateConfirm()}
+      />
     </div>
   );
 }

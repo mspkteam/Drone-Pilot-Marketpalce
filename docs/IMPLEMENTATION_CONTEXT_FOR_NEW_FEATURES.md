@@ -118,20 +118,20 @@ When annual membership expires without renewal:
 
 Jobs require **admin approval** before marketplace release (when approval flow enabled).
 
-| Grade | Visibility delay after approval | Can apply / propose |
-|-------|--------------------------------|---------------------|
-| A-1 Student | 48 hours | **No** |
-| A-2 Junior Flight Officer | 36 hours | Yes |
-| A-3 Flight Officer | 24 hours | Yes |
-| A-4 Senior Flight Officer | 12 hours | Yes |
-| A-5 First Officer | 6 hours | Yes |
-| A-6 Captain | Immediate | Yes |
+| Grade | Visibility delay after approval | Monthly proposals |
+|-------|--------------------------------|-------------------|
+| A-1 Student | 48 hours | **3** |
+| A-2 Junior Flight Officer | 36 hours | **10** |
+| A-3 Flight Officer | 24 hours | **30** |
+| A-4 Senior Flight Officer | 12 hours | Unlimited |
+| A-5 First Officer | 6 hours | Unlimited |
+| A-6 Captain | Immediate | Unlimited |
 
 Formula: `visibleAt = job.approvedAt + tier.jobVisibilityDelayHours`
 
-Pilot may apply only when: job visible + grade allows apply + credentials valid.
+Pilot may apply only when: job visible + grade allows apply + monthly quota remaining + credentials valid.
 
-**Backend:** `MEMBERSHIP_TIER_DEFINITIONS` + `membership.ts` — delays and A-1 `canApply: false` already match. Marketing/Figma pricing copy may still conflict — realign separately.
+**Backend:** `MEMBERSHIP_TIER_DEFINITIONS` + `membership.ts` + `proposal-quota.ts` — aligned with Fast Forward catalog.
 
 ---
 

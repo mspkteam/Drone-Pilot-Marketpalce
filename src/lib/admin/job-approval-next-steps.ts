@@ -4,7 +4,7 @@ export const JOB_APPROVAL_VISIBILITY_STEPS = [
   "Mission status becomes Open.",
   "Client is notified that the mission was approved.",
   "Pilots see the mission by grade delay: A-1 48h · A-2 36h · A-3 24h · A-4 12h · A-5 6h · A-6 immediate.",
-  "A-1 may view after their delay but cannot submit proposals (A-2+ when visible).",
+  "A-1 may bid after their delay within the monthly proposal quota (3 / month).",
   "Proposals start only after a grade’s visibility window opens.",
 ] as const;
 

@@ -156,7 +156,7 @@ const GRADE_PILOTS = [
     displayName: "Demo A-1 Student",
     tierCode: "A1_STUDENT",
     city: "Austin",
-    bio: "Student member — can view jobs after 48h, cannot bid.",
+    bio: "Student member — can view jobs after 48h, up to 3 proposals per month.",
     services: ["aerial_video"],
   },
   {

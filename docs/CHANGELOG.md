@@ -4,6 +4,12 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.79] — 2026-12-17
+
+### Fixed
+
+- **A-1 Student bidding:** Fast Forward shows “3 proposals / month” but A-1 was hard-blocked from bidding. A-1 can now bid when jobs are visible, capped at **3 proposals per calendar month** (A-2: 10, A-3: 30, A-4+: unlimited). Seed updates `canApply` on deploy.
+
 ## [0.28.78] — 2026-12-16
 
 ### Fixed

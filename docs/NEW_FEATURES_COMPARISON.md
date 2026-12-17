@@ -160,7 +160,7 @@
 |----------|-------|
 | **P0 — Docs (this task)** | NEW_FEATURES_COMPARISON, IMPLEMENTATION_CONTEXT, FUNCTIONALITY_WIRING_PLAN, BUILD_CONTROL additions, cursor business-rules module |
 | **P1 — Core marketplace** | Client jobs → admin approve → pilot visibility → proposals → accept → booking (see FUNCTIONALITY_WIRING_PLAN phases 2–7) |
-| **P1 — Business rules in flow** | A-1 no apply, client chat initiation, proposal +20%, 15% commission on payout |
+| **P1 — Business rules in flow** | A-1 3 proposals/month, client chat initiation, proposal +20%, 15% commission on payout |
 | **P2 — Membership billing** | $99.99/yr, Fast Forward one-time, upgrade difference, lapse/reactivation |
 | **P2 — Governance** | Uniform policy, sanctions, Captain's Club page |
 | **P3 — Post-launch** | Commission buyout, Squadron Vote, Remote Rescue, A-7–A-10 |

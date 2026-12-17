@@ -30,7 +30,7 @@ Not the same as profile approval status.
 Live marketplace grades **A-1 … A-6** (Student → Captain) via `SubscriptionPlan.code` / active `PilotSubscription`.  
 Honorary **A-7 … A-10** (Senior Captain → Commodore) are Super Admin invitation only.
 
-Affects: job visibility delay, propose eligibility (A-1 cannot propose), Captain’s Club, instructor eligibility (A-4+).
+Affects: job visibility delay, monthly proposal quotas (A-1: 3, A-2: 10, A-3: 30, A-4+: unlimited), Captain’s Club, instructor eligibility (A-4+).
 
 ## 4. Provider organizational roles (real appointments)
 

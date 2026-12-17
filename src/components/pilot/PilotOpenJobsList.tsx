@@ -79,7 +79,7 @@ export function PilotOpenJobsList() {
           {data.membership.jobVisibilityDelayHours === 0
             ? "immediately"
             : `${data.membership.jobVisibilityDelayHours}h after admin approval`}
-          {data.membership.canApply ? "" : " · bidding requires A-2 or higher"}
+          {data.membership.canApply ? "" : " · bidding unavailable for your grade"}
         </p>
       ) : null}
 

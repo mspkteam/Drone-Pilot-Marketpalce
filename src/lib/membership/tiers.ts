@@ -16,13 +16,13 @@ export const LIVE_MEMBERSHIP_TIER_DEFINITIONS = [
     priceYearly: priceYearlyForTier("A1_STUDENT"),
     jobVisibilityDelayHours: 48,
     canViewJobs: true,
-    canApply: false,
+    canApply: true,
     instructorEligible: false,
     sortOrder: 1,
     honorary: false as const,
     features: [
       "View approved jobs 48 hours after posting",
-      "View-only — upgrade to A-2+ to submit bids",
+      "3 proposals / month",
       "Training-tier marketplace access",
     ],
   },
@@ -39,7 +39,7 @@ export const LIVE_MEMBERSHIP_TIER_DEFINITIONS = [
     honorary: false as const,
     features: [
       "View jobs 36 hours after approval",
-      "Submit bids and applications",
+      "10 proposals / month",
       "Standard marketplace access",
     ],
   },
@@ -56,7 +56,8 @@ export const LIVE_MEMBERSHIP_TIER_DEFINITIONS = [
     honorary: false as const,
     features: [
       "View jobs 24 hours after approval",
-      "Submit bids and applications",
+      "30 proposals / month",
+      "Visible in client search results",
     ],
   },
   {
@@ -72,7 +73,7 @@ export const LIVE_MEMBERSHIP_TIER_DEFINITIONS = [
     honorary: false as const,
     features: [
       "View jobs 12 hours after approval",
-      "Submit bids and applications",
+      "Proposals: Unlimited",
       "Instructor-eligible tier",
     ],
   },
@@ -89,7 +90,7 @@ export const LIVE_MEMBERSHIP_TIER_DEFINITIONS = [
     honorary: false as const,
     features: [
       "View jobs 6 hours after approval",
-      "Submit bids and applications",
+      "Proposals: Unlimited",
       "Instructor-eligible tier",
     ],
   },
@@ -106,7 +107,7 @@ export const LIVE_MEMBERSHIP_TIER_DEFINITIONS = [
     honorary: false as const,
     features: [
       "Immediate job visibility on approval",
-      "Submit bids and applications",
+      "Proposals: Unlimited",
       "Instructor-eligible tier",
       "Highest marketplace priority tier",
     ],

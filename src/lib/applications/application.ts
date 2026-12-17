@@ -65,8 +65,8 @@ function clientDisplayName(
   return profile.companyName?.trim() || profile.contactName?.trim() || "Client";
 }
 
-const A1_APPLY_MESSAGE =
-  "Your A-1 Student tier allows job viewing after 48 hours, but bidding requires upgrading to A-2 or higher.";
+const APPLY_BLOCKED_FALLBACK =
+  "Bidding is not available for this mission with your current membership.";
 
 export type PilotJobsQueryFilters = {
   q?: string;
@@ -81,8 +81,10 @@ function jobApplyBlockedReason(
   canApply: boolean,
 ): string | null {
   if (canApply) return null;
-  if (!tier.canApply) return A1_APPLY_MESSAGE;
-  return "Bidding is not available for this mission with your current tier.";
+  if (!tier.canApply) {
+    return "Your membership tier does not allow submitting proposals.";
+  }
+  return APPLY_BLOCKED_FALLBACK;
 }
 
 function filterOpenJob(
@@ -258,7 +260,7 @@ export async function listOpenJobsForPilot(
       canApply: tier.canApply,
       instructorEligible: tier.instructorEligible,
     },
-    applyBlockedMessage: tier.canApply ? null : A1_APPLY_MESSAGE,
+    applyBlockedMessage: tier.canApply ? null : APPLY_BLOCKED_FALLBACK,
   };
 }
 
@@ -333,9 +335,9 @@ export async function getOpenJobForPilot(
     } else if (!tier) {
       applyBlockedMessage = "Active membership is required to bid on jobs.";
     } else if (!applyCheck.allowed) {
-      applyBlockedMessage = applyCheck.reason ?? A1_APPLY_MESSAGE;
+      applyBlockedMessage = applyCheck.reason ?? APPLY_BLOCKED_FALLBACK;
     } else {
-      applyBlockedMessage = A1_APPLY_MESSAGE;
+      applyBlockedMessage = APPLY_BLOCKED_FALLBACK;
     }
   }
 

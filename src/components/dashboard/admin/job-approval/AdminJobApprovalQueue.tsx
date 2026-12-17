@@ -336,7 +336,7 @@ export function AdminJobApprovalQueue({ initialData }: AdminJobApprovalQueueProp
             <p className="admin-job-approval-notice-copy">
               {actionNotice.title}
               {actionNotice.mode === "approve"
-                ? " — now Open. Grade visibility delays are active; A-1 cannot bid."
+                ? " — now Open. Grade visibility delays are active; A-1 may bid within monthly quota."
                 : " — client notified. They can edit and resubmit."}
             </p>
           </div>

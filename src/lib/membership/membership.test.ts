@@ -103,11 +103,11 @@ describe("membership job visibility", () => {
     );
   });
 
-  it("A-1 Student cannot submit a bid after job is visible", () => {
+  it("A-1 Student can submit a bid after job is visible (quota enforced separately)", () => {
     const tier = tierFromCode("A1_STUDENT");
     const now = new Date("2026-06-03T12:00:00.000Z");
     assert.equal(canPilotViewJob(tier, openJob(), now), true);
-    assert.equal(canPilotApplyToJob(tier, openJob(), now), false);
+    assert.equal(canPilotApplyToJob(tier, openJob(), now), true);
   });
 
   it("A-2 and above can bid only after visibility delay", () => {

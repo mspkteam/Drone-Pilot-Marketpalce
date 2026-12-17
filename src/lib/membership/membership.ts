@@ -174,9 +174,21 @@ export async function canPilotApplyToJobById(
   if (!tier.canApply) {
     return {
       allowed: false,
-      reason:
-        "Your A-1 Student tier allows job viewing after 48 hours, but bidding requires upgrading to A-2 or higher.",
+      reason: "Your membership tier does not allow submitting proposals.",
     };
+  }
+
+  const { checkMonthlyProposalQuota } = await import(
+    "@/lib/membership/proposal-quota"
+  );
+  const quota = await checkMonthlyProposalQuota(
+    pilotProfileId,
+    tier.code,
+    now,
+    tier.name,
+  );
+  if (!quota.allowed) {
+    return { allowed: false, reason: quota.reason };
   }
 
   return { allowed: true };

@@ -38,10 +38,7 @@ export async function countSubmittedProposalsThisMonth(
     where: {
       pilotProfileId,
       status: { not: "draft" },
-      OR: [
-        { submittedAt: { gte: since } },
-        { AND: [{ submittedAt: { equals: null } }, { createdAt: { gte: since } }] },
-      ],
+      submittedAt: { gte: since },
     },
   });
 }

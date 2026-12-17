@@ -40,7 +40,7 @@ export async function countSubmittedProposalsThisMonth(
       status: { not: "draft" },
       OR: [
         { submittedAt: { gte: since } },
-        { submittedAt: null, createdAt: { gte: since } },
+        { AND: [{ submittedAt: { equals: null } }, { createdAt: { gte: since } }] },
       ],
     },
   });

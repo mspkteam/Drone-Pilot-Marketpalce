@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { FormField, inputClassName } from "@/components/ui/FormField";
 import { VERIFICATION_MAX_BYTES } from "@/lib/verification/constants";
 import { getVerificationTypeLabel } from "@/lib/verification/status";
+import { submitPilotVerificationFile } from "@/lib/verification/upload-browser";
 import type { VerificationDto, VerificationType } from "@/types/verification";
 import { VERIFICATION_TYPES } from "@/types/verification";
 
@@ -55,8 +56,6 @@ export function PilotVerificationsPanel() {
     setSuccess(null);
 
     try {
-      let res: Response;
-
       if (mode === "upload") {
         if (!file) {
           setError("Choose a PDF or image file to upload.");
@@ -71,26 +70,33 @@ export function PilotVerificationsPanel() {
           return;
         }
 
-        const formData = new FormData();
-        formData.set("type", type);
-        formData.set("file", file);
-        if (notes.trim()) formData.set("notes", notes.trim());
+        const uploaded = await submitPilotVerificationFile({
+          type,
+          notes: notes.trim() || null,
+          file,
+        });
+        if (!uploaded.ok) {
+          setError(uploaded.error);
+          return;
+        }
 
-        res = await fetch("/api/pilot/verifications", {
-          method: "POST",
-          body: formData,
-        });
-      } else {
-        res = await fetch("/api/pilot/verifications", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            type,
-            documentUrl,
-            notes: notes || null,
-          }),
-        });
+        setSuccess("Verification submitted for admin review.");
+        setFile(null);
+        setDocumentUrl("");
+        setNotes("");
+        await load();
+        return;
       }
+
+      const res = await fetch("/api/pilot/verifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type,
+          documentUrl,
+          notes: notes || null,
+        }),
+      });
 
       const data = await res.json();
       if (!res.ok) {

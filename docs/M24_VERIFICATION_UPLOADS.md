@@ -1,6 +1,6 @@
 # M24 — Verification File Uploads
 
-**Version:** 0.22.0  
+**Version:** 0.28.82  
 **Depends on:** M14 (Verification System), M03, M13
 
 ## Overview
@@ -24,11 +24,13 @@ At least one of `documentUrl` or `documentFileName` is required on submit.
 
 | Method | Path | Role |
 |--------|------|------|
-| POST | `/api/pilot/verifications` | JSON (link) or `multipart/form-data` (file) |
+| POST | `/api/pilot/verifications/uploads` | Start a chunked file upload |
+| PUT | `/api/pilot/verifications/uploads/[uploadId]/chunks/[index]` | Upload one 3 MB chunk |
+| POST | `/api/pilot/verifications` | JSON `uploadId` (assembled file), JSON (link), or `multipart/form-data` (small-file fallback) |
 | GET | `/api/pilot/verifications/[id]/document` | Pilot owner |
 | GET | `/api/admin/verifications/[id]/document` | Moderator+ |
 
-Multipart fields: `type`, `file`, optional `notes`, optional `documentUrl` (if no file).
+The dashboard uploads files in 3 MB chunks so production hosts can accept the full 10 MB limit. Each request stays under the ~4.5 MB serverless body cap. Multipart fields remain: `type`, `file`, optional `notes`, optional `documentUrl` (if no file).
 
 ## Security
 

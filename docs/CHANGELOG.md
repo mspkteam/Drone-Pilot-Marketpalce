@@ -4,6 +4,12 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.82] — 2026-12-21
+
+### Fixed
+
+- **Verification uploads:** Pilot files are sent in chunks so production can accept the full **10 MB** limit. A single request body above about 4.5 MB is rejected by the host.
+
 ## [0.28.81] — 2026-12-21
 
 ### Fixed

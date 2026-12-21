@@ -15,6 +15,7 @@ import {
   type PilotVerificationDocumentCard,
 } from "@/lib/pilot/verification-documents-catalog";
 import { VERIFICATION_MAX_BYTES } from "@/lib/verification/constants";
+import { submitPilotVerificationFile } from "@/lib/verification/upload-browser";
 import type { VerificationDto } from "@/types/verification";
 
 function DocumentStackIcon() {
@@ -150,21 +151,16 @@ export function PilotVerificationDocumentsView() {
     const notes = `${catalogTag(activeCatalogId)} ${card.title}`;
 
     try {
-      const formData = new FormData();
-      formData.set("type", card.apiType);
-      formData.set("file", file);
-      formData.set("notes", notes);
-
-      const res = await fetch("/api/pilot/verifications", {
-        method: "POST",
-        body: formData,
+      const result = await submitPilotVerificationFile({
+        type: card.apiType,
+        notes,
+        file,
       });
-      const data = await res.json();
 
-      if (!res.ok) {
+      if (!result.ok) {
         setCardErrors((prev) => ({
           ...prev,
-          [activeCatalogId]: data.error ?? "Upload failed.",
+          [activeCatalogId]: result.error,
         }));
       } else {
         setSuccess(

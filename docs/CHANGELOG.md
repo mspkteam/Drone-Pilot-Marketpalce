@@ -4,6 +4,14 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.81] — 2026-12-21
+
+### Fixed
+
+- **Support tickets:** Admin replies now leave the ticket **pending** (open for follow-up) instead of treating the thread as finished. Tickets are not auto-closed after 5 minutes; leftover inactivity-close API calls no longer close the chat.
+- **Pilot settings:** Page heading is **General Profile Settings**.
+- **Verification copy:** Required-document notice no longer ties uploads to A-4+. EASA path labels aircraft registration as **EASA Aircraft Registration**. Verification uploads accept files up to **10 MB**.
+
 ## [0.28.80] — 2026-12-21
 
 ### Fixed

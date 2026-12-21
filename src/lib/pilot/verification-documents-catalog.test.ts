@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   PILOT_VERIFICATION_DOCUMENTS,
   approvedProfileCredentials,
+  catalogCopyForPath,
   catalogTag,
   computeVerificationProgress,
   isCatalogVisibleForPath,
@@ -138,7 +139,22 @@ describe("verification documents catalog", () => {
     );
   });
 
-  it("A-4+ progress counts only ID, pilot cert, and aircraft registration", () => {
+  it("labels shared aircraft registration for the EASA path", () => {
+    const registration = PILOT_VERIFICATION_DOCUMENTS.find(
+      (d) => d.catalogId === "faa_aircraft_registration",
+    );
+    assert.ok(registration);
+    assert.equal(
+      catalogCopyForPath(registration, "faa").title,
+      "FAA Aircraft Registration",
+    );
+    assert.equal(
+      catalogCopyForPath(registration, "easa").title,
+      "EASA Aircraft Registration",
+    );
+  });
+
+  it("required progress counts only ID, pilot cert, and aircraft registration", () => {
     const cards = mapVerificationsToDocumentCards([]);
     const faaEmpty = computeVerificationProgress(cards, "faa");
     assert.equal(faaEmpty.requiredUnitCount, 4);

@@ -64,7 +64,9 @@ export function PilotVerificationsPanel() {
           return;
         }
         if (file.size > VERIFICATION_MAX_BYTES) {
-          setError("File must be 5 MB or smaller.");
+          setError(
+            `File must be ${VERIFICATION_MAX_BYTES / (1024 * 1024)} MB or smaller.`,
+          );
           setSubmitting(false);
           return;
         }
@@ -112,7 +114,7 @@ export function PilotVerificationsPanel() {
       <section className="rounded-lg border border-border bg-surface-elevated p-5">
         <h2 className="text-lg font-semibold">Submit verification</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Upload a PDF or image (max 5 MB), or provide a secure document link.
+          Upload a PDF or image (max {VERIFICATION_MAX_BYTES / (1024 * 1024)} MB), or provide a secure document link.
           Files are stored privately and reviewed by moderators.
         </p>
 
@@ -162,7 +164,7 @@ export function PilotVerificationsPanel() {
               label="Document file"
               htmlFor="verification-file"
               required
-              hint="PDF, JPEG, PNG, or WebP — max 5 MB"
+              hint={`PDF, JPEG, PNG, or WebP — max ${VERIFICATION_MAX_BYTES / (1024 * 1024)} MB`}
             >
               <input
                 id="verification-file"

@@ -26,7 +26,7 @@ export type PilotVerificationDocumentDef = {
 
 /**
  * Verification upload catalog (pilot Verification tab).
- * A-4+ unlock requires: Government ID (front + back), pilot certificate
+ * Submitting proposals requires: Government ID (front + back), pilot certificate
  * (FAA Part 107 OR any EASA), and aircraft registration.
  */
 export const PILOT_VERIFICATION_DOCUMENTS: readonly PilotVerificationDocumentDef[] =
@@ -182,6 +182,20 @@ export function isCatalogVisibleForPath(
   return doc.licensePath === path;
 }
 
+/** Path-specific labels for shared catalog cards (e.g. aircraft registration). */
+export function catalogCopyForPath(
+  doc: Pick<PilotVerificationDocumentDef, "catalogId" | "title" | "description">,
+  path: PilotLicensePath,
+): { title: string; description: string } {
+  if (doc.catalogId === "faa_aircraft_registration" && path === "easa") {
+    return {
+      title: "EASA Aircraft Registration",
+      description: "EASA aircraft / drone registration certificate.",
+    };
+  }
+  return { title: doc.title, description: doc.description };
+}
+
 export function matchesCatalog(
   verification: VerificationDto,
   catalogId: string,
@@ -308,7 +322,7 @@ function easaGroupStatus(
 }
 
 /**
- * A-4+ progress uses only: ID front, ID back, aircraft registration,
+ * Required-document progress uses only: ID front, ID back, aircraft registration,
  * and pilot certificate (FAA Part 107 XOR any EASA credential).
  */
 export function computeVerificationProgress(

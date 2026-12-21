@@ -1,6 +1,7 @@
 "use client";
 
 import type { PilotVerificationDocumentCard } from "@/lib/pilot/verification-documents-catalog";
+import { VERIFICATION_MAX_BYTES } from "@/lib/verification/constants";
 
 const STATUS_LABEL: Record<PilotVerificationDocumentCard["uiStatus"], string> = {
   approved: "APPROVED",
@@ -229,7 +230,7 @@ export function PilotVerificationDocumentCardView({
           ) : null}
         </div>
         <p className="pilot-verification-doc-file-note">
-          PDF · JPG · PNG · WEBP · max 5MB
+          PDF · JPG · PNG · WEBP · max {VERIFICATION_MAX_BYTES / (1024 * 1024)}MB
         </p>
       </div>
     </article>

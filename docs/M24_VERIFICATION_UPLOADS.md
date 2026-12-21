@@ -5,7 +5,7 @@
 
 ## Overview
 
-Pilots can upload **PDF or images** (JPEG, PNG, WebP) up to **5 MB** for verification review. Files are stored under `storage/verifications/` (gitignored). The existing **pending → approved/rejected** workflow is unchanged. External document links remain supported as a fallback.
+Pilots can upload **PDF or images** (JPEG, PNG, WebP) up to **10 MB** for verification review. Files are stored under `storage/verifications/` (gitignored). The existing **pending → approved/rejected** workflow is unchanged. External document links remain supported as a fallback.
 
 ## Data model
 
@@ -44,7 +44,7 @@ Profile LICENSE & COMPLIANCE is read-only. Approved uploads from this catalog ap
 - Insurance Certificate (optional)
 - Business Registration (optional)
 
-Government ID is two catalog slots (front + back). Pilots choose an FAA or EASA certificate path; A-4+ progress counts ID, one pilot certificate, and aircraft registration only. Additional certifications stay optional on the Verification tab.
+Government ID is two catalog slots (front + back). Pilots choose an FAA or EASA certificate path; required progress counts ID, one pilot certificate, and aircraft registration only. Additional certifications stay optional on the Verification tab.
 
 ## Smoke test
 

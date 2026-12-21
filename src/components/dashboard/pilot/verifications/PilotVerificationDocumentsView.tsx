@@ -5,6 +5,7 @@ import { PilotVerificationDocumentCardView } from "./PilotVerificationDocumentCa
 import { PilotVerificationTabs } from "./PilotVerificationTabs";
 import {
   LICENSE_PATH_STORAGE_KEY,
+  catalogCopyForPath,
   catalogTag,
   computeVerificationProgress,
   isCatalogVisibleForPath,
@@ -78,7 +79,13 @@ export function PilotVerificationDocumentsView() {
   );
 
   const visibleCards = useMemo(
-    () => cards.filter((card) => isCatalogVisibleForPath(card, licensePath)),
+    () =>
+      cards
+        .filter((card) => isCatalogVisibleForPath(card, licensePath))
+        .map((card) => ({
+          ...card,
+          ...catalogCopyForPath(card, licensePath),
+        })),
     [cards, licensePath],
   );
 
@@ -111,7 +118,7 @@ export function PilotVerificationDocumentsView() {
     if (file.size > VERIFICATION_MAX_BYTES) {
       setCardErrors((prev) => ({
         ...prev,
-        [activeCatalogId]: "File must be 5 MB or smaller.",
+        [activeCatalogId]: `File must be ${VERIFICATION_MAX_BYTES / (1024 * 1024)} MB or smaller.`,
       }));
       setActiveCatalogId(null);
       return;
@@ -257,7 +264,7 @@ export function PilotVerificationDocumentsView() {
           <div>
             <p className="pilot-verification-notice-main">{progress.pendingActionLabel}</p>
             <p className="pilot-verification-notice-sub">
-              Required for A-4+: Government ID (front and back), one pilot
+              Required: Government ID (front and back), one pilot
               certificate (FAA Part 107 or EASA), and aircraft registration.
               Insurance and other docs stay optional.
             </p>

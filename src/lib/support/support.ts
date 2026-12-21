@@ -169,7 +169,7 @@ async function notifyAdminsNewSupportChat(
         type: "support_chat",
         title: "New support chat",
         body: `${requesterName} started a support conversation.`,
-        payload: { supportChatId: chatId },
+        payload: { supportChatId: chatId, adminReview: true },
         forceEmail: true,
       });
     });

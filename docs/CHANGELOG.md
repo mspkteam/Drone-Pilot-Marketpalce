@@ -4,6 +4,13 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.80] — 2026-12-21
+
+### Fixed
+
+- **Digital Wings typo:** Admin wing-assign notifications said “Digita Wings”; activity feed now reads **Digital Wings**.
+- **Support replies:** Bell “View” opens the referenced ticket instead of the pilot dashboard. Clicking a ticket keeps that thread (including support replies) instead of jumping to a new-ticket form. Tickets are no longer auto-closed after 5 minutes of requester silence.
+
 ## [0.28.79] — 2026-12-17
 
 ### Fixed

@@ -133,4 +133,23 @@ describe("getNotificationHref", () => {
     );
     assert.equal(href, "/dashboard/pilot/messages/conv-9");
   });
+
+  it("routes pilot support reply to the referenced ticket", () => {
+    const href = getNotificationHref(
+      "support_chat",
+      { supportChatId: "chat-1" },
+      "pilot",
+    );
+    assert.equal(href, "/dashboard/pilot/support?chat=chat-1");
+  });
+
+  it("routes staff support alerts to the admin ticket", () => {
+    const href = getNotificationHref(
+      "support_chat",
+      { supportChatId: "chat-1", adminReview: true },
+      "admin",
+      { hasPilotProfile: true, dashboardMode: "management" },
+    );
+    assert.equal(href, "/dashboard/admin/support/chat-1");
+  });
 });

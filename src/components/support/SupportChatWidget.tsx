@@ -18,7 +18,6 @@ import { inputClassName } from "@/components/ui/FormField";
 import {
   SUPPORT_CLOSED_USER_MESSAGE,
   SUPPORT_HOURS_NOTICE,
-  SUPPORT_INACTIVITY_CLOSE_MS,
   SUPPORT_RESOLVED_USER_MESSAGE,
 } from "@/lib/support/constants";
 import {
@@ -26,7 +25,6 @@ import {
   type SupportOpenDetail,
 } from "@/lib/support/open-support-widget";
 import { cn } from "@/lib/utils";
-import type { SupportChatMessageDto } from "@/types/support";
 import type { SupportChatThreadDto } from "@/types/support";
 import "@/styles/support-widget.css";
 
@@ -35,24 +33,6 @@ const STORAGE_GUEST_TOKEN = "dm_support_guest_token";
 const POLL_MS = 2000;
 const POLL_BACKGROUND_MS = 30000;
 const TYPING_PULSE_MS = 1000;
-
-function isRequesterMessage(m: SupportChatMessageDto): boolean {
-  return (
-    !m.isSystem &&
-    m.senderRole !== "admin" &&
-    m.senderRole !== "system"
-  );
-}
-
-function getLastRequesterMessageAt(messages: SupportChatMessageDto[]): number | null {
-  let latest: number | null = null;
-  for (const m of messages) {
-    if (!isRequesterMessage(m)) continue;
-    const t = new Date(m.createdAt).getTime();
-    if (latest === null || t > latest) latest = t;
-  }
-  return latest;
-}
 
 type View = "closed" | "form" | "chat";
 
@@ -91,7 +71,12 @@ function SupportChatWidgetInner({
   const bottomRef = useRef<HTMLDivElement>(null);
   const seenMessageIdsRef = useRef<Set<string>>(new Set());
   const typingPulseRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const inactivityClosingRef = useRef(false);
+  const viewRef = useRef<View>("closed");
+  const chatIdRef = useRef<string | null>(null);
+  const guestTokenRef = useRef<string | null>(null);
+  viewRef.current = view;
+  chatIdRef.current = chatId;
+  guestTokenRef.current = guestToken;
 
   useEffect(() => {
     if (!session?.user?.id) {
@@ -192,57 +177,19 @@ function SupportChatWidgetInner({
     [applyThread, view],
   );
 
-  const closeForInactivity = useCallback(async () => {
-    if (!chatId || inactivityClosingRef.current) return;
-    inactivityClosingRef.current = true;
-    stopTypingPulse();
-    try {
-      const headers: HeadersInit = { "Content-Type": "application/json" };
-      if (guestToken) headers["X-Support-Guest-Token"] = guestToken;
-      const url = guestToken
-        ? `/api/support/chats/${chatId}/close?guestToken=${encodeURIComponent(guestToken)}`
-        : `/api/support/chats/${chatId}/close`;
-      await fetch(url, { method: "POST", headers });
-    } catch {
-      /* still dismiss locally */
-    }
-    clearStoredChat();
-    seenMessageIdsRef.current = new Set();
-    threadInitializedRef.current = false;
-    setAnimateMessageIds(new Set());
-    setThread(null);
-    setReply("");
-    setReplyFiles([]);
-    setView("closed");
-    setHasUnread(false);
-    setError(null);
-    inactivityClosingRef.current = false;
-  }, [chatId, guestToken]);
-
-  const checkInactivity = useCallback(
-    (chat: SupportChatThreadDto | null) => {
-      if (!chat || chat.status === "closed") return;
-      const lastRequesterAt = getLastRequesterMessageAt(chat.messages);
-      if (lastRequesterAt === null) return;
-      if (Date.now() - lastRequesterAt >= SUPPORT_INACTIVITY_CLOSE_MS) {
-        void closeForInactivity();
-      }
-    },
-    [closeForInactivity],
-  );
-
   useEffect(() => {
     if (!chatId) return;
 
     const poll = async () => {
       const chat = await loadThread(chatId, guestToken);
       if (!chat) {
-        clearStoredChat();
-        setThread(null);
-        setView((v) => (v === "chat" ? "form" : v));
+        // Keep the panel on the requested ticket; do not drop into a blank new-chat form.
+        if (viewRef.current === "chat") {
+          setError("Could not load this support ticket. Try again in a moment.");
+        }
         return;
       }
-      checkInactivity(chat);
+      setError(null);
     };
 
     void poll();
@@ -253,7 +200,7 @@ function SupportChatWidgetInner({
     );
 
     return () => clearInterval(interval);
-  }, [view, chatId, guestToken, loadThread, checkInactivity]);
+  }, [view, chatId, guestToken, loadThread]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -387,13 +334,13 @@ function SupportChatWidgetInner({
 
   async function openWidget(targetChatId?: string | null) {
     setError(null);
-    if (view !== "closed" && !targetChatId) {
+    if (viewRef.current !== "closed" && !targetChatId) {
       setView("closed");
       stopTypingPulse();
       return;
     }
     setHasUnread(false);
-    const activeChatId = targetChatId ?? chatId;
+    const activeChatId = targetChatId ?? chatIdRef.current;
     const nextView = activeChatId ? "chat" : "form";
     setView(nextView);
     if (activeChatId && nextView === "chat") {
@@ -401,14 +348,9 @@ function SupportChatWidgetInner({
         setChatId(targetChatId);
         localStorage.setItem(STORAGE_CHAT_ID, targetChatId);
       }
-      const chat = await loadThread(activeChatId, guestToken);
+      const chat = await loadThread(activeChatId, guestTokenRef.current);
       if (!chat) {
-        clearStoredChat();
-        setView("form");
-      } else if (chat.status === "closed") {
-        clearStoredChat();
-        setThread(null);
-        setView("form");
+        setError("Could not load this support ticket. Try again in a moment.");
       }
     }
   }
@@ -434,6 +376,14 @@ function SupportChatWidgetInner({
 
     window.addEventListener(SUPPORT_OPEN_EVENT, handleSupportOpen);
     return () => window.removeEventListener(SUPPORT_OPEN_EVENT, handleSupportOpen);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const fromQuery = params.get("chat") ?? params.get("supportChat");
+    if (!fromQuery) return;
+    void openWidget(fromQuery);
   }, []);
 
   const chatStatus = thread?.status;

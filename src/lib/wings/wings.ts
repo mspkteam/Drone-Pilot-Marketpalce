@@ -598,13 +598,13 @@ export async function grantWingToPilot(
   });
 
   if (existing) {
-    // Re-assign still notifies so pilots see the wing in their bell / Digita Wings list.
+    // Re-assign still notifies so pilots see the wing in their bell / Digital Wings list.
     notifyAsync(async () => {
       await sendNotification({
         userId: pilot.userId,
         type: "wing_earned",
         title: "Digital Wing assigned",
-        body: `Admin confirmed "${definition.title}" is on your Digita Wings.`,
+        body: `Admin confirmed "${definition.title}" is on your Digital Wings.`,
         payload: {
           wingDefinitionId: definition.id,
           pilotWingId: existing.id,

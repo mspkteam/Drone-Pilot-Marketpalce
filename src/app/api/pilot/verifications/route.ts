@@ -5,6 +5,10 @@ import {
   getPilotProfileByUserId,
 } from "@/lib/pilot/profile";
 import {
+  assembleVerificationUpload,
+  deleteVerificationUpload,
+} from "@/lib/verification/chunked-upload";
+import {
   listVerificationsForPilot,
   parseVerificationMultipart,
   submitVerificationWithFile,
@@ -118,8 +122,74 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json();
-    const validated = validateVerificationUrlInput(body);
+    const body = (await request.json()) as {
+      type?: unknown;
+      notes?: unknown;
+      uploadId?: unknown;
+      documentUrl?: unknown;
+    };
+
+    const uploadId =
+      typeof body.uploadId === "string" ? body.uploadId.trim() : "";
+    if (uploadId) {
+      if (
+        typeof body.type !== "string" ||
+        !VERIFICATION_TYPES.includes(body.type as VerificationType)
+      ) {
+        return NextResponse.json(
+          { error: "Valid verification type is required." },
+          { status: 400 },
+        );
+      }
+
+      const notes =
+        typeof body.notes === "string" ? body.notes.trim() || null : null;
+      const assembled = await assembleVerificationUpload(
+        authResult.userId,
+        uploadId,
+      );
+      if (!assembled.ok) {
+        return NextResponse.json(
+          { error: assembled.error },
+          { status: assembled.status },
+        );
+      }
+
+      try {
+        const result = await submitVerificationWithFile(profile.id, {
+          type: body.type as VerificationType,
+          notes,
+          buffer: assembled.buffer,
+          mimeType: assembled.mimeType,
+          originalFileName: assembled.originalFileName,
+        });
+
+        if (!result.ok) {
+          return NextResponse.json(
+            { error: result.error },
+            { status: result.status },
+          );
+        }
+
+        return NextResponse.json(
+          { verification: result.verification },
+          { status: 201 },
+        );
+      } finally {
+        await deleteVerificationUpload(
+          authResult.userId,
+          uploadId,
+          assembled.chunkCount,
+        );
+      }
+    }
+
+    const validated = validateVerificationUrlInput({
+      type: typeof body.type === "string" ? body.type : undefined,
+      documentUrl:
+        typeof body.documentUrl === "string" ? body.documentUrl : undefined,
+      notes: typeof body.notes === "string" ? body.notes : null,
+    });
     if (!validated.ok) {
       return NextResponse.json({ error: validated.error }, { status: 400 });
     }

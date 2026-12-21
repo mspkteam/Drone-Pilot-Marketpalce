@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   formatSupportMessageTime,
@@ -12,7 +13,7 @@ import { openSupportChatWidget } from "@/lib/support/open-support-widget";
 import type { SupportChatDto } from "@/types/support";
 
 const SUPPORT_CHATS_API = "/api/support/chats" as const;
-const OPEN_STATUSES = new Set(["open", "pending"]);
+const LISTED_STATUSES = new Set(["open", "pending", "resolved", "closed"]);
 
 function LifebuoyIcon() {
   return (
@@ -72,6 +73,7 @@ function ticketTitle(chat: SupportChatDto): string {
 }
 
 export function PilotSupportHelpCenter() {
+  const searchParams = useSearchParams();
   const [query, setQuery] = useState("");
   const [chats, setChats] = useState<SupportChatDto[]>([]);
   const [loadingChats, setLoadingChats] = useState(true);
@@ -95,6 +97,12 @@ export function PilotSupportHelpCenter() {
       .finally(() => setLoadingChats(false));
   }, []);
 
+  useEffect(() => {
+    const chatId = searchParams.get("chat")?.trim();
+    if (!chatId) return;
+    openSupportChatWidget({ action: "open", chatId });
+  }, [searchParams]);
+
   const articles = useMemo(() => {
     if (query.trim()) {
       return searchHelpArticles(query, { audience: "pilot" });
@@ -103,7 +111,7 @@ export function PilotSupportHelpCenter() {
   }, [query]);
 
   const openTickets = useMemo(
-    () => chats.filter((chat) => OPEN_STATUSES.has(chat.status)),
+    () => chats.filter((chat) => LISTED_STATUSES.has(chat.status)),
     [chats],
   );
 
@@ -175,7 +183,7 @@ export function PilotSupportHelpCenter() {
           </section>
 
           <section className="pilot-support-tickets-card" aria-label="Open tickets">
-            <h2 className="pilot-support-card-title">OPEN TICKETS</h2>
+            <h2 className="pilot-support-card-title">YOUR TICKETS</h2>
             {loadingChats ? (
               <p className="pilot-support-tickets-empty">Loading tickets…</p>
             ) : chatError ? (

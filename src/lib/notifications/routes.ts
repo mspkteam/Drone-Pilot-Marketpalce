@@ -66,8 +66,9 @@ function isAdminScopedNotification(
     // Client copies stay client-scoped; staff copies use adminReview above.
     return false;
   }
-  if (type === "support_chat" && payloadId(payload, "supportChatId")) {
-    return true;
+  // Requester copies stay on the member dashboard; staff copies are admin-only.
+  if (type === "support_chat") {
+    return payload?.adminReview === true;
   }
   if (type === "dispute_update" && payloadId(payload, "disputeId")) {
     return true;
@@ -367,8 +368,11 @@ export function getNotificationHref(
       if (area === "admin" && supportChatId) {
         return `/dashboard/admin/support/${supportChatId}`;
       }
-      if (supportChatId && (area === "client" || area === "pilot")) {
-        return `/dashboard/${area}`;
+      if (supportChatId && area === "pilot") {
+        return `/dashboard/pilot/support?chat=${encodeURIComponent(supportChatId)}`;
+      }
+      if (supportChatId && area === "client") {
+        return `/dashboard/client?supportChat=${encodeURIComponent(supportChatId)}`;
       }
       return area === "admin" ? "/dashboard/admin/support" : null;
     }

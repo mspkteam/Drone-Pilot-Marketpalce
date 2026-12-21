@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { requirePilotPage } from "@/lib/auth/require-pilot-page";
 import { PilotSupportHelpCenter } from "@/components/dashboard/pilot/support/PilotSupportHelpCenter";
 import { DashboardPageLayout } from "@/components/dashboard";
@@ -10,7 +11,9 @@ export default async function PilotSupportPage() {
 
   return (
     <DashboardPageLayout className="pilot-support-shell">
-      <PilotSupportHelpCenter />
+      <Suspense fallback={<p>Loading support…</p>}>
+        <PilotSupportHelpCenter />
+      </Suspense>
     </DashboardPageLayout>
   );
 }

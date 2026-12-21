@@ -22,6 +22,8 @@ import {
 } from "@/lib/support/constants";
 import {
   SUPPORT_OPEN_EVENT,
+  consumePendingSupportOpen,
+  supportChatIdFromLocation,
   type SupportOpenDetail,
 } from "@/lib/support/open-support-widget";
 import { cn } from "@/lib/utils";
@@ -169,7 +171,9 @@ function SupportChatWidgetInner({
       const res = await fetch(url, { headers, cache: "no-store" });
       const data = await res.json();
       if (res.ok && data.chat) {
-        applyThread(data.chat, view === "chat");
+        if (chatIdRef.current === id) {
+          applyThread(data.chat, view === "chat");
+        }
         return data.chat as SupportChatThreadDto;
       }
       return null;
@@ -182,6 +186,7 @@ function SupportChatWidgetInner({
 
     const poll = async () => {
       const chat = await loadThread(chatId, guestToken);
+      if (chatIdRef.current !== chatId) return;
       if (!chat) {
         // Keep the panel on the requested ticket; do not drop into a blank new-chat form.
         if (viewRef.current === "chat") {
@@ -345,6 +350,13 @@ function SupportChatWidgetInner({
     setView(nextView);
     if (activeChatId && nextView === "chat") {
       if (targetChatId) {
+        if (chatIdRef.current !== targetChatId) {
+          seenMessageIdsRef.current = new Set();
+          threadInitializedRef.current = false;
+          setAnimateMessageIds(new Set());
+          setThread(null);
+        }
+        chatIdRef.current = targetChatId;
         setChatId(targetChatId);
         localStorage.setItem(STORAGE_CHAT_ID, targetChatId);
       }
@@ -356,8 +368,7 @@ function SupportChatWidgetInner({
   }
 
   useEffect(() => {
-    function handleSupportOpen(event: Event) {
-      const detail = (event as CustomEvent<SupportOpenDetail>).detail;
+    function applyOpenDetail(detail: SupportOpenDetail | null | undefined) {
       setError(null);
       setHasUnread(false);
 
@@ -371,19 +382,46 @@ function SupportChatWidgetInner({
         return;
       }
 
+      const fromQuery = supportChatIdFromLocation();
+      if (fromQuery) {
+        void openWidget(fromQuery);
+        return;
+      }
+
       void openWidget();
     }
 
-    window.addEventListener(SUPPORT_OPEN_EVENT, handleSupportOpen);
-    return () => window.removeEventListener(SUPPORT_OPEN_EVENT, handleSupportOpen);
-  }, []);
+    function handleSupportOpen(event: Event) {
+      consumePendingSupportOpen();
+      applyOpenDetail((event as CustomEvent<SupportOpenDetail>).detail);
+    }
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    const fromQuery = params.get("chat") ?? params.get("supportChat");
-    if (!fromQuery) return;
-    void openWidget(fromQuery);
+    window.addEventListener(SUPPORT_OPEN_EVENT, handleSupportOpen);
+
+    const pending = consumePendingSupportOpen();
+    const fromQuery = supportChatIdFromLocation();
+    if (pending) {
+      applyOpenDetail(pending);
+    } else if (fromQuery) {
+      void openWidget(fromQuery);
+    }
+
+    let lastSearch = window.location.search;
+    const syncFromUrl = () => {
+      const search = window.location.search;
+      if (search === lastSearch) return;
+      lastSearch = search;
+      const chatId = supportChatIdFromLocation(search);
+      if (chatId) void openWidget(chatId);
+    };
+    const timer = window.setInterval(syncFromUrl, 250);
+    window.addEventListener("popstate", syncFromUrl);
+
+    return () => {
+      window.removeEventListener(SUPPORT_OPEN_EVENT, handleSupportOpen);
+      window.clearInterval(timer);
+      window.removeEventListener("popstate", syncFromUrl);
+    };
   }, []);
 
   const chatStatus = thread?.status;

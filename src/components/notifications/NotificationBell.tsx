@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { NotificationDto } from "@/types/notification";
 import { formatDisplayDateTime } from "@/lib/format/date";
+import { openSupportChatWidget, supportChatIdFromLocation } from "@/lib/support/open-support-widget";
 import { cn } from "@/lib/utils";
 
 type NotificationBellProps = {
@@ -144,6 +145,12 @@ export function NotificationBell({
     if (n.href) {
       setOpen(false);
       await ensureModeForHref(n.href);
+      const chatId = supportChatIdFromLocation(
+        n.href.includes("?") ? n.href.slice(n.href.indexOf("?")) : "",
+      );
+      if (chatId) {
+        openSupportChatWidget({ action: "open", chatId });
+      }
       // Soft-nav alone can leave RSC booking/delivery data stale until a hard refresh.
       router.push(n.href);
       router.refresh();

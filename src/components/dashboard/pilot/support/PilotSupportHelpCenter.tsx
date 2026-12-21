@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   formatSupportMessageTime,
@@ -73,7 +73,9 @@ function ticketTitle(chat: SupportChatDto): string {
 }
 
 export function PilotSupportHelpCenter() {
+  const router = useRouter();
   const searchParams = useSearchParams();
+
   const [query, setQuery] = useState("");
   const [chats, setChats] = useState<SupportChatDto[]>([]);
   const [loadingChats, setLoadingChats] = useState(true);
@@ -96,6 +98,13 @@ export function PilotSupportHelpCenter() {
       })
       .finally(() => setLoadingChats(false));
   }, []);
+
+  function openTicket(chatId: string) {
+    if (searchParams.get("chat") !== chatId) {
+      router.replace(`/dashboard/pilot/support?chat=${encodeURIComponent(chatId)}`);
+    }
+    openSupportChatWidget({ action: "open", chatId });
+  }
 
   useEffect(() => {
     const chatId = searchParams.get("chat")?.trim();
@@ -199,9 +208,7 @@ export function PilotSupportHelpCenter() {
                     <button
                       type="button"
                       className="pilot-support-ticket-row"
-                      onClick={() =>
-                        openSupportChatWidget({ action: "open", chatId: chat.id })
-                      }
+                      onClick={() => openTicket(chat.id)}
                     >
                       <span className="pilot-support-ticket-row-copy">
                         <span className="pilot-support-ticket-row-title">

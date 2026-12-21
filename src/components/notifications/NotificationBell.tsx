@@ -34,6 +34,7 @@ export function NotificationBell({
   });
   const [loading, setLoading] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     abortRef.current?.abort();
@@ -148,7 +149,10 @@ export function NotificationBell({
       const chatId = supportChatIdFromLocation(
         n.href.includes("?") ? n.href.slice(n.href.indexOf("?")) : "",
       );
-      if (chatId) {
+      const opensPilotSupportThread = n.href.startsWith(
+        "/dashboard/pilot/support",
+      );
+      if (chatId && !opensPilotSupportThread) {
         openSupportChatWidget({ action: "open", chatId });
       }
       // Soft-nav alone can leave RSC booking/delivery data stale until a hard refresh.
@@ -157,8 +161,18 @@ export function NotificationBell({
     }
   }
 
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(event: PointerEvent) {
+      if (rootRef.current?.contains(event.target as Node)) return;
+      setOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
+
   return (
-    <div className={cn("relative", className)}>
+    <div ref={rootRef} className={cn("relative", className)}>
       <button
         type="button"
         className={cn(
@@ -184,13 +198,6 @@ export function NotificationBell({
       </button>
 
       {open ? (
-        <>
-          <button
-            type="button"
-            className="fixed inset-0 z-40"
-            aria-label="Close notifications"
-            onClick={() => setOpen(false)}
-          />
           <div
             className="absolute right-0 z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-border bg-background shadow-lg"
             role="dialog"
@@ -253,7 +260,6 @@ export function NotificationBell({
               )}
             </div>
           </div>
-        </>
       ) : null}
     </div>
   );

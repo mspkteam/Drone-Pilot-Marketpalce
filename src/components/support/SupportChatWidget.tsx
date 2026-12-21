@@ -382,6 +382,14 @@ function SupportChatWidgetInner({
         return;
       }
 
+      if (detail?.action === "open") {
+        const requested = supportChatIdFromLocation();
+        if (requested) {
+          void openWidget(requested);
+          return;
+        }
+      }
+
       const fromQuery = supportChatIdFromLocation();
       if (fromQuery) {
         void openWidget(fromQuery);
@@ -400,9 +408,11 @@ function SupportChatWidgetInner({
 
     const pending = consumePendingSupportOpen();
     const fromQuery = supportChatIdFromLocation();
+    const onPilotSupportPage =
+      window.location.pathname === "/dashboard/pilot/support";
     if (pending) {
       applyOpenDetail(pending);
-    } else if (fromQuery) {
+    } else if (fromQuery && !onPilotSupportPage) {
       void openWidget(fromQuery);
     }
 
@@ -412,7 +422,12 @@ function SupportChatWidgetInner({
       if (search === lastSearch) return;
       lastSearch = search;
       const chatId = supportChatIdFromLocation(search);
-      if (chatId) void openWidget(chatId);
+      if (
+        chatId &&
+        window.location.pathname !== "/dashboard/pilot/support"
+      ) {
+        void openWidget(chatId);
+      }
     };
     const timer = window.setInterval(syncFromUrl, 250);
     window.addEventListener("popstate", syncFromUrl);

@@ -4,6 +4,12 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.84] — 2026-12-21
+
+### Fixed
+
+- **Support tickets:** Clicking an open ticket on Support opens that conversation on the page, with every earlier message and support reply. The notification overlay no longer blocks ticket clicks.
+
 ## [0.28.83] — 2026-12-21
 
 ### Fixed

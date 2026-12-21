@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { PilotSupportTicketThread } from "@/components/dashboard/pilot/support/PilotSupportTicketThread";
 import {
   formatSupportMessageTime,
   formatSupportTicketId,
@@ -75,6 +76,7 @@ function ticketTitle(chat: SupportChatDto): string {
 export function PilotSupportHelpCenter() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const selectedChatId = searchParams.get("chat")?.trim() || null;
 
   const [query, setQuery] = useState("");
   const [chats, setChats] = useState<SupportChatDto[]>([]);
@@ -99,18 +101,9 @@ export function PilotSupportHelpCenter() {
       .finally(() => setLoadingChats(false));
   }, []);
 
-  function openTicket(chatId: string) {
-    if (searchParams.get("chat") !== chatId) {
-      router.replace(`/dashboard/pilot/support?chat=${encodeURIComponent(chatId)}`);
-    }
-    openSupportChatWidget({ action: "open", chatId });
+  function closeTicket() {
+    router.push("/dashboard/pilot/support");
   }
-
-  useEffect(() => {
-    const chatId = searchParams.get("chat")?.trim();
-    if (!chatId) return;
-    openSupportChatWidget({ action: "open", chatId });
-  }, [searchParams]);
 
   const articles = useMemo(() => {
     if (query.trim()) {
@@ -123,6 +116,18 @@ export function PilotSupportHelpCenter() {
     () => chats.filter((chat) => LISTED_STATUSES.has(chat.status)),
     [chats],
   );
+
+  if (selectedChatId) {
+    return (
+      <div className="pilot-support-page">
+        <header className="pilot-support-header pilot-support-bracket-card">
+          <p className="pilot-support-eyebrow">ACCOUNT / SUPPORT</p>
+          <h1 className="pilot-support-title">Support &amp; Help Center</h1>
+        </header>
+        <PilotSupportTicketThread chatId={selectedChatId} onBack={closeTicket} />
+      </div>
+    );
+  }
 
   return (
     <div className="pilot-support-page">
@@ -205,10 +210,9 @@ export function PilotSupportHelpCenter() {
               <ul className="pilot-support-tickets-list">
                 {openTickets.map((chat) => (
                   <li key={chat.id}>
-                    <button
-                      type="button"
+                    <Link
+                      href={`/dashboard/pilot/support?chat=${encodeURIComponent(chat.id)}`}
                       className="pilot-support-ticket-row"
-                      onClick={() => openTicket(chat.id)}
                     >
                       <span className="pilot-support-ticket-row-copy">
                         <span className="pilot-support-ticket-row-title">
@@ -220,7 +224,7 @@ export function PilotSupportHelpCenter() {
                           {formatSupportMessageTime(chat.lastMessageAt)}
                         </span>
                       </span>
-                    </button>
+                    </Link>
                   </li>
                 ))}
               </ul>

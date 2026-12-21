@@ -1,4 +1,4 @@
-export const VERIFICATION_MAX_BYTES = 5 * 1024 * 1024;
+export const VERIFICATION_MAX_BYTES = 10 * 1024 * 1024;
 
 export const VERIFICATION_ALLOWED_MIME_TYPES = [
   "application/pdf",

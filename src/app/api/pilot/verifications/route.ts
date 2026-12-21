@@ -13,6 +13,8 @@ import {
 } from "@/lib/verification/verification";
 import { VERIFICATION_TYPES, type VerificationType } from "@/types/verification";
 
+export const runtime = "nodejs";
+
 export async function GET() {
   const authResult = await requirePilotSession();
   if (!authResult.ok) {

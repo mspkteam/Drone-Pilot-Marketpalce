@@ -326,7 +326,7 @@ export function PilotAccountSettings() {
     <div className="pilot-settings-page">
       <header className="pilot-settings-header pilot-settings-bracket-card">
         <p className="pilot-settings-eyebrow">ACCOUNT / SETTINGS</p>
-        <h1 className="pilot-settings-title">Flight Officer Settings</h1>
+        <h1 className="pilot-settings-title">General Profile Settings</h1>
       </header>
 
       {error ? (

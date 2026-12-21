@@ -4,6 +4,12 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.83] — 2026-12-21
+
+### Fixed
+
+- **Support tickets:** Bell **View** opens the referenced conversation, including when the chat widget is still loading. Clicking a ticket on Support keeps that thread instead of flashing the reply and then a new-ticket form.
+
 ## [0.28.82] — 2026-12-21
 
 ### Fixed

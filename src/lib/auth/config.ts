@@ -25,6 +25,7 @@ export const PUBLIC_PATHS = [
   "/forgot-password",
   "/reset-password",
   "/waitlist",
+  "/accept-terms",
 ] as const;
 
 export const AUTH_PATHS = [
@@ -33,6 +34,7 @@ export const AUTH_PATHS = [
   "/forgot-password",
   "/reset-password",
   "/waitlist",
+  "/accept-terms",
 ] as const;
 
 export const DASHBOARD_PREFIX = "/dashboard";

@@ -15,6 +15,7 @@ export const ALWAYS_UNLOCKED_PUBLIC_PREFIXES = [
   "/forgot-password",
   "/reset-password",
   "/verify-email",
+  "/accept-terms",
   "/waitlist",
   "/launch",
 ] as const;

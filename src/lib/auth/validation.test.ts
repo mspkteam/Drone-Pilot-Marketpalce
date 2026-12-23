@@ -26,8 +26,18 @@ describe("validateRegisterInput", () => {
       email: "pilot@example.com",
       password: "SecurePass1!",
       role: "pilot",
+      acceptedTerms: true,
     });
     assert.equal(result.ok, true);
+  });
+
+  it("rejects registration without affirmative Terms acceptance", () => {
+    const result = validateRegisterInput({
+      email: "pilot@example.com",
+      password: "SecurePass1!",
+      role: "pilot",
+    });
+    assert.equal(result.ok, false);
   });
 
   it("rejects weak password", () => {

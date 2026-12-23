@@ -41,13 +41,22 @@ async function ensureUser(
 ) {
   const record = await prisma.user.upsert({
     where: { email },
-    update: { passwordHash, role, status: "active", emailVerifiedAt: new Date() },
+    update: {
+      passwordHash,
+      role,
+      status: "active",
+      emailVerifiedAt: new Date(),
+      termsAcceptedAt: new Date(),
+      termsVersion: "2026-12-23",
+    },
     create: {
       email,
       passwordHash,
       role,
       status: "active",
       emailVerifiedAt: new Date(),
+      termsAcceptedAt: new Date(),
+      termsVersion: "2026-12-23",
     },
   });
   if ((role === "pilot" || role === "client") && !record.memberNumber) {

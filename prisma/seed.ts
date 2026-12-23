@@ -41,6 +41,8 @@ async function main() {
         role: user.role,
         status: "active",
         emailVerifiedAt: new Date(),
+        termsAcceptedAt: new Date(),
+        termsVersion: "2026-12-23",
       },
       create: {
         email: user.email,
@@ -48,6 +50,8 @@ async function main() {
         role: user.role,
         status: "active",
         emailVerifiedAt: new Date(),
+        termsAcceptedAt: new Date(),
+        termsVersion: "2026-12-23",
       },
     });
 

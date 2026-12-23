@@ -105,6 +105,48 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
           await clearFailedLogins(parsed.email);
 
+          const { recordLoginEvidence } = await import(
+            "@/lib/compliance/chargeback-evidence"
+          );
+          const { getRequestIpFromHeaders } = await import(
+            "@/lib/compliance/request-ip"
+          );
+          const loginIp = await getRequestIpFromHeaders();
+          await recordLoginEvidence({
+            userId: user.id,
+            email: user.email,
+            ipAddress: loginIp,
+          });
+          if (user.role === "pilot") {
+            const activeMembership = await prisma.pilotProfile.findUnique({
+              where: { userId: user.id },
+              select: {
+                id: true,
+                subscriptions: {
+                  where: { status: { in: ["active", "trialing"] } },
+                  select: { id: true, status: true },
+                  take: 1,
+                },
+              },
+            });
+            if (activeMembership?.subscriptions[0]) {
+              const { recordChargebackEvidence } = await import(
+                "@/lib/compliance/chargeback-evidence"
+              );
+              await recordChargebackEvidence({
+                userId: user.id,
+                email: user.email,
+                eventType: "membership_activity",
+                ipAddress: loginIp,
+                metadata: {
+                  subscriptionId: activeMembership.subscriptions[0].id,
+                  status: activeMembership.subscriptions[0].status,
+                  activity: "login",
+                },
+              });
+            }
+          }
+
           const pilotProfile = await prisma.pilotProfile.findUnique({
             where: { userId: user.id },
             select: { id: true },

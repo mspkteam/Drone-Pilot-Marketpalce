@@ -7,6 +7,7 @@ import { AdminClientMemberProfile } from "@/components/dashboard/admin/personnel
 import { AdminPersonnelEditModal } from "@/components/dashboard/admin/personnel/AdminPersonnelEditModal";
 import { AdminPilotMemberProfile } from "@/components/dashboard/admin/personnel/AdminPilotMemberProfile";
 import type { AdminMemberDetailDto } from "@/lib/admin/member-detail";
+import { AdminChargebackEvidence } from "@/components/dashboard/admin/personnel/AdminChargebackEvidence";
 
 type AdminMemberDetailViewProps = {
   member: AdminMemberDetailDto;
@@ -248,6 +249,8 @@ export function AdminMemberDetailView({
           This account has no pilot or client profile yet.
         </p>
       ) : null}
+
+      <AdminChargebackEvidence member={member} />
 
       <AdminPersonnelEditModal
         open={editOpen}

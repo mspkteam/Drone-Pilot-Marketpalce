@@ -61,6 +61,7 @@ describe("public access", () => {
     assert.equal(isPublicMarketingPathAllowed("/forgot-password"), true);
     assert.equal(isPublicMarketingPathAllowed("/reset-password"), true);
     assert.equal(isPublicMarketingPathAllowed("/waitlist"), true);
+    assert.equal(isPublicMarketingPathAllowed("/accept-terms"), true);
     assert.equal(isPublicMarketingPathAllowed("/launch"), true);
   });
 

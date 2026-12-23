@@ -2,7 +2,9 @@
 
 export const TERMS_EFFECTIVE_DATE = "August 1, 2026";
 /** Payment & platform additions (v6 draft clauses) pending counsel final review. */
-export const TERMS_LAST_UPDATED = "November 27, 2026";
+export const TERMS_LAST_UPDATED = "December 23, 2026";
+/** Stable identifier stored with each affirmative Terms acceptance. */
+export const TERMS_VERSION = "2026-12-23";
 
 export type TermsTextPart = {
   text: string;
@@ -1193,10 +1195,14 @@ export const TERMS_SECTIONS: TermsSection[] = [
     title: "REFUND POLICY",
     blocks: [
       {
+        type: "subheading",
+        text: "14.1. Client Mission Refunds",
+      },
+      {
         type: "paragraph",
         parts: [
           {
-            text: "On a full refund, the Client receives the job amount back, RAS keeps no commission, and the Pilot receives nothing for that job. The 6% service fee is not refunded.",
+            text: "On a full refund, the Client receives the job amount back, RAS retains no commission, and the Pilot receives no compensation for that job. The 6% service fee is not refunded, except where required by applicable law.",
           },
         ],
       },
@@ -1204,7 +1210,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         type: "paragraph",
         parts: [
           {
-            text: "On a partial payout, RAS's commission applies only to the amount paid to the Pilot, and the remainder is refunded to the Client. The service fee is not refunded.",
+            text: "On a partial payout, RAS's commission applies only to the amount paid to the Pilot, and the remainder is refunded to the Client. The service fee is not refunded, except where required by applicable law.",
           },
         ],
       },
@@ -1212,7 +1218,19 @@ export const TERMS_SECTIONS: TermsSection[] = [
         type: "paragraph",
         parts: [
           {
-            text: "A chargeback made through a bank follows the card network and Stripe dispute process. RAS may submit evidence and may hold related funds while it is reviewed. Payment processing fees charged by Stripe are not refunded.",
+            text: "Missions determined by Remote Air Service to have been completed in accordance with the agreed mission requirements and established standards are not eligible for a refund, except where required by applicable law.",
+          },
+        ],
+      },
+      {
+        type: "subheading",
+        text: "14.2. Pilot Membership and Subscription Refunds",
+      },
+      {
+        type: "paragraph",
+        parts: [
+          {
+            text: "Pilot users acknowledge that membership fees provide access to the Remote Air Service platform, its infrastructure, resources, administrative services, and associated membership benefits, regardless of whether the Pilot receives, accepts, or completes any missions.",
           },
         ],
       },
@@ -1220,7 +1238,237 @@ export const TERMS_SECTIONS: TermsSection[] = [
         type: "paragraph",
         parts: [
           {
-            text: "In some circumstances, Remote Air Service may offer a promotional credit or goodwill accommodation toward a future mission. Such accommodations are discretionary, are not guaranteed, and do not establish future obligations.",
+            text: "Pilot users who have maintained membership on the Platform for more than thirty (30) calendar days following initial membership activation are not eligible for a refund of their initial membership fees, except where required by applicable law.",
+          },
+        ],
+      },
+      {
+        type: "paragraph",
+        parts: [
+          {
+            text: "This policy reflects the services, resources, and administrative expenses associated with establishing and maintaining Pilot accounts, including, but not limited to:",
+          },
+        ],
+      },
+      {
+        type: "bullets",
+        items: [
+          "Platform access and utilization;",
+          "Account establishment and administration;",
+          "Background screening and identity verification;",
+          "Professional credential and certification verification;",
+          "Creation and issuance of Remote Air Service certificates;",
+          "Creation and distribution of customized PDF documents and professional resources;",
+          "Personalized Pilot profiles and associated digital assets;",
+          "Access to proprietary tools, resources, and membership benefits;",
+          "Administrative processing and personnel support;",
+          "Access to mission opportunities and the Remote Air Service marketplace;",
+          "Platform maintenance, security, and technological infrastructure.",
+        ],
+      },
+      {
+        type: "paragraph",
+        parts: [
+          {
+            text: "Pilot users acknowledge that these services and benefits may be provided immediately upon account activation and throughout their membership period.",
+          },
+        ],
+      },
+      {
+        type: "paragraph",
+        parts: [
+          {
+            text: "Refund requests submitted within the initial thirty (30) calendar days may be reviewed on a case-by-case basis and do not constitute an automatic entitlement to a refund, subject to applicable statutory cancellation and refund rights.",
+          },
+        ],
+      },
+      {
+        type: "paragraph",
+        parts: [
+          {
+            text: "Failure to obtain missions, generate revenue, utilize available membership benefits, or actively participate in the Platform does not constitute grounds for a refund.",
+          },
+        ],
+      },
+      {
+        type: "paragraph",
+        parts: [
+          {
+            text: "Voluntary account cancellation, inactivity, or account termination resulting from violations of these Terms and Conditions shall not automatically entitle a Pilot to a refund of membership fees already paid.",
+          },
+        ],
+      },
+      {
+        type: "paragraph",
+        parts: [
+          {
+            text: "Cancellation of future membership renewals does not constitute a refund of previously paid membership fees.",
+          },
+        ],
+      },
+      {
+        type: "subheading",
+        text: "14.3. Chargebacks and Payment Disputes",
+      },
+      {
+        type: "paragraph",
+        parts: [
+          {
+            text: "A chargeback initiated through a bank, credit card issuer, or other financial institution shall be handled in accordance with applicable card network rules, financial institution requirements, and Stripe's dispute resolution procedures.",
+          },
+        ],
+      },
+      {
+        type: "paragraph",
+        parts: [
+          {
+            text: "Remote Air Service reserves the right to contest chargebacks and payment reversals where services have been legitimately provided or where a refund is not authorized under these Terms and Conditions.",
+          },
+        ],
+      },
+      {
+        type: "paragraph",
+        parts: [
+          {
+            text: "In responding to a payment dispute, Remote Air Service may submit supporting evidence to Stripe, the applicable financial institution, credit card issuer, or other authorized parties, including:",
+          },
+        ],
+      },
+      {
+        type: "bullets",
+        items: [
+          "A copy of these Terms and Conditions;",
+          "Electronic records demonstrating the user's acceptance of these Terms and Conditions during account creation;",
+          "Account creation and membership activation records;",
+          "Payment and transaction records;",
+          "Platform access and account activity records;",
+          "Records of certificates, documents, and customized resources issued;",
+          "Records of membership benefits and services provided;",
+          "Relevant communications between the user and Remote Air Service;",
+          "Mission completion records, where applicable;",
+          "Other relevant evidence demonstrating that the transaction was authorized and services were provided.",
+        ],
+      },
+      {
+        type: "paragraph",
+        parts: [
+          {
+            text: "Remote Air Service may temporarily hold related funds or restrict account functionality while a payment dispute is under review, where permitted by applicable law and payment processor requirements.",
+          },
+        ],
+      },
+      {
+        type: "paragraph",
+        parts: [
+          {
+            text: "Payment processing fees charged by Stripe are not refunded to the extent those fees are nonrecoverable and their retention is permitted by applicable law.",
+          },
+        ],
+      },
+      {
+        type: "paragraph",
+        parts: [
+          {
+            text: "Nothing in this section prohibits a user from exercising legitimate statutory rights concerning unauthorized transactions, billing errors, or other lawful payment disputes.",
+          },
+        ],
+      },
+      {
+        type: "subheading",
+        text: "14.4. Fraudulent Chargebacks, Outstanding Balances, and Recovery of Funds",
+      },
+      {
+        type: "paragraph",
+        parts: [
+          {
+            text: "The intentional submission of false, misleading, or fraudulent payment disputes for the purpose of obtaining services without payment or recovering legitimately incurred charges may constitute a material violation of these Terms and Conditions.",
+          },
+        ],
+      },
+      {
+        type: "paragraph",
+        parts: [
+          {
+            text: "Where Remote Air Service reasonably determines that a user has engaged in fraudulent payment activity, intentional misrepresentation, or deliberate avoidance of legitimate financial obligations, Remote Air Service reserves the right to pursue available remedies, including, but not limited to:",
+          },
+        ],
+      },
+      {
+        type: "bullets",
+        items: [
+          "Temporary or permanent account suspension;",
+          "Revocation of membership privileges;",
+          "Permanent account termination;",
+          "Refusal of future services;",
+          "Recovery of outstanding membership fees or mission payments;",
+          "Recovery of applicable chargeback fees and administrative costs, where legally recoverable;",
+          "Referral of valid outstanding debts to an authorized third-party debt collection agency;",
+          "Reporting of eligible delinquent debts to consumer or commercial credit reporting agencies through legally authorized channels;",
+          "Civil litigation to recover outstanding balances, damages, and legally recoverable costs;",
+          "Referral of suspected fraud, theft of services, or other unlawful conduct to appropriate law enforcement authorities when supported by evidence.",
+        ],
+      },
+      {
+        type: "paragraph",
+        parts: [
+          {
+            text: "Users acknowledge that the referral of legitimate outstanding debts for collection may result in adverse credit reporting and may negatively affect their credit standing, where permitted by applicable law.",
+          },
+        ],
+      },
+      {
+        type: "paragraph",
+        parts: [
+          {
+            text: "Remote Air Service reserves the right to cooperate with financial institutions, payment processors, debt collection agencies, regulatory authorities, and law enforcement agencies in connection with suspected fraudulent activity.",
+          },
+        ],
+      },
+      {
+        type: "paragraph",
+        parts: [
+          {
+            text: "All collection, credit reporting, and enforcement activities shall be conducted in accordance with applicable laws and regulations. A legitimate, good-faith payment dispute shall not, by itself, constitute fraud or theft of services.",
+          },
+        ],
+      },
+      {
+        type: "subheading",
+        text: "14.5. Promotional Credits and Goodwill Accommodations",
+      },
+      {
+        type: "paragraph",
+        parts: [
+          {
+            text: "In some circumstances, Remote Air Service may offer a promotional credit, discount, or goodwill accommodation toward a future mission or membership service.",
+          },
+        ],
+      },
+      {
+        type: "paragraph",
+        parts: [
+          {
+            text: "Such accommodations are discretionary, are not guaranteed, do not constitute an admission of liability, and do not establish future obligations or precedents for subsequent refund requests.",
+          },
+        ],
+      },
+      {
+        type: "subheading",
+        text: "14.6. Applicable Consumer Protection Laws",
+      },
+      {
+        type: "paragraph",
+        parts: [
+          {
+            text: "These refund provisions apply to Clients and Pilots operating within all geographic regions served by Remote Air Service, including the United States, Canada, other supported North American jurisdictions, and Western Europe.",
+          },
+        ],
+      },
+      {
+        type: "paragraph",
+        parts: [
+          {
+            text: "Nothing in this Refund Policy shall be interpreted as restricting or waiving mandatory consumer protection rights, statutory withdrawal periods, cancellation rights, or refund entitlements established under applicable laws.",
           },
         ],
       },

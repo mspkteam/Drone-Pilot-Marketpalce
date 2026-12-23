@@ -677,6 +677,34 @@ export async function issueCertificateToPilot(
     include: { template: { select: { name: true } } },
   });
 
+  const { recordChargebackEvidence } = await import(
+    "@/lib/compliance/chargeback-evidence"
+  );
+  await recordChargebackEvidence({
+    userId: pilot.user.id,
+    email: pilot.user.email,
+    eventType: "certificate_issued",
+    metadata: {
+      certificateId: row.id,
+      certificateNumber,
+      templateId,
+      templateName: template.name,
+      pdfFileName,
+      issuedAt: issuedAt.toISOString(),
+    },
+  });
+  await recordChargebackEvidence({
+    userId: pilot.user.id,
+    email: pilot.user.email,
+    eventType: "document_distributed",
+    metadata: {
+      certificateId: row.id,
+      certificateNumber,
+      pdfFileName,
+      channel: "certificate_issued",
+    },
+  });
+
   notifyAsync(async () => {
     await sendNotification({
       userId: pilot.user.id,

@@ -36,6 +36,27 @@ export async function GET(_request: Request, context: RouteContext) {
 
   try {
     const buffer = await getCertificatePdfBuffer(full);
+    const { prisma } = await import("@/lib/db");
+    const { recordChargebackEvidence } = await import(
+      "@/lib/compliance/chargeback-evidence"
+    );
+    const user = await prisma.user.findUnique({
+      where: { id: authResult.userId },
+      select: { email: true },
+    });
+    if (user) {
+      await recordChargebackEvidence({
+        userId: authResult.userId,
+        email: user.email,
+        eventType: "document_distributed",
+        metadata: {
+          certificateId: cert.id,
+          certificateNumber: cert.certificateNumber,
+          pdfFileName: full.pdfFileName,
+          channel: "pilot_download",
+        },
+      });
+    }
     return new NextResponse(new Uint8Array(buffer), {
       headers: {
         "Content-Type": "application/pdf",

@@ -16,6 +16,8 @@ import {
   isEmailDeliveryConfigured,
 } from "@/lib/notifications/email";
 import { triggerWelcome } from "@/lib/notifications/triggers";
+import { recordTermsAcceptance } from "@/lib/compliance/chargeback-evidence";
+import { getRequestIp } from "@/lib/compliance/request-ip";
 
 export const runtime = "nodejs";
 
@@ -33,6 +35,7 @@ export async function POST(request: Request) {
       email: body.email,
       password: body.password,
       role: body.role,
+      acceptedTerms: body.acceptedTerms,
     });
 
     if (!result.ok) {
@@ -94,6 +97,25 @@ export async function POST(request: Request) {
       },
       select: { id: true, email: true, role: true },
     });
+
+    try {
+      await recordTermsAcceptance({
+        userId: user.id,
+        email: user.email,
+        ipAddress: getRequestIp(request),
+        method: "register_checkbox",
+      });
+    } catch (error) {
+      console.error("[auth] terms acceptance record failed:", error);
+      await prisma.user.delete({ where: { id: user.id } }).catch(() => undefined);
+      return NextResponse.json(
+        {
+          error:
+            "Could not record Terms acceptance. Please try creating the account again.",
+        },
+        { status: 500 },
+      );
+    }
 
     if (role === "pilot" || role === "client") {
       const { assignMemberNumberToUser } = await import(

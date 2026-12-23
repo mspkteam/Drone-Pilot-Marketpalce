@@ -2,7 +2,7 @@ import type { WaitlistEntry } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { sendBrandedEmail } from "@/lib/notifications/email";
 import { buildWaitlistConfirmTemplate } from "@/lib/notifications/email-templates";
-import { appendWaitlistToSheet } from "@/lib/waitlist/sheets";
+import { appendWaitlistToSheetWithRetry } from "@/lib/waitlist/sheets";
 import type {
   WaitlistEntryDto,
   WaitlistRoleInterest,
@@ -132,7 +132,7 @@ export async function joinWaitlist(input: {
       buildWaitlistConfirmTemplate(input.roleInterest),
     ).catch(() => undefined);
 
-    const sheetResult = await appendWaitlistToSheet({
+    const sheetResult = await appendWaitlistToSheetWithRetry({
       email: entry.email,
       name: entry.name,
       roleInterest: entry.roleInterest,

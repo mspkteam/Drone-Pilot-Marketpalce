@@ -42,6 +42,8 @@ export function RegisterForm() {
   const [inviteCode, setInviteCode] = useState(
     () => searchParams.get("invite")?.trim().toUpperCase() ?? "",
   );
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [termsError, setTermsError] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
@@ -61,6 +63,12 @@ export function RegisterForm() {
     setPasswordError(null);
     setConfirmError(null);
     setInviteError(null);
+    setTermsError(null);
+
+    if (!acceptedTerms) {
+      setTermsError("You must accept the Terms and Conditions to create an account.");
+      return;
+    }
 
     if (password !== confirmPassword) {
       setConfirmError("Passwords do not match.");
@@ -83,6 +91,7 @@ export function RegisterForm() {
         password,
         role,
         inviteCode: inviteCode.trim() || undefined,
+        acceptedTerms: true,
       }),
     });
 
@@ -98,6 +107,8 @@ export function RegisterForm() {
         setEmailError(message);
       } else if (lower.includes("password")) {
         setPasswordError(message);
+      } else if (lower.includes("terms")) {
+        setTermsError(message);
       } else {
         setEmailError(message);
       }
@@ -328,6 +339,38 @@ export function RegisterForm() {
               Invited members get 10% off membership for the first year.
             </p>
           )}
+        </div>
+
+        <div className="ras-field">
+          <label
+            htmlFor="reg-terms"
+            className="flex items-start gap-2 text-sm text-[var(--color-text)]"
+          >
+            <input
+              id="reg-terms"
+              name="acceptedTerms"
+              type="checkbox"
+              checked={acceptedTerms}
+              onChange={(e) => {
+                setAcceptedTerms(e.target.checked);
+                setTermsError(null);
+              }}
+              className="mt-1"
+              required
+            />
+            <span>
+              I have read and agree to the{" "}
+              <Link href="/terms" className="ras-link" target="_blank">
+                Terms and Conditions
+              </Link>
+              .
+            </span>
+          </label>
+          {termsError ? (
+            <p className="ras-field-error" role="alert">
+              {termsError}
+            </p>
+          ) : null}
         </div>
 
         <Button type="submit" className="w-full" disabled={loading}>

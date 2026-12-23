@@ -98,6 +98,19 @@ export async function adminSetPilotGrade(
       data: { subscriptionPlanId: plan.id },
     });
     subscriptionId = updated.id;
+    const { recordMembershipEvidenceForPilot } = await import(
+      "@/lib/compliance/chargeback-evidence"
+    );
+    await recordMembershipEvidenceForPilot({
+      pilotProfileId,
+      eventType: "membership_upgraded",
+      metadata: {
+        subscriptionId,
+        source: "admin_manual_grade",
+        previousPlanCode: previousCode,
+        planCode: plan.code,
+      },
+    });
   } else {
     const now = new Date();
     const created = await prisma.pilotSubscription.create({
@@ -111,6 +124,32 @@ export async function adminSetPilotGrade(
       },
     });
     subscriptionId = created.id;
+    const { recordMembershipEvidenceForPilot } = await import(
+      "@/lib/compliance/chargeback-evidence"
+    );
+    await recordMembershipEvidenceForPilot({
+      pilotProfileId,
+      eventType: "membership_activated",
+      metadata: {
+        subscriptionId,
+        source: "admin_manual_grade",
+        activatedAt: now.toISOString(),
+      },
+    });
+    const priorMembershipCount = await prisma.pilotSubscription.count({
+      where: { pilotProfileId, id: { not: created.id } },
+    });
+    if (priorMembershipCount > 0) {
+      await recordMembershipEvidenceForPilot({
+        pilotProfileId,
+        eventType: "membership_renewed",
+        metadata: {
+          subscriptionId,
+          source: "admin_manual_grade",
+          renewedAt: now.toISOString(),
+        },
+      });
+    }
   }
 
   await evaluatePilotAwards(pilotProfileId);

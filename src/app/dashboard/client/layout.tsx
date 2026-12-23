@@ -10,6 +10,7 @@ import {
 import { buildClientShellUser } from "@/lib/dashboard/shell-user";
 import { getMilestoneShellProps } from "@/lib/milestone-shell-props";
 import { clientNavGroups } from "@/lib/navigation/dashboard-client";
+import { redirectIfTermsAcceptanceRequired } from "@/lib/compliance/require-terms-acceptance";
 
 export default async function ClientDashboardLayout({
   children,
@@ -17,6 +18,10 @@ export default async function ClientDashboardLayout({
   children: React.ReactNode;
 }) {
   const session = await auth();
+  await redirectIfTermsAcceptanceRequired(
+    session?.user?.id,
+    session?.user?.role,
+  );
   let needsOnboarding = false;
   let user = buildClientShellUser(session?.user ?? {}, null);
 

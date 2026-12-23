@@ -27,11 +27,25 @@ import { toMembershipTierDto } from "@/lib/membership/membership";
 import type { AdminUserEditDto } from "@/types/admin-user-edit";
 import type { UserRole } from "@/types/roles";
 import { displayMemberNumber } from "@/lib/members/member-number";
+import { listChargebackEvidenceForUser } from "@/lib/compliance/chargeback-evidence";
 
 export type AdminMemberDetailDto = {
   account: AdminUserEditDto;
   displayName: string;
   roleLabel: string;
+  termsAcceptance: {
+    acceptedAt: string | null;
+    version: string | null;
+    ipAddress: string | null;
+  };
+  chargebackEvidence: Array<{
+    id: string;
+    eventType: string;
+    occurredAt: string;
+    ipAddress: string | null;
+    termsVersion: string | null;
+    metadataJson: string;
+  }>;
   /** Deletion grace window + progress when account is deactivated. */
   deletionGrace: {
     days: number;
@@ -302,6 +316,8 @@ export async function getMemberDetailForAdmin(
       }).label
     : mapPersonnelClientRoleLabel(Boolean(client?.companyName?.trim())).label;
 
+  const evidenceRows = await listChargebackEvidenceForUser(user.id);
+
   const account: AdminUserEditDto = {
     id: user.id,
     email: user.email,
@@ -391,6 +407,19 @@ export async function getMemberDetailForAdmin(
     account,
     displayName,
     roleLabel,
+    termsAcceptance: {
+      acceptedAt: user.termsAcceptedAt?.toISOString() ?? null,
+      version: user.termsVersion,
+      ipAddress: user.termsAcceptedIp,
+    },
+    chargebackEvidence: evidenceRows.map((row) => ({
+      id: row.id,
+      eventType: row.eventType,
+      occurredAt: row.occurredAt.toISOString(),
+      ipAddress: row.ipAddress,
+      termsVersion: row.termsVersion,
+      metadataJson: row.metadataJson,
+    })),
     deletionGrace,
     pilotDetail: pilot
       ? {

@@ -18,6 +18,7 @@ import {
 import { parseProfileExtrasJson } from "@/lib/pilot/profile-extras";
 import { membershipTierRank } from "@/lib/wings/conditions";
 import { isAdminRole, type UserRole } from "@/types/roles";
+import { redirectIfTermsAcceptanceRequired } from "@/lib/compliance/require-terms-acceptance";
 
 export default async function PilotDashboardLayout({
   children,
@@ -26,6 +27,7 @@ export default async function PilotDashboardLayout({
 }) {
   const session = await auth();
   const role = (session?.user?.role ?? "guest") as UserRole;
+  await redirectIfTermsAcceptanceRequired(session?.user?.id, role);
   let needsOnboarding = false;
   let instructorActive = false;
   let squadronVotingEligible = false;

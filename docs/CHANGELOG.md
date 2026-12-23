@@ -4,6 +4,19 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.85] — 2026-12-23
+
+### Added
+
+- **Terms §14:** Refund Policy is split into 14.1–14.6 (mission refunds, membership refunds, chargebacks, fraudulent disputes, goodwill credits, consumer law) on `/terms` and the post-project / proposal Terms modals.
+- **Chargeback evidence log:** Account creation requires an unchecked Terms checkbox. The platform permanently records acceptance time, Terms version, and IP; membership purchase/activation/upgrade/cancel/renewal; certificate issuance and PDF distribution; and login / membership activity. Staff can review the log on the member profile.
+- **Existing accounts:** Pilots and clients who have not accepted the current Terms version must check the box before using the dashboard.
+
+### Fixed
+
+- **Waitlist sheet sync:** A failed Make/Sheets webhook is retried once so a new signup is less likely to miss the sheet.
+- **Register Terms checkbox:** The acceptance box is no longer stretched by full-width field styles.
+
 ## [0.28.84] — 2026-12-21
 
 ### Fixed

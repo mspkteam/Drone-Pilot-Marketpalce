@@ -42,6 +42,12 @@ model User {
   invitedUsers               User[]                   @relation("UserInvites")
   /// Invitee membership discount percent (typically 10).
   inviteeDiscountPercent     Int                      @default(0)
+  /// When the user affirmatively accepted the Terms (checkbox).
+  termsAcceptedAt            DateTime?
+  /// Exact Terms version accepted, e.g. 2026-12-23.
+  termsVersion               String?
+  /// IP recorded at Terms acceptance, retained for dispute evidence.
+  termsAcceptedIp            String?
   createdAt                  DateTime                 @default(now())
   updatedAt                  DateTime                 @updatedAt
   pilotProfile               PilotProfile?
@@ -62,6 +68,27 @@ model User {
   passwordResetTokens        PasswordResetToken[]
   inviteRedemptionsAsInviter InviteRedemption[]       @relation("InviteInviter")
   inviteRedemptionAsInvitee  InviteRedemption?        @relation("InviteInvitee")
+  chargebackEvidenceEvents   ChargebackEvidenceEvent[]
+}
+
+/// Append-only chargeback / dispute evidence. Survives account deletion via email snapshot.
+model ChargebackEvidenceEvent {
+  id            String   @id @default(cuid())
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  emailSnapshot String
+  /// terms_accepted | login | membership_purchased | membership_activated | membership_upgraded | membership_cancelled | membership_renewed | certificate_issued | document_distributed | membership_activity
+  eventType     String
+  occurredAt    DateTime @default(now())
+  ipAddress     String?
+  termsVersion  String?
+  metadataJson  String   @default("{}")
+  createdAt     DateTime @default(now())
+
+  @@index([userId])
+  @@index([emailSnapshot])
+  @@index([eventType])
+  @@index([occurredAt])
 }
 
 model EmailVerificationToken {

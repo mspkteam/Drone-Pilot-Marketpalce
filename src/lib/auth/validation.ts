@@ -10,6 +10,7 @@ export type RegisterInput = {
   email: string;
   password: string;
   role: string;
+  acceptedTerms?: unknown;
 };
 
 export type ValidationResult =
@@ -65,6 +66,13 @@ export function validateRegisterInput(input: RegisterInput): ValidationResult {
 
   if (!isRegisterableRole(role)) {
     return { ok: false, error: "Select Client or Pilot to register." };
+  }
+
+  if (input.acceptedTerms !== true) {
+    return {
+      ok: false,
+      error: "You must accept the Terms and Conditions to create an account.",
+    };
   }
 
   return { ok: true, data: { email, password, role } };

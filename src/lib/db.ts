@@ -2,7 +2,7 @@ import { PrismaClient } from "@/generated/prisma/client";
 import { createPrismaClient } from "@/lib/create-prisma-client";
 
 /** Bump when Prisma schema changes so dev HMR does not keep an old client. */
-const PRISMA_CLIENT_SCHEMA_VERSION = 62;
+const PRISMA_CLIENT_SCHEMA_VERSION = 63;
 
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
@@ -58,6 +58,7 @@ function isStalePrismaClient(client: PrismaClient): boolean {
     orgFlight?: unknown;
     stripeWebhookEvent?: unknown;
     discountCode?: unknown;
+    chargebackEvidenceEvent?: unknown;
   };
   return (
     typeof c.pilotProfile === "undefined" ||
@@ -105,7 +106,8 @@ function isStalePrismaClient(client: PrismaClient): boolean {
     typeof c.orgFlight === "undefined" ||
     typeof c.stripeWebhookEvent === "undefined" ||
     typeof c.bookingChangeOrder === "undefined" ||
-    typeof c.discountCode === "undefined"
+    typeof c.discountCode === "undefined" ||
+    typeof c.chargebackEvidenceEvent === "undefined"
   );
 }
 

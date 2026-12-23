@@ -1053,14 +1053,14 @@ select.ras-input--invalid {
 }
 
 .ras-field,
-.ras-field input,
+.ras-field input:not([type="checkbox"]):not([type="radio"]),
 .ras-field textarea,
 .ras-field select {
   box-sizing: border-box;
   width: 100%;
 }
 
-.ras-field input,
+.ras-field input:not([type="checkbox"]):not([type="radio"]),
 .ras-field textarea,
 .ras-field select,
 input.ras-input,
@@ -1075,7 +1075,7 @@ select.ras-input {
   font-size: 0.875rem;
 }
 
-.ras-field input:focus-visible,
+.ras-field input:not([type="checkbox"]):not([type="radio"]):focus-visible,
 .ras-field textarea:focus-visible,
 .ras-field select:focus-visible,
 input.ras-input:focus-visible,

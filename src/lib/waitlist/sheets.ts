@@ -62,3 +62,12 @@ export async function appendWaitlistToSheet(
     return { ok: false, error: message };
   }
 }
+
+/** Retry once so a transient Make/Sheets failure does not drop a new member. */
+export async function appendWaitlistToSheetWithRetry(
+  row: WaitlistSheetRow,
+): Promise<{ ok: boolean; status?: number; error?: string }> {
+  const first = await appendWaitlistToSheet(row);
+  if (first.ok) return first;
+  return appendWaitlistToSheet(row);
+}

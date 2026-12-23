@@ -1,15 +1,15 @@
 /** Privacy Policy copy — Figma frame 328:10192 (placeholder — legal review required). */
 
-export const PRIVACY_LAST_UPDATED = "08/06/2026";
+export const PRIVACY_LAST_UPDATED = "12/23/2026";
 
 export const PRIVACY_SECTIONS = [
   {
     title: "Information We Collect",
-    body: "Name, email, phone, profile details, project details, payment-related information, and basic usage data.",
+    body: "Name, email, phone, profile details, project details, payment-related information, basic usage data, Terms acceptance records, and the IP address recorded when you accept the Terms or sign in, where needed for security and payment-dispute evidence.",
   },
   {
     title: "How We Use Information",
-    body: "To create accounts, process inquiries, manage projects, improve services, and communicate with users.",
+    body: "To create accounts, process inquiries, manage projects, improve services, communicate with users, prevent fraud, and respond to payment disputes.",
   },
   {
     title: "Pilot Profile Information",
@@ -42,7 +42,7 @@ export const PRIVACY_SECTIONS = [
   },
   {
     title: "Data Retention",
-    body: "Information is kept only as long as needed for the purposes described.",
+    body: "Information is kept only as long as needed for the purposes described. Terms acceptance, membership, certificate, login, and related dispute-evidence records may be retained after account closure where required to resolve chargebacks or legal claims.",
   },
   {
     title: "Policy Updates",

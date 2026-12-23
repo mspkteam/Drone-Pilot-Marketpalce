@@ -217,6 +217,41 @@ export async function setPilotMembershipTier(
     );
     await ensureCaptainProfilePublic(pilotProfileId, plan.code);
 
+    const { recordMembershipEvidenceForPilot } = await import(
+      "@/lib/compliance/chargeback-evidence"
+    );
+    const membershipMeta = {
+      subscriptionId: sub.id,
+      planCode: plan.code,
+      purchasedAt: sub.createdAt.toISOString(),
+      activatedAt: sub.currentPeriodStart.toISOString(),
+      periodEnd: sub.currentPeriodEnd.toISOString(),
+      externalSubscriptionId: sub.externalSubscriptionId,
+    };
+    await recordMembershipEvidenceForPilot({
+      pilotProfileId,
+      eventType: "membership_purchased",
+      metadata: membershipMeta,
+    });
+    await recordMembershipEvidenceForPilot({
+      pilotProfileId,
+      eventType: "membership_activated",
+      metadata: membershipMeta,
+    });
+    const priorMembershipCount = await prisma.pilotSubscription.count({
+      where: { pilotProfileId, id: { not: sub.id } },
+    });
+    if (priorMembershipCount > 0) {
+      await recordMembershipEvidenceForPilot({
+        pilotProfileId,
+        eventType: "membership_renewed",
+        metadata: {
+          ...membershipMeta,
+          renewedAt: now.toISOString(),
+        },
+      });
+    }
+
     return {
       ok: true,
       subscription: toSubscriptionDto(sub),
@@ -266,6 +301,20 @@ export async function setPilotMembershipTier(
     "@/lib/pilot/captains-club-server"
   );
   await ensureCaptainProfilePublic(pilotProfileId, updated.subscriptionPlan.code);
+
+  const { recordMembershipEvidenceForPilot } = await import(
+    "@/lib/compliance/chargeback-evidence"
+  );
+  await recordMembershipEvidenceForPilot({
+    pilotProfileId,
+    eventType: "membership_upgraded",
+    metadata: {
+      subscriptionId: updated.id,
+      planCode: updated.subscriptionPlan.code,
+      previousPlanCode: existing.subscriptionPlan.code,
+      upgradedAt: updated.updatedAt.toISOString(),
+    },
+  });
 
   return {
     ok: true,
@@ -325,6 +374,20 @@ export async function cancelPilotSubscription(
   });
 
   await syncInstructorAddonWithMembership(pilotProfileId, null, false);
+
+  const { recordMembershipEvidenceForPilot } = await import(
+    "@/lib/compliance/chargeback-evidence"
+  );
+  await recordMembershipEvidenceForPilot({
+    pilotProfileId,
+    eventType: "membership_cancelled",
+    metadata: {
+      subscriptionId: updated.id,
+      planCode: updated.subscriptionPlan.code,
+      cancelledAt: updated.updatedAt.toISOString(),
+      periodEnd: updated.currentPeriodEnd.toISOString(),
+    },
+  });
 
   return { ok: true, subscription: toSubscriptionDto(updated) };
 }

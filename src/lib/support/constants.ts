@@ -17,7 +17,7 @@ export const SUPPORT_MIME_TO_EXT: Record<SupportMimeType, string> = {
 export const SUPPORT_MAX_BYTES = 10 * 1024 * 1024;
 
 /** Max files selectable per message / new chat. */
-export const SUPPORT_MAX_ATTACHMENTS = 5;
+export const SUPPORT_MAX_ATTACHMENTS = 10;
 
 /**
  * Posted support hours / SLA (client policy).

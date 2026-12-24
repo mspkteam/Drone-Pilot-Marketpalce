@@ -4,6 +4,12 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.87] — 2026-12-24
+
+### Fixed
+
+- **Support attachments:** Each support message can include up to **10** files. The attach line now says up to 10.
+
 ## [0.28.86] — 2026-12-24
 
 ### Fixed

@@ -7,11 +7,18 @@ import {
   parseSupportUploadRefs,
   planSupportUploadChunks,
 } from "@/lib/support/chunked-upload";
-import { SUPPORT_MAX_BYTES } from "@/lib/support/constants";
+import {
+  SUPPORT_MAX_ATTACHMENTS,
+  SUPPORT_MAX_BYTES,
+} from "@/lib/support/constants";
 
 describe("support chunked upload planning", () => {
   it("allows 10 MB support attachments", () => {
     assert.equal(SUPPORT_MAX_BYTES, 10 * 1024 * 1024);
+  });
+
+  it("allows up to 10 support attachments", () => {
+    assert.equal(SUPPORT_MAX_ATTACHMENTS, 10);
   });
 
   it("keeps each chunk under the Vercel request body limit", () => {

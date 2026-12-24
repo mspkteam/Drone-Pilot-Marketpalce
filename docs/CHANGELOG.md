@@ -4,6 +4,13 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.86] — 2026-12-24
+
+### Fixed
+
+- **Support attachments:** Talk to Support now accepts files up to **10 MB**. Uploads are sent in chunks so production hosts are not blocked by the ~4.5 MB request limit. The attach line now says 10 MB.
+- **Support widget:** The edge Close button no longer sits on top of **Start Support Chat**. Close and minimize stay in the chat header.
+
 ## [0.28.85] — 2026-12-23
 
 ### Added

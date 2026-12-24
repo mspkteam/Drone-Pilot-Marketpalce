@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { getSupportRequesterDisplayForUser } from "@/lib/support/requester-display";
-import { parseSupportCreateForm } from "@/lib/support/parse";
+import {
+  assembleSupportUploadRefs,
+  parseSupportCreateForm,
+} from "@/lib/support/parse";
 import {
   createSupportChat,
   listSupportChatsForRequester,
@@ -56,6 +59,11 @@ export async function POST(request: Request) {
     requesterName = String(body.requesterName ?? "");
     requesterEmail = String(body.requesterEmail ?? "");
     message = String(body.message ?? "");
+    const uploaded = await assembleSupportUploadRefs(body.uploads);
+    if (!uploaded.ok) {
+      return NextResponse.json({ error: uploaded.error }, { status: 400 });
+    }
+    attachments = uploaded.attachments;
   }
 
   if (session?.user) {

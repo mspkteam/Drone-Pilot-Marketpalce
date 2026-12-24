@@ -1,12 +1,10 @@
 "use client";
 
-import { LifeBuoy, X } from "lucide-react";
+import { LifeBuoy } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  SupportAttachmentUpload,
-  appendSupportAttachments,
-} from "@/components/support/SupportAttachmentUpload";
+import { SupportAttachmentUpload } from "@/components/support/SupportAttachmentUpload";
+import { uploadSupportFiles } from "@/lib/support/upload-browser";
 import { SupportMessageBubble } from "@/components/support/SupportMessageBubble";
 import {
   formatSupportTicketId,
@@ -251,15 +249,21 @@ function SupportChatWidgetInner({
     setError(null);
     setLoading(true);
     try {
-      const formData = new FormData();
-      formData.set("requesterName", name.trim());
-      formData.set("requesterEmail", email.trim());
-      formData.set("message", message);
-      if (formFiles.length > 0) appendSupportAttachments(formData, formFiles);
+      const uploaded = await uploadSupportFiles(formFiles);
+      if (!uploaded.ok) {
+        setError(uploaded.error);
+        return;
+      }
 
       const res = await fetch("/api/support/chats", {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          requesterName: name.trim(),
+          requesterEmail: email.trim(),
+          message,
+          uploads: uploaded.uploads,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -296,17 +300,22 @@ function SupportChatWidgetInner({
     stopTypingPulse();
     setLoading(true);
     try {
-      const formData = new FormData();
-      formData.set("message", reply);
-      if (replyFiles.length > 0) appendSupportAttachments(formData, replyFiles);
+      const uploaded = await uploadSupportFiles(replyFiles);
+      if (!uploaded.ok) {
+        setError(uploaded.error);
+        return;
+      }
 
-      const headers: HeadersInit = {};
+      const headers: HeadersInit = { "Content-Type": "application/json" };
       if (guestToken) headers["X-Support-Guest-Token"] = guestToken;
 
       const res = await fetch(`/api/support/chats/${chatId}/messages`, {
         method: "POST",
         headers,
-        body: formData,
+        body: JSON.stringify({
+          message: reply,
+          uploads: uploaded.uploads,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -659,41 +668,29 @@ function SupportChatWidgetInner({
         </div>
       ) : null}
 
-      <button
-        type="button"
-        onClick={() => {
-          if (view === "closed") {
+      {view === "closed" ? (
+        <button
+          type="button"
+          onClick={() => {
             void openWidget();
-            return;
-          }
-          setView("closed");
-          stopTypingPulse();
-        }}
-        aria-label={view === "closed" ? "Talk to Support" : "Minimize support chat"}
-        aria-expanded={view !== "closed"}
-        title={view === "closed" ? "Talk to Support" : "Minimize"}
-        className={cn(
-          "support-widget-tab",
-          view !== "closed" && "support-widget-tab--open",
-        )}
-      >
-        <span className="support-widget-tab-icon" aria-hidden>
-          {view === "closed" ? (
+          }}
+          aria-label="Talk to Support"
+          aria-expanded={false}
+          title="Talk to Support"
+          className="support-widget-tab"
+        >
+          <span className="support-widget-tab-icon" aria-hidden>
             <LifeBuoy strokeWidth={2} className="h-5 w-5" />
-          ) : (
-            <X strokeWidth={2} className="h-5 w-5" />
-          )}
-        </span>
-        <span className="support-widget-tab-label">
-          {view === "closed" ? "Support" : "Close"}
-        </span>
-        {hasUnread && view === "closed" ? (
-          <span
-            className="support-widget-tab-badge"
-            aria-label="New support message"
-          />
-        ) : null}
-      </button>
+          </span>
+          <span className="support-widget-tab-label">Support</span>
+          {hasUnread ? (
+            <span
+              className="support-widget-tab-badge"
+              aria-label="New support message"
+            />
+          ) : null}
+        </button>
+      ) : null}
     </div>
   );
 }

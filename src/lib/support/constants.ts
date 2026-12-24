@@ -14,7 +14,7 @@ export const SUPPORT_MIME_TO_EXT: Record<SupportMimeType, string> = {
   "application/pdf": "pdf",
 };
 
-export const SUPPORT_MAX_BYTES = 5 * 1024 * 1024;
+export const SUPPORT_MAX_BYTES = 10 * 1024 * 1024;
 
 /** Max files selectable per message / new chat. */
 export const SUPPORT_MAX_ATTACHMENTS = 5;

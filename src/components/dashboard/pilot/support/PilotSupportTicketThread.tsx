@@ -1,10 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  SupportAttachmentUpload,
-  appendSupportAttachments,
-} from "@/components/support/SupportAttachmentUpload";
+import { SupportAttachmentUpload } from "@/components/support/SupportAttachmentUpload";
+import { uploadSupportFiles } from "@/lib/support/upload-browser";
 import { SupportMessageBubble } from "@/components/support/SupportMessageBubble";
 import {
   formatSupportTicketId,
@@ -84,12 +82,18 @@ export function PilotSupportTicketThread({
     setSending(true);
     setError(null);
     try {
-      const formData = new FormData();
-      formData.set("message", reply);
-      if (replyFiles.length > 0) appendSupportAttachments(formData, replyFiles);
+      const uploaded = await uploadSupportFiles(replyFiles);
+      if (!uploaded.ok) {
+        setError(uploaded.error);
+        return;
+      }
       const res = await fetch(`/api/support/chats/${chatId}/messages`, {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: reply,
+          uploads: uploaded.uploads,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {

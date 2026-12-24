@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { requireAdminPermission } from "@/lib/auth/require-admin-permission";
-import { parseSupportMessageForm } from "@/lib/support/parse";
+import {
+  assembleSupportUploadRefs,
+  parseSupportMessageForm,
+} from "@/lib/support/parse";
 import { sendSupportMessageAsAdmin } from "@/lib/support/support";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -35,6 +38,11 @@ export async function POST(request: Request, context: RouteContext) {
   } else {
     const body = await request.json();
     message = String(body.message ?? "");
+    const uploaded = await assembleSupportUploadRefs(body.uploads);
+    if (!uploaded.ok) {
+      return NextResponse.json({ error: uploaded.error }, { status: 400 });
+    }
+    attachments = uploaded.attachments;
   }
 
   const result = await sendSupportMessageAsAdmin(

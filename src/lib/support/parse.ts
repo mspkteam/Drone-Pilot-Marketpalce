@@ -1,4 +1,9 @@
 import { SUPPORT_MAX_ATTACHMENTS } from "@/lib/support/constants";
+import {
+  assembleSupportUpload,
+  deleteSupportUpload,
+  parseSupportUploadRefs,
+} from "@/lib/support/chunked-upload";
 
 export type ParsedSupportAttachment = {
   buffer: Buffer;
@@ -40,6 +45,40 @@ export async function parseSupportAttachments(
   }
 
   const attachments = await Promise.all(files.map(fileToAttachment));
+  return { ok: true, attachments };
+}
+
+export async function assembleSupportUploadRefs(
+  value: unknown,
+): Promise<
+  | { ok: true; attachments: ParsedSupportAttachment[] }
+  | { ok: false; error: string }
+> {
+  const refs = parseSupportUploadRefs(value);
+  if (!refs) {
+    return { ok: false, error: "Invalid attachments." };
+  }
+  if (refs.length > SUPPORT_MAX_ATTACHMENTS) {
+    return {
+      ok: false,
+      error: `You can attach up to ${SUPPORT_MAX_ATTACHMENTS} files.`,
+    };
+  }
+
+  const attachments: ParsedSupportAttachment[] = [];
+  for (const ref of refs) {
+    const assembled = await assembleSupportUpload(ref.uploadId, ref.uploadToken);
+    if (!assembled.ok) {
+      return { ok: false, error: assembled.error };
+    }
+    attachments.push({
+      buffer: assembled.buffer,
+      mime: assembled.mimeType,
+      originalName: assembled.originalFileName,
+    });
+    await deleteSupportUpload(ref.uploadId, assembled.chunkCount);
+  }
+
   return { ok: true, attachments };
 }
 

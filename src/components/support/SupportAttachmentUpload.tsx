@@ -213,7 +213,7 @@ export function SupportAttachmentUpload({
               : "text-[10px] text-muted-foreground",
           )}
         >
-          JPG, PNG, WebP, PDF · max 5 MB · up to {SUPPORT_MAX_ATTACHMENTS}
+          JPG, PNG, WebP, PDF · max {SUPPORT_MAX_BYTES / (1024 * 1024)} MB · up to {SUPPORT_MAX_ATTACHMENTS}
         </span>
       </div>
 

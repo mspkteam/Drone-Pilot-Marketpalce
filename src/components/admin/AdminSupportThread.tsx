@@ -9,10 +9,8 @@ import {
   formatSupportMessageTime,
   supportAttachmentHref,
 } from "@/components/support/support-chat-ui";
-import {
-  SupportAttachmentUpload,
-  appendSupportAttachments,
-} from "@/components/support/SupportAttachmentUpload";
+import { SupportAttachmentUpload } from "@/components/support/SupportAttachmentUpload";
+import { uploadSupportFiles } from "@/lib/support/upload-browser";
 import type { SupportChatStatus, SupportChatThreadDto } from "@/types/support";
 import type { SupportRequesterRole } from "@/types/support";
 import { TypingIndicator } from "@/components/support/TypingIndicator";
@@ -210,14 +208,19 @@ export function AdminSupportThread({
     if (!reply.trim() && files.length === 0) return;
     setError(null);
     setSending(true);
-    const formData = new FormData();
-    formData.set("message", reply);
-    if (files.length > 0) appendSupportAttachments(formData, files);
-
     try {
+      const uploaded = await uploadSupportFiles(files);
+      if (!uploaded.ok) {
+        setError(uploaded.error);
+        return;
+      }
       const res = await fetch(`/api/admin/support/chats/${chatId}/messages`, {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: reply,
+          uploads: uploaded.uploads,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {

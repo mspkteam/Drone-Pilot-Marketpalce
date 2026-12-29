@@ -114,11 +114,11 @@ export function formatDisplayDateTime(
   return date.toLocaleString("en-US", formatOptions);
 }
 
-/** ISO calendar date → dd/mm/yyyy (post-project and date pickers). */
+/** ISO calendar date → mm/dd/yyyy (post-project and date pickers). */
 export function formatIsoDateForDisplay(value: string): string {
   const parsed = parseIsoDate(value);
   if (!parsed) return value.trim();
-  return `${String(parsed.day).padStart(2, "0")}/${String(parsed.month).padStart(2, "0")}/${parsed.year}`;
+  return `${String(parsed.month).padStart(2, "0")}/${String(parsed.day).padStart(2, "0")}/${parsed.year}`;
 }
 
 export function todayIsoDate(): string {

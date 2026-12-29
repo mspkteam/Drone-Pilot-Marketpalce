@@ -12,8 +12,8 @@ import {
 } from "./date";
 
 describe("date format helpers", () => {
-  it("formats ISO dates as dd/mm/yyyy", () => {
-    assert.equal(formatIsoDateForDisplay("2026-07-15"), "15/07/2026");
+  it("formats ISO dates as mm/dd/yyyy", () => {
+    assert.equal(formatIsoDateForDisplay("2026-07-15"), "07/15/2026");
     assert.equal(formatIsoDateForDisplay("legacy text"), "legacy text");
   });
 

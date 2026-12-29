@@ -163,6 +163,7 @@ export type PostProjectFieldErrors = Partial<
     | "budgetMin"
     | "budgetMax"
     | "completionDate"
+    | "deadline"
     | "termsAcknowledged",
     string
   >
@@ -212,11 +213,15 @@ export function validatePostProjectStepFields(
       errors.completionDate =
         "Expected completion date cannot be before the project deadline.";
     }
-    const windowError =
-      validateBookingWindow(form.completionDate || null) ??
-      validateBookingWindow(form.deadline || null);
-    if (windowError && !errors.completionDate) {
-      errors.completionDate = windowError;
+    const completionWindowError = validateBookingWindow(
+      form.completionDate || null,
+    );
+    const deadlineWindowError = validateBookingWindow(form.deadline || null);
+    if (deadlineWindowError) {
+      errors.deadline = deadlineWindowError;
+    }
+    if (completionWindowError && !errors.completionDate) {
+      errors.completionDate = completionWindowError;
     }
   }
   return errors;

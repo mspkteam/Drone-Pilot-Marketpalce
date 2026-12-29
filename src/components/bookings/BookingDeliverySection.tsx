@@ -37,7 +37,6 @@ type BookingDeliverySectionProps = {
 };
 
 type FieldErrors = {
-  linkUrl?: string;
   reasons?: string;
   changes?: string;
   acceptance?: string;
@@ -94,8 +93,6 @@ export function BookingDeliverySection({
   const [loading, setLoading] = useState(true);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
-  const [linkUrl, setLinkUrl] = useState("");
-  const [linkLabel, setLinkLabel] = useState("");
   const [packageDraft, setPackageDraft] = useState<DeliveryPackageDraft>(
     EMPTY_DELIVERY_PACKAGE,
   );
@@ -181,7 +178,7 @@ export function BookingDeliverySection({
           ? "The client requested changes. Review their brief and references, update your package, then resubmit."
           : delivery?.status === "submitted"
             ? "Your package is with the client. You can resubmit only if they request revisions."
-            : "Upload files, complete the delivery package details, then submit for client approval."
+            : "Upload files on Remote Air Service, complete the delivery package details, then submit for client approval."
         : delivery?.status === "submitted"
           ? "Approve the work to complete the contract, or send a clear revision brief with optional reference files."
           : delivery?.status === "rejected"
@@ -204,38 +201,6 @@ export function BookingDeliverySection({
       deliveryPackageDraftFromNotes(data.delivery?.notes ?? null),
     );
     router.refresh();
-  }
-
-  async function handleAddLink(e: React.FormEvent) {
-    e.preventDefault();
-    setFieldErrors({});
-    if (!linkUrl.trim()) {
-      setFieldErrors({ linkUrl: "Enter a valid link before adding." });
-      return;
-    }
-    setBusy(true);
-    try {
-      const res = await fetch(`${apiBase}/${bookingId}/delivery`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: linkUrl, label: linkLabel }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setFieldErrors({
-          linkUrl: data.error ?? "Failed to add link.",
-        });
-        return;
-      }
-      setDelivery(data.delivery);
-      setLinkUrl("");
-      setLinkLabel("");
-      router.refresh();
-    } catch {
-      setFieldErrors({ linkUrl: "Failed to add link." });
-    } finally {
-      setBusy(false);
-    }
   }
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -325,24 +290,6 @@ export function BookingDeliverySection({
     }
   }
 
-  async function ensurePendingLinkAdded(): Promise<BookingDeliveryDto | null> {
-    const url = linkUrl.trim();
-    if (!url) return delivery;
-    const res = await fetch(`${apiBase}/${bookingId}/delivery`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url, label: linkLabel.trim() || undefined }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.error ?? "Failed to add link before submit.");
-    }
-    setLinkUrl("");
-    setLinkLabel("");
-    setDelivery(data.delivery);
-    return data.delivery as BookingDeliveryDto;
-  }
-
   async function handleSubmitForReview() {
     setFieldErrors({});
     setBusy(true);
@@ -350,14 +297,13 @@ export function BookingDeliverySection({
       const saved = await savePackageNotes(packageDraft);
       if (!saved) return;
 
-      const current = await ensurePendingLinkAdded();
-      const itemCount = splitItems(
-        current?.items ?? delivery?.items ?? [],
-      ).deliverables.length;
-      if (itemCount === 0) {
+      const fileCount = splitItems(saved.items ?? delivery?.items ?? []).deliverables.filter(
+        (item) => item.kind === "file",
+      ).length;
+      if (fileCount === 0) {
         setFieldErrors({
           deliverables:
-            "Add at least one file or link, then submit for client review.",
+            "Upload at least one file, then submit for client review.",
         });
         return;
       }
@@ -374,7 +320,7 @@ export function BookingDeliverySection({
           setFieldErrors({ coverage: message });
         } else if (/equipment|aircraft|camera/i.test(message)) {
           setFieldErrors({ equipment: message });
-        } else if (/file or link/i.test(message)) {
+        } else if (/file/i.test(message)) {
           setFieldErrors({ deliverables: message });
         } else {
           setFieldErrors({ form: message });
@@ -528,11 +474,10 @@ export function BookingDeliverySection({
               key={item.id}
               item={item}
               href={
-                item.kind === "link" && item.url
-                  ? item.url
-                  : `${apiBase}/${bookingId}/delivery/files/${item.id}`
+                item.kind === "file"
+                  ? `${apiBase}/${bookingId}/delivery/files/${item.id}`
+                  : ""
               }
-              external={item.kind === "link"}
               onRemove={
                 canPilotEdit
                   ? () => void handleRemoveItem(item.id)
@@ -567,43 +512,6 @@ export function BookingDeliverySection({
             />
             <FieldError>{fieldErrors.file}</FieldError>
           </div>
-
-          <form onSubmit={handleAddLink} className="booking-delivery-link-form">
-            <label className="block text-sm font-medium" htmlFor="delivery-link">
-              Add link
-            </label>
-            <input
-              id="delivery-link"
-              type="url"
-              placeholder="https://"
-              value={linkUrl}
-              disabled={busy}
-              aria-invalid={fieldErrors.linkUrl ? true : undefined}
-              className={`w-full rounded-md border border-border bg-background px-3 py-2 text-sm${fieldErrors.linkUrl ? " ras-input--invalid" : ""}`}
-              onChange={(e) => {
-                setLinkUrl(e.target.value);
-                if (fieldErrors.linkUrl) {
-                  setFieldErrors((prev) => ({ ...prev, linkUrl: undefined }));
-                }
-              }}
-            />
-            <FieldError>{fieldErrors.linkUrl}</FieldError>
-            <input
-              type="text"
-              placeholder="Label (optional)"
-              value={linkLabel}
-              disabled={busy}
-              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
-              onChange={(e) => setLinkLabel(e.target.value)}
-            />
-            <button
-              type="submit"
-              className="ras-btn-primary"
-              disabled={busy || !linkUrl.trim()}
-            >
-              Add link
-            </button>
-          </form>
 
           <div className="booking-delivery-package-fields">
             <p className="booking-delivery-revision-label">Delivery package</p>
@@ -768,9 +676,9 @@ export function BookingDeliverySection({
           </div>
           <FieldError>{fieldErrors.deliverables}</FieldError>
           <FieldError>{fieldErrors.form}</FieldError>
-          {!deliverables.length && !linkUrl.trim() ? (
+          {!deliverables.some((item) => item.kind === "file") ? (
             <p className="ras-help booking-delivery-hint">
-              Add a file or link and complete package details before submitting.
+              Upload a file and complete package details before submitting.
             </p>
           ) : null}
         </div>
@@ -1026,13 +934,11 @@ export function BookingDeliverySection({
 function DeliveryItemRow({
   item,
   href,
-  external,
   onRemove,
   busy,
 }: {
   item: DeliveryItem;
   href: string;
-  external?: boolean;
   onRemove?: () => void;
   busy?: boolean;
 }) {
@@ -1040,14 +946,9 @@ function DeliveryItemRow({
     <li className="ras-list-row">
       <span>{item.label}</span>
       <span className="inline-flex flex-wrap items-center gap-3">
-        {item.kind === "link" || item.storedFileName ? (
-          <a
-            href={href}
-            target={external ? "_blank" : undefined}
-            rel={external ? "noreferrer" : undefined}
-            className="ras-link"
-          >
-            {external ? "Open link →" : "Download →"}
+        {item.kind === "file" && item.storedFileName ? (
+          <a href={href} className="ras-link">
+            Download →
           </a>
         ) : null}
         {onRemove ? (

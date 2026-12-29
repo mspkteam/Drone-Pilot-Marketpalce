@@ -33,6 +33,7 @@ type PostProjectDateFieldProps = {
   onChange: (value: string) => void;
   placeholder?: string;
   minDate?: string;
+  maxDate?: string;
   className?: string;
 };
 
@@ -102,8 +103,9 @@ export function PostProjectDateField({
   id,
   value,
   onChange,
-  placeholder = "dd/mm/yyyy",
+  placeholder = "mm/dd/yyyy",
   minDate = todayIsoDate(),
+  maxDate,
   className,
 }: PostProjectDateFieldProps) {
   const fallbackId = useId();
@@ -222,7 +224,9 @@ export function PostProjectDateField({
               <div className="client-post-project-date-grid">
                 {calendarDays.map((cell) => {
                   const selected = cell.date === value;
-                  const disabled = cell.date < minDate;
+                  const disabled =
+                    cell.date < minDate ||
+                    (maxDate != null && cell.date > maxDate);
                   const isToday = cell.date === today;
                   return (
                     <button
@@ -267,6 +271,7 @@ export function PostProjectDateField({
 
   function selectDate(date: string) {
     if (date < minDate) return;
+    if (maxDate != null && date > maxDate) return;
     onChange(date);
     setOpen(false);
   }

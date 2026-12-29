@@ -83,7 +83,7 @@ export function buildPilotContractActions(input: {
   messageHref: string;
   deliverHref: string;
   disputeHref: string;
-  /** Only show Message when a client-started conversation already exists. */
+  /** Show Message when a conversation exists, including threads opened after checkout. */
   canMessage?: boolean;
 }): ContractAction[] {
   const {
@@ -162,7 +162,7 @@ export function buildPilotContractActions(input: {
       break;
   }
 
-  // Client initiates chat — only show Message when a thread already exists.
+  // Pre-hire chat stays client-initiated. After checkout a thread is opened automatically.
   if (canMessage) {
     actions.push({
       id: "message",

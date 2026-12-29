@@ -117,6 +117,7 @@ export async function listConversationsForClient(
   clientProfileId: string,
   userId: string,
 ) {
+  await ensurePaidBookingConversations({ clientProfileId });
   const rows = await prisma.conversation.findMany({
     where: { clientProfileId },
     include: {
@@ -137,6 +138,7 @@ export async function listConversationsForPilot(
   pilotProfileId: string,
   userId: string,
 ) {
+  await ensurePaidBookingConversations({ pilotProfileId });
   const rows = await prisma.conversation.findMany({
     where: { pilotProfileId },
     include: {
@@ -574,4 +576,92 @@ export async function linkBookingToConversation(
     where: { jobApplicationId },
     data: { bookingId },
   });
+}
+
+const PAID_ESCROW_STATUSES = ["held", "held_dispute", "succeeded"] as const;
+
+function isPaidEscrowStatus(status: string | null | undefined): boolean {
+  return PAID_ESCROW_STATUSES.includes(
+    status as (typeof PAID_ESCROW_STATUSES)[number],
+  );
+}
+
+/**
+ * After hire + checkout, open a client/pilot thread if one was never started.
+ * Pre-hire messaging stays client-initiated.
+ */
+export async function ensureConversationAfterCheckout(
+  bookingId: string,
+): Promise<string | null> {
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    select: {
+      id: true,
+      jobId: true,
+      jobApplicationId: true,
+      clientProfileId: true,
+      pilotProfileId: true,
+      payment: { select: { status: true } },
+    },
+  });
+  if (!booking) return null;
+
+  const existing = await prisma.conversation.findUnique({
+    where: { jobApplicationId: booking.jobApplicationId },
+    select: { id: true, bookingId: true },
+  });
+  if (existing) {
+    if (existing.bookingId !== booking.id) {
+      await prisma.conversation.update({
+        where: { id: existing.id },
+        data: { bookingId: booking.id },
+      });
+    }
+    return existing.id;
+  }
+
+  if (!isPaidEscrowStatus(booking.payment?.status)) {
+    return null;
+  }
+
+  try {
+    const created = await prisma.conversation.create({
+      data: {
+        jobId: booking.jobId,
+        jobApplicationId: booking.jobApplicationId,
+        bookingId: booking.id,
+        clientProfileId: booking.clientProfileId,
+        pilotProfileId: booking.pilotProfileId,
+      },
+      select: { id: true },
+    });
+    return created.id;
+  } catch {
+    const raced = await prisma.conversation.findUnique({
+      where: { jobApplicationId: booking.jobApplicationId },
+      select: { id: true },
+    });
+    return raced?.id ?? null;
+  }
+}
+
+export async function ensurePaidBookingConversations(options: {
+  clientProfileId?: string;
+  pilotProfileId?: string;
+}) {
+  const bookings = await prisma.booking.findMany({
+    where: {
+      ...(options.clientProfileId
+        ? { clientProfileId: options.clientProfileId }
+        : {}),
+      ...(options.pilotProfileId
+        ? { pilotProfileId: options.pilotProfileId }
+        : {}),
+      payment: { status: { in: [...PAID_ESCROW_STATUSES] } },
+    },
+    select: { id: true },
+  });
+  await Promise.all(
+    bookings.map((booking) => ensureConversationAfterCheckout(booking.id)),
+  );
 }

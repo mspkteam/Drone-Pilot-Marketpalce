@@ -8,6 +8,7 @@ import {
   type PostProjectTravelExpenses,
 } from "@/lib/client/post-project";
 import { PostProjectDateField } from "@/components/dashboard/client/post-project/PostProjectDateField";
+import { bookingWindowMaxIsoDate } from "@/lib/bookings/booking-window";
 import { cn } from "@/lib/utils";
 
 type PostProjectStepBudgetProps = {
@@ -29,6 +30,7 @@ export function PostProjectStepBudget({
   onChange,
 }: PostProjectStepBudgetProps) {
   const showTravelAmounts = form.coverTravelExpenses === true;
+  const maxProjectDate = bookingWindowMaxIsoDate();
 
   return (
     <div className="client-post-project-step">
@@ -135,8 +137,14 @@ export function PostProjectStepBudget({
           <span className="client-post-project-field-label">Project Deadline</span>
           <PostProjectDateField
             value={form.deadline}
+            maxDate={maxProjectDate}
             onChange={(deadline) => onChange({ deadline })}
           />
+          {fieldErrors.deadline ? (
+            <span className="client-post-project-field-error" role="alert">
+              {fieldErrors.deadline}
+            </span>
+          ) : null}
         </label>
         <label className="client-post-project-field">
           <span className="client-post-project-field-label">
@@ -144,6 +152,7 @@ export function PostProjectStepBudget({
           </span>
           <PostProjectDateField
             value={form.completionDate}
+            maxDate={maxProjectDate}
             onChange={(completionDate) => onChange({ completionDate })}
           />
           {fieldErrors.completionDate ? (

@@ -4,6 +4,14 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.88] — 2026-12-29
+
+### Fixed
+
+- **Deliverables:** Pilots upload files on Remote Air Service. External deliverable links are no longer accepted or opened.
+- **Messaging:** After a pilot is hired and the client checks out, a message thread opens so the pilot can contact the client.
+- **Create a project dates:** Deadline and completion dates display as MM/DD/YYYY and cannot be set more than 21 days out.
+
 ## [0.28.87] — 2026-12-24
 
 ### Fixed

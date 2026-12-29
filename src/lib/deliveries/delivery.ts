@@ -69,7 +69,7 @@ export function toDeliveryDto(record: BookingDelivery): BookingDeliveryDto {
     bookingId: record.bookingId,
     status: record.status as DeliveryStatus,
     notes: record.notes,
-    items: parseItems(record.filesJson),
+    items: parseItems(record.filesJson).filter((item) => item.kind === "file"),
     clientFeedback: record.clientFeedback,
     submittedAt: record.submittedAt?.toISOString() ?? null,
     reviewedAt: record.reviewedAt?.toISOString() ?? null,
@@ -117,37 +117,6 @@ function canPilotEditDelivery(
 ): boolean {
   if (bookingStatus !== "in_progress") return false;
   return deliveryStatus === "draft" || deliveryStatus === "rejected";
-}
-
-export async function addDeliveryLink(
-  bookingId: string,
-  pilotProfileId: string,
-  input: { url: string; label?: string },
-): Promise<
-  | { ok: true; delivery: BookingDeliveryDto }
-  | { ok: false; error: string; status: 400 | 403 | 404 }
-> {
-  const booking = await getBookingForPilot(bookingId, pilotProfileId);
-  if (!booking) {
-    return { ok: false, error: "Booking not found.", status: 404 };
-  }
-
-  const record = await getOrCreateDeliveryRecord(bookingId);
-  const status = record.status as DeliveryStatus;
-  if (!canPilotEditDelivery(booking.status, status)) {
-    return {
-      ok: false,
-      error: "Deliverables can only be added while work is in progress.",
-      status: 403,
-    };
-  }
-
-  void input;
-  return {
-    ok: false,
-    error: "Upload deliverable files on Remote Air Service. External links are not allowed.",
-    status: 400,
-  };
 }
 
 export async function addDeliveryFile(

@@ -3,7 +3,6 @@ import { requirePilotSession } from "@/lib/auth/require-pilot";
 import { getBookingForPilot } from "@/lib/bookings/booking";
 import {
   addDeliveryFile,
-  addDeliveryLink,
   getDeliveryForBooking,
   updateDeliveryNotes,
 } from "@/lib/deliveries/delivery";
@@ -88,16 +87,13 @@ export async function POST(request: Request, context: RouteContext) {
       return NextResponse.json({ delivery: result.delivery });
     }
 
-    const result = await addDeliveryLink(bookingId, profile.id, {
-      url: String(body.url ?? ""),
-      label: typeof body.label === "string" ? body.label : undefined,
-    });
-
-    if (!result.ok) {
-      return NextResponse.json({ error: result.error }, { status: result.status });
-    }
-
-    return NextResponse.json({ delivery: result.delivery }, { status: 201 });
+    return NextResponse.json(
+      {
+        error:
+          "Upload deliverable files on Remote Air Service. External links are not allowed.",
+      },
+      { status: 400 },
+    );
   } catch {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }

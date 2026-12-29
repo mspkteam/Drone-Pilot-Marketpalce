@@ -205,6 +205,12 @@ export function validatePostProjectStepFields(
         errors.budgetMax = "Enter a maximum budget.";
       }
     }
+    if (!form.deadline.trim()) {
+      errors.deadline = "Select a project deadline.";
+    }
+    if (!form.completionDate.trim()) {
+      errors.completionDate = "Select an expected completion date.";
+    }
     if (
       form.deadline &&
       form.completionDate &&

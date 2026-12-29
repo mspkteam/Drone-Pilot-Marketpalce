@@ -9,6 +9,7 @@ import {
   type ProposalOperationalPlan,
   type ProposalPricingBreakdown,
 } from "@/lib/applications/proposal-metadata";
+import { validateBookingWindow } from "@/lib/bookings/booking-window";
 
 export type ApplicationInput = {
   proposedAmount?: number | string;
@@ -210,6 +211,10 @@ export function validateApplicationInput(
   const deliveryDate = new Date(estimatedDeliveryDate);
   if (Number.isNaN(deliveryDate.getTime())) {
     return { ok: false, error: "Invalid estimated delivery date." };
+  }
+  const windowError = validateBookingWindow(estimatedDeliveryDate);
+  if (windowError) {
+    return { ok: false, error: windowError };
   }
 
   const deliverables = (input.deliverables ?? []).filter((item): item is ProposalDeliverable =>

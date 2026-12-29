@@ -132,6 +132,9 @@ export function PostProjectStepBudget({
         </p>
       ) : null}
 
+      <p className="client-post-project-step-subtitle">
+        Project dates must be within 21 days so the job can be booked in escrow.
+      </p>
       <div className="client-post-project-field-row client-post-project-field-row--spaced">
         <label className="client-post-project-field">
           <span className="client-post-project-field-label">Project Deadline</span>

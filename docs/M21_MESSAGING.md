@@ -17,7 +17,7 @@ Internal messaging between clients and pilots, tied to marketplace context. Supp
 |------|--------|
 | Pilot initiate | **Not allowed** before hire |
 | Client initiate | Only after a pilot **submitted** bid on the client's job |
-| After checkout | Thread opens automatically so pilot and client can message |
+| After checkout | Thread opens automatically so pilot and client can message. Confirming or starting work requires funded escrow. |
 | Replies | Both parties once thread exists |
 | Admin | **Read-only** — no sending |
 
@@ -59,7 +59,7 @@ Internal messaging between clients and pilots, tied to marketplace context. Supp
 |---------|----------|
 | Client | Start thread from bid; send/receive; unread badge |
 | Pilot | 403 on POST create; can reply in existing thread |
-| Pilot | Cannot start thread without client |
+| Pilot | Cannot start thread before hire; after checkout the thread opens automatically |
 | Admin | Read all threads; cannot POST messages |
 | Booking accept | Links `bookingId` on conversation |
 

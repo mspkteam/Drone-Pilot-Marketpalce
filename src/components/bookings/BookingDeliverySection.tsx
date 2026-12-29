@@ -473,11 +473,7 @@ export function BookingDeliverySection({
             <DeliveryItemRow
               key={item.id}
               item={item}
-              href={
-                item.kind === "file"
-                  ? `${apiBase}/${bookingId}/delivery/files/${item.id}`
-                  : ""
-              }
+              href={`${apiBase}/${bookingId}/delivery/files/${item.id}`}
               onRemove={
                 canPilotEdit
                   ? () => void handleRemoveItem(item.id)

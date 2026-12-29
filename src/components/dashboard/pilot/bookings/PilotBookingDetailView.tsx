@@ -146,9 +146,9 @@ export function PilotBookingDetailView({ booking }: PilotBookingDetailViewProps)
         <section className="pilot-booking-card">
           <h2 className="pilot-booking-card-title">Status actions</h2>
           <p className="pilot-booking-help">
-            Start work when ready, then submit deliverables. The client approves
-            to complete the job — you cannot mark it complete yourself. Request
-            payout under Payouts after approval.
+            After the client checks out, messaging opens and you can start work.
+            Submit deliverables for client approval — you cannot mark the job
+            complete yourself. Request payout under Payouts after approval.
           </p>
           <div className="pilot-booking-status-actions">
             <BookingStatusActions

@@ -71,6 +71,19 @@ describe("validateApplicationInput", () => {
     assert.equal(result.ok, true);
   });
 
+  it("rejects delivery dates beyond the 21-day escrow window", () => {
+    const far = new Date();
+    far.setDate(far.getDate() + 30);
+    const iso = `${far.getFullYear()}-${String(far.getMonth() + 1).padStart(2, "0")}-${String(far.getDate()).padStart(2, "0")}`;
+    const result = validateApplicationInput({
+      ...validBase,
+      estimatedDeliveryDate: iso,
+    });
+    assert.equal(result.ok, false);
+    if (result.ok) return;
+    assert.match(result.error, /21 days/i);
+  });
+
   it("requires operational plan fields", () => {
     const result = validateApplicationInput({
       ...validBase,

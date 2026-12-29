@@ -94,7 +94,7 @@ export function PilotBidForm({ jobId, currency }: PilotBidFormProps) {
       <FormField
         label="Estimated delivery date"
         htmlFor="estimatedDeliveryDate"
-        hint="Optional — shown as dd/mm/yyyy"
+        hint="Optional — shown as mm/dd/yyyy"
       >
         <PostProjectDateField
           id="estimatedDeliveryDate"

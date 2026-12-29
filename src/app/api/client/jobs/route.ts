@@ -64,11 +64,13 @@ export async function POST(request: Request) {
           { status: 400 },
         );
       }
-      if (
-        parsed.deadline &&
-        parsed.completionDate &&
-        parsed.completionDate < parsed.deadline
-      ) {
+      if (!parsed.deadline || !parsed.completionDate) {
+        return NextResponse.json(
+          { error: "Project deadline and completion date are required." },
+          { status: 400 },
+        );
+      }
+      if (parsed.completionDate < parsed.deadline) {
         return NextResponse.json(
           {
             error:
@@ -85,6 +87,12 @@ export async function POST(request: Request) {
       }
       // Persist normalized metadata (cleared travel amounts when not covered).
       postProjectJson = serializeJobPostProjectMetadata(parsed);
+    }
+    if (postProjectJson && !data.scheduledDate) {
+      return NextResponse.json(
+        { error: "Project deadline and completion date are required." },
+        { status: 400 },
+      );
     }
     const scheduledDate = data.scheduledDate
       ? new Date(data.scheduledDate)

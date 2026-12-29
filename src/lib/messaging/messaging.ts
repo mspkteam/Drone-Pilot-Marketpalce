@@ -8,6 +8,10 @@ import {
   sanitizeMessageAttachments,
   serializeMessageAttachments,
 } from "@/lib/messaging/attachments";
+import {
+  isPaidEscrowStatus,
+  PAID_ESCROW_STATUSES,
+} from "@/lib/payments/escrow-status";
 import type {
   ConversationDetailDto,
   ConversationListItemDto,
@@ -576,14 +580,6 @@ export async function linkBookingToConversation(
     where: { jobApplicationId },
     data: { bookingId },
   });
-}
-
-const PAID_ESCROW_STATUSES = ["held", "held_dispute", "succeeded"] as const;
-
-function isPaidEscrowStatus(status: string | null | undefined): boolean {
-  return PAID_ESCROW_STATUSES.includes(
-    status as (typeof PAID_ESCROW_STATUSES)[number],
-  );
 }
 
 /**

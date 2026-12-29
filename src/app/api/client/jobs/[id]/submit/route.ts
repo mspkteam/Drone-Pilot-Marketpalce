@@ -4,6 +4,8 @@ import { requireOnboardedClient } from "@/lib/client/require-onboarded";
 import { getJobForClient, toJobDto } from "@/lib/jobs/job";
 import { prisma } from "@/lib/db";
 import { triggerJobSubmitted } from "@/lib/notifications/triggers";
+import { validateBookingWindow } from "@/lib/bookings/booking-window";
+import { parseJobPostProjectMetadata } from "@/lib/jobs/post-project-metadata";
 import type { JobStatus } from "@/types/job";
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -34,6 +36,21 @@ export async function POST(_request: Request, { params }: RouteParams) {
       { error: "Only draft or rejected jobs can be submitted for approval." },
       { status: 409 },
     );
+  }
+
+  const postProject = parseJobPostProjectMetadata(existing.postProjectJson);
+  if (postProject && (!postProject.deadline || !postProject.completionDate)) {
+    return NextResponse.json(
+      { error: "Project deadline and completion date are required." },
+      { status: 400 },
+    );
+  }
+  const windowError =
+    validateBookingWindow(postProject?.completionDate) ??
+    validateBookingWindow(postProject?.deadline) ??
+    validateBookingWindow(existing.scheduledDate);
+  if (windowError) {
+    return NextResponse.json({ error: windowError }, { status: 400 });
   }
 
   const now = new Date();

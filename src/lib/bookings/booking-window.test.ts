@@ -15,6 +15,17 @@ describe("booking window", () => {
     assert.equal(isWithinBookingWindow("", now), true);
   });
 
+  it("reads stored ISO datetimes as calendar dates", () => {
+    assert.equal(
+      isWithinBookingWindow("2026-12-18T00:00:00.000Z", now),
+      true,
+    );
+    assert.equal(
+      isWithinBookingWindow("2026-12-19T00:00:00.000Z", now),
+      false,
+    );
+  });
+
   it("allows end date exactly 21 days out", () => {
     assert.equal(isWithinBookingWindow("2026-12-18", now), true);
   });
@@ -24,9 +35,9 @@ describe("booking window", () => {
     assert.equal(validateBookingWindow("2026-12-19", now), BOOKING_WINDOW_ERROR);
   });
 
-  it("accepts Date objects and ignores invalid dates", () => {
+  it("accepts Date objects and rejects invalid dates", () => {
     assert.equal(isWithinBookingWindow(new Date("2027-03-01T00:00:00Z"), now), false);
-    assert.equal(isWithinBookingWindow("not-a-date", now), true);
+    assert.equal(isWithinBookingWindow("not-a-date", now), false);
   });
 
   it("uses the exact error message", () => {

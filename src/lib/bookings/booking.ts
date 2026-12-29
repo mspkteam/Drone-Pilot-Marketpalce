@@ -18,6 +18,10 @@ import type { BookingDto, BookingListItemDto, BookingStatus } from "@/types/book
 import type { DeliveryStatus } from "@/types/delivery";
 import { validateBookingWindow } from "@/lib/bookings/booking-window";
 import { jobAcceptsApplications } from "@/lib/bookings/status";
+import {
+  ESCROW_CHECKOUT_REQUIRED_ERROR,
+  isPaidEscrowStatus,
+} from "@/lib/payments/escrow-status";
 
 const bookingInclude = {
   job: {
@@ -336,6 +340,20 @@ export async function updateBookingStatus(
 
   if (!booking) {
     return { ok: false, error: "Booking not found.", status: 404 };
+  }
+
+  if (newStatus === "confirmed" || newStatus === "in_progress") {
+    const payment = await prisma.payment.findUnique({
+      where: { bookingId },
+      select: { status: true, provider: true },
+    });
+    if (payment && !isPaidEscrowStatus(payment.status)) {
+      return {
+        ok: false,
+        error: ESCROW_CHECKOUT_REQUIRED_ERROR,
+        status: 400,
+      };
+    }
   }
 
   const now = new Date();

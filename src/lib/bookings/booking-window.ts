@@ -13,23 +13,25 @@ function calendarDayUtc(year: number, month: number, day: number): number {
 
 function toCalendarDay(value: Date | string): number | null {
   if (typeof value === "string") {
-    const match = ISO_DATE.exec(value.trim());
+    const trimmed = value.trim();
+    const isoDay = trimmed.length >= 10 ? trimmed.slice(0, 10) : trimmed;
+    const match = ISO_DATE.exec(isoDay);
     if (match) {
       return calendarDayUtc(Number(match[1]), Number(match[2]), Number(match[3]));
     }
-    const parsed = new Date(value);
+    const parsed = new Date(trimmed);
     if (Number.isNaN(parsed.getTime())) return null;
     return calendarDayUtc(
-      parsed.getFullYear(),
-      parsed.getMonth() + 1,
-      parsed.getDate(),
+      parsed.getUTCFullYear(),
+      parsed.getUTCMonth() + 1,
+      parsed.getUTCDate(),
     );
   }
   if (Number.isNaN(value.getTime())) return null;
   return calendarDayUtc(
-    value.getFullYear(),
-    value.getMonth() + 1,
-    value.getDate(),
+    value.getUTCFullYear(),
+    value.getUTCMonth() + 1,
+    value.getUTCDate(),
   );
 }
 
@@ -51,7 +53,7 @@ export function isWithinBookingWindow(
   if (endDate == null || endDate === "") return true;
   const endDay = toCalendarDay(endDate);
   const bookingDay = toCalendarDay(bookingDate);
-  if (endDay == null || bookingDay == null) return true;
+  if (endDay == null || bookingDay == null) return false;
   return endDay - bookingDay <= BOOKING_WINDOW_DAYS;
 }
 

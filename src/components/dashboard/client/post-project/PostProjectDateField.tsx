@@ -175,6 +175,11 @@ export function PostProjectDateField({
 
   const displayValue = value ? formatIsoDateForDisplay(value) : "";
   const calendarDays = buildCalendarMonth(view.year, view.month);
+  const maxMonth = maxDate ? parseIsoDate(maxDate) : null;
+  const canGoNextMonth =
+    !maxMonth ||
+    view.year < maxMonth.year ||
+    (view.year === maxMonth.year && view.month < maxMonth.month);
 
   const popup =
     open && popupPosition && typeof document !== "undefined"
@@ -206,7 +211,10 @@ export function PostProjectDateField({
                 type="button"
                 className="client-post-project-date-nav"
                 aria-label="Next month"
-                onClick={() => shiftMonth(1)}
+                disabled={!canGoNextMonth}
+                onClick={() => {
+                  if (canGoNextMonth) shiftMonth(1);
+                }}
               >
                 ›
               </button>

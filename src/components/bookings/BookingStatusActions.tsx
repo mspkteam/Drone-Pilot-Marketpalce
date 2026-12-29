@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getAvailableBookingActions } from "@/lib/bookings/status";
 import type { BookingActor } from "@/lib/bookings/status";
+import { isPaidEscrowStatus } from "@/lib/payments/escrow-status";
 import type { BookingStatus } from "@/types/booking";
 
 type BookingStatusActionsProps = {
@@ -22,10 +23,51 @@ export function BookingStatusActions({
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<string | null>(null);
+  const [paymentReady, setPaymentReady] = useState(false);
+  const [escrowFunded, setEscrowFunded] = useState(true);
 
-  const actions = getAvailableBookingActions(actor, status);
+  useEffect(() => {
+    let cancelled = false;
+    async function loadPayment() {
+      try {
+        const res = await fetch(`${apiBase}/${bookingId}/payment`, {
+          cache: "no-store",
+        });
+        const data = await res.json();
+        if (cancelled) return;
+        const paymentStatus =
+          typeof data.payment?.status === "string" ? data.payment.status : null;
+        setEscrowFunded(!data.payment || isPaidEscrowStatus(paymentStatus));
+      } catch {
+        if (!cancelled) setEscrowFunded(true);
+      } finally {
+        if (!cancelled) setPaymentReady(true);
+      }
+    }
+    void loadPayment();
+    return () => {
+      cancelled = true;
+    };
+  }, [apiBase, bookingId]);
+
+  const actions = getAvailableBookingActions(actor, status).filter((action) => {
+    if (escrowFunded) return true;
+    return action.action !== "confirmed" && action.action !== "in_progress";
+  });
+
+  if (!paymentReady) {
+    return <p className="ras-help">Checking checkout status…</p>;
+  }
 
   if (actions.length === 0) {
+    if (!escrowFunded && (status === "pending" || status === "confirmed")) {
+      return (
+        <p className="ras-help">
+          Checkout is required before this booking can continue. Messaging opens
+          after the client funds escrow.
+        </p>
+      );
+    }
     return null;
   }
 
@@ -56,6 +98,12 @@ export function BookingStatusActions({
       {error ? (
         <p className="ras-danger text-sm" role="alert">
           {error}
+        </p>
+      ) : null}
+      {!escrowFunded ? (
+        <p className="ras-help">
+          Checkout is required before this booking can continue. Messaging opens
+          after the client funds escrow.
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">

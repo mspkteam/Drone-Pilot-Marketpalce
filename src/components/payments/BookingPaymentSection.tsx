@@ -2,6 +2,7 @@
 
 import { loadStripe } from "@stripe/stripe-js";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { BookingChangeOrders } from "@/components/payments/BookingChangeOrders";
 import {
@@ -17,6 +18,7 @@ import { StripeCheckoutPanel } from "@/components/stripe/StripeEmbeddedCheckout"
 import { useCheckoutReturnPoll } from "@/hooks/useCheckoutReturnPoll";
 import { useEmbeddedCheckout } from "@/hooks/useEmbeddedCheckout";
 import { paymentStatusLabel } from "@/lib/payments/checkout-return";
+import { isPaidEscrowStatus } from "@/lib/payments/escrow-status";
 import type { ChangeOrderSummaryDto } from "@/types/change-order";
 import type { PaymentDto } from "@/types/payment";
 
@@ -52,6 +54,7 @@ export function BookingPaymentSection({
   bookingStatus,
   actor,
 }: BookingPaymentSectionProps) {
+  const router = useRouter();
   const [payment, setPayment] = useState<PaymentDto | null>(null);
   const [summary, setSummary] = useState<ChangeOrderSummaryDto | null>(null);
   const [cards, setCards] = useState<SavedCard[]>([]);
@@ -127,6 +130,9 @@ export function BookingPaymentSection({
       setPayment(value.payment);
       setSummary(value.summary);
       setCards(value.cards);
+      if (value.payment && isPaidEscrowStatus(value.payment.status)) {
+        router.refresh();
+      }
     },
   });
 
@@ -168,6 +174,7 @@ export function BookingPaymentSection({
     setStepUpOpen(false);
     setPendingAction(null);
     await load();
+    router.refresh();
   }
 
   async function payNowWithStepUp(payload: PaymentStepUpPayload) {
@@ -208,6 +215,7 @@ export function BookingPaymentSection({
         setStepUpOpen(false);
         setPendingAction(null);
         await load();
+        router.refresh();
         return;
       }
 
@@ -240,6 +248,7 @@ export function BookingPaymentSection({
       setStepUpOpen(false);
       setPendingAction(null);
       await load();
+      router.refresh();
     } catch {
       setActionError("Could not complete payment.");
     } finally {
@@ -275,7 +284,7 @@ export function BookingPaymentSection({
         title={checkout.clientSecret ? "Secure payment" : "Escrow payment"}
         onClose={checkout.close}
         onComplete={() => {
-          void load();
+          void load().then(() => router.refresh());
         }}
       />
       {banner ? (

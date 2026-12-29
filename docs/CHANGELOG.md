@@ -4,6 +4,14 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.89] — 2026-12-29
+
+### Fixed
+
+- **Deliverables:** The external link field is removed. Pilots upload files on Remote Air Service only.
+- **Messaging:** Checkout is required before a booking can be confirmed or started. After the client funds escrow, the message thread opens so the pilot can contact the client.
+- **Create a project dates:** Deadline and completion dates are required, stay in MM/DD/YYYY, and cannot be set more than 21 days out. Proposal delivery dates use the same window.
+
 ## [0.28.88] — 2026-12-29
 
 ### Fixed

@@ -22,6 +22,10 @@ import {
   type ProposalDeliverable,
 } from "@/lib/applications/proposal-metadata";
 import { formatDisplayDate as formatSharedDisplayDate } from "@/lib/format/date";
+import {
+  bookingWindowMaxIsoDate,
+  validateBookingWindow,
+} from "@/lib/bookings/booking-window";
 import { formatJobBudget } from "@/lib/jobs/format-budget";
 import { JOB_CATEGORIES } from "@/types/job";
 import type { PilotJobDetailDto, PilotOpenJobDto } from "@/types/application";
@@ -354,6 +358,10 @@ export function PilotSubmitProposalView({ jobId, initial }: PilotSubmitProposalV
     if (!form.estimatedDeliveryDate) {
       return "Estimated delivery date is required.";
     }
+    const deliveryWindowError = validateBookingWindow(form.estimatedDeliveryDate);
+    if (deliveryWindowError) {
+      return deliveryWindowError;
+    }
     if (!form.droneEquipment) {
       return "Select aircraft / primary equipment.";
     }
@@ -606,10 +614,11 @@ export function PilotSubmitProposalView({ jobId, initial }: PilotSubmitProposalV
                   <PostProjectDateField
                     id="pilot-proposal-delivery-date"
                     value={form.estimatedDeliveryDate}
+                    maxDate={bookingWindowMaxIsoDate()}
                     onChange={(estimatedDeliveryDate) =>
                       patchForm({ estimatedDeliveryDate })
                     }
-                    placeholder="dd/mm/yyyy"
+                    placeholder="mm/dd/yyyy"
                   />
                 </div>
 

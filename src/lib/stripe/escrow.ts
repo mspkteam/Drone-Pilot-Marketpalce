@@ -507,6 +507,15 @@ export async function finalizeEscrowHeld(input: {
     await emailJobPaymentInvoice(payment.payerUserId, payment.id);
   }
 
+  try {
+    const { ensureConversationAfterCheckout } = await import(
+      "@/lib/messaging/messaging"
+    );
+    await ensureConversationAfterCheckout(payment.bookingId);
+  } catch (err) {
+    console.error("[stripe/escrow] conversation after checkout failed", err);
+  }
+
   // Booking may already be completed (paid late) — keep held for pilot request + admin Run Payouts.
   if ((booking?.status ?? payment.booking.status) === "completed") {
     await notifyPilotHeldEscrowReady(payment.bookingId);

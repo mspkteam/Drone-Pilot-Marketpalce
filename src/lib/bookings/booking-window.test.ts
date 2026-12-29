@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   BOOKING_WINDOW_ERROR,
+  bookingWindowMaxIsoDate,
   isWithinBookingWindow,
   validateBookingWindow,
 } from "@/lib/bookings/booking-window";
@@ -33,5 +34,9 @@ describe("booking window", () => {
       BOOKING_WINDOW_ERROR,
       "Jobs can only be booked up to 21 days in advance. Please choose an earlier date.",
     );
+  });
+
+  it("exposes the last selectable calendar date", () => {
+    assert.equal(bookingWindowMaxIsoDate(now), "2026-12-18");
   });
 });

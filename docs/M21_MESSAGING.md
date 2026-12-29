@@ -15,8 +15,9 @@ Internal messaging between clients and pilots, tied to marketplace context. Supp
 
 | Rule | Detail |
 |------|--------|
-| Pilot initiate | **Not allowed** |
+| Pilot initiate | **Not allowed** before hire |
 | Client initiate | Only after a pilot **submitted** bid on the client's job |
+| After checkout | Thread opens automatically so pilot and client can message |
 | Replies | Both parties once thread exists |
 | Admin | **Read-only** — no sending |
 

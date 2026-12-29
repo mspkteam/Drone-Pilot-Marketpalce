@@ -142,38 +142,12 @@ export async function addDeliveryLink(
     };
   }
 
-  const url = input.url.trim();
-  if (!url || !/^https?:\/\//i.test(url)) {
-    return { ok: false, error: "Enter a valid http(s) link.", status: 400 };
-  }
-
-  const items = parseItems(record.filesJson);
-  const deliverableCount = items.filter(isDeliverableItem).length;
-  if (deliverableCount >= DELIVERY_MAX_ITEMS) {
-    return {
-      ok: false,
-      error: `Maximum ${DELIVERY_MAX_ITEMS} deliverables per submission.`,
-      status: 400,
-    };
-  }
-
-  const nextItems: DeliveryItem[] = [
-    ...items,
-    {
-      id: crypto.randomUUID(),
-      kind: "link",
-      label: input.label?.trim() || "Deliverable link",
-      url,
-      purpose: "deliverable",
-    },
-  ];
-
-  const updated = await prisma.bookingDelivery.update({
-    where: { id: record.id },
-    data: { filesJson: serializeItems(nextItems), status: "draft" },
-  });
-
-  return { ok: true, delivery: toDeliveryDto(updated) };
+  void input;
+  return {
+    ok: false,
+    error: "Upload deliverable files on Remote Air Service. External links are not allowed.",
+    status: 400,
+  };
 }
 
 export async function addDeliveryFile(
@@ -360,11 +334,13 @@ export async function submitDeliveryForReview(
   }
 
   const items = parseItems(record.filesJson);
-  const deliverables = items.filter(isDeliverableItem);
+  const deliverables = items.filter(
+    (item) => isDeliverableItem(item) && item.kind === "file",
+  );
   if (deliverables.length === 0) {
     return {
       ok: false,
-      error: "Add at least one file or link before submitting.",
+      error: "Add at least one file before submitting.",
       status: 400,
     };
   }

@@ -7,6 +7,7 @@ import {
   serializeJobPostProjectMetadata,
   type JobPostProjectMetadata,
 } from "@/lib/jobs/post-project-metadata";
+import { validateBookingWindow } from "@/lib/bookings/booking-window";
 import { validateJobInput } from "@/lib/jobs/validation";
 import { prisma } from "@/lib/db";
 
@@ -75,6 +76,12 @@ export async function POST(request: Request) {
           },
           { status: 400 },
         );
+      }
+      const windowError =
+        validateBookingWindow(parsed.completionDate) ??
+        validateBookingWindow(parsed.deadline);
+      if (windowError) {
+        return NextResponse.json({ error: windowError }, { status: 400 });
       }
       // Persist normalized metadata (cleared travel amounts when not covered).
       postProjectJson = serializeJobPostProjectMetadata(parsed);

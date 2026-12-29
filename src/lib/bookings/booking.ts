@@ -7,7 +7,10 @@ import {
   triggerBookingCompleted,
   triggerBookingStatus,
 } from "@/lib/notifications/triggers";
-import { linkBookingToConversation } from "@/lib/messaging/messaging";
+import {
+  ensureConversationAfterCheckout,
+  linkBookingToConversation,
+} from "@/lib/messaging/messaging";
 import { recordPaymentForCompletedBooking } from "@/lib/payments/payment";
 import { ensureEscrowPaymentForBooking } from "@/lib/stripe/escrow";
 import { evaluatePilotAwards } from "@/lib/certificates/awards";
@@ -82,7 +85,12 @@ export function toListItem(
 
 async function conversationIdForApplication(
   jobApplicationId: string,
+  bookingId?: string,
 ): Promise<string | null> {
+  if (bookingId) {
+    const ensured = await ensureConversationAfterCheckout(bookingId);
+    if (ensured) return ensured;
+  }
   const conversation = await prisma.conversation.findFirst({
     where: { jobApplicationId },
     select: { id: true },
@@ -96,7 +104,10 @@ export async function getBookingForClient(bookingId: string, clientProfileId: st
     include: bookingInclude,
   });
   if (!booking) return null;
-  const conversationId = await conversationIdForApplication(booking.jobApplicationId);
+  const conversationId = await conversationIdForApplication(
+    booking.jobApplicationId,
+    booking.id,
+  );
   return toListItem(booking, conversationId);
 }
 
@@ -106,8 +117,32 @@ export async function getBookingForPilot(bookingId: string, pilotProfileId: stri
     include: bookingInclude,
   });
   if (!booking) return null;
-  const conversationId = await conversationIdForApplication(booking.jobApplicationId);
+  const conversationId = await conversationIdForApplication(
+    booking.jobApplicationId,
+    booking.id,
+  );
   return toListItem(booking, conversationId);
+}
+
+async function conversationMapForBookings(
+  bookings: { id: string; jobApplicationId: string }[],
+) {
+  await Promise.all(
+    bookings.map((booking) => ensureConversationAfterCheckout(booking.id)),
+  );
+  const applicationIds = bookings.map((booking) => booking.jobApplicationId);
+  const conversations = applicationIds.length
+    ? await prisma.conversation.findMany({
+        where: { jobApplicationId: { in: applicationIds } },
+        select: { id: true, jobApplicationId: true },
+      })
+    : [];
+  return new Map(
+    conversations.map((conversation) => [
+      conversation.jobApplicationId,
+      conversation.id,
+    ]),
+  );
 }
 
 export async function listBookingsForClient(clientProfileId: string) {
@@ -116,7 +151,13 @@ export async function listBookingsForClient(clientProfileId: string) {
     include: bookingInclude,
     orderBy: { updatedAt: "desc" },
   });
-  return bookings.map((booking) => toListItem(booking));
+  const conversationByApplication = await conversationMapForBookings(bookings);
+  return bookings.map((booking) =>
+    toListItem(
+      booking,
+      conversationByApplication.get(booking.jobApplicationId) ?? null,
+    ),
+  );
 }
 
 export async function listBookingsForPilot(pilotProfileId: string) {
@@ -125,21 +166,12 @@ export async function listBookingsForPilot(pilotProfileId: string) {
     include: bookingInclude,
     orderBy: { updatedAt: "desc" },
   });
-
-  const applicationIds = bookings.map((booking) => booking.jobApplicationId);
-  const conversations = applicationIds.length
-    ? await prisma.conversation.findMany({
-        where: { jobApplicationId: { in: applicationIds } },
-        select: { id: true, jobApplicationId: true },
-      })
-    : [];
-
-  const conversationByApplication = new Map(
-    conversations.map((conversation) => [conversation.jobApplicationId, conversation.id]),
-  );
-
+  const conversationByApplication = await conversationMapForBookings(bookings);
   return bookings.map((booking) =>
-    toListItem(booking, conversationByApplication.get(booking.jobApplicationId) ?? null),
+    toListItem(
+      booking,
+      conversationByApplication.get(booking.jobApplicationId) ?? null,
+    ),
   );
 }
 

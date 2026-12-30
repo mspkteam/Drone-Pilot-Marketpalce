@@ -5,6 +5,3 @@ export function isPaidEscrowStatus(status: string | null | undefined): boolean {
     status as (typeof PAID_ESCROW_STATUSES)[number],
   );
 }
-
-export const ESCROW_CHECKOUT_REQUIRED_ERROR =
-  "Checkout is required before this booking can continue.";

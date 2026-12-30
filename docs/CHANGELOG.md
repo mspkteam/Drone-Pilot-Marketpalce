@@ -4,6 +4,12 @@ All notable project changes are documented here. Format based on [Keep a Changel
 
 ---
 
+## [0.28.90] — 2026-12-30
+
+### Fixed
+
+- **Booking status actions:** Pending bookings show **Confirm booking** again, and confirmed bookings show **Start work**. Checkout still funds escrow; it no longer hides those status buttons.
+
 ## [0.28.89] — 2026-12-29
 
 ### Fixed

@@ -107,9 +107,8 @@ export function ClientBookingDetailView({
         <section className="pilot-booking-card">
           <h2 className="pilot-booking-card-title">Status actions</h2>
           <p className="pilot-booking-help">
-            Fund escrow first. After checkout, messaging opens and you can
-            confirm the booking. Follow delivery, then leave a review when the
-            mission is complete.
+            Confirm the booking, follow delivery, release escrow after approval,
+            and leave a review when the mission is complete.
           </p>
           <BookingStatusActions
             bookingId={booking.id}
